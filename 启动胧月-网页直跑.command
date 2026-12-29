@@ -29,7 +29,7 @@ enter() {
     else open "$url";fi
 }
 if active; then enter;exit;fi
-echo "胧月 · 月影神社  /  Unreal Engine 5.9"
+echo "胧月 · 水月镜界  /  Unreal Engine 5.9"
 echo "请保留这个窗口。关闭游戏后按 Control + C 可停止本地网页服务。"
 "$py" -I -B -u "$server" --root "$root" --bind 127.0.0.1 --port "$port" &
 pid=$!

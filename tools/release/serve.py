@@ -35,7 +35,7 @@ def main():
         if not a.open:raise
         http=ThreadingHTTPServer(('127.0.0.1',0),partial(Game,directory=str(folder)))
     url='http://127.0.0.1:%d/' % http.server_port
-    print('胧月 · 月影神社  '+url,flush=True)
+    print('胧月 · 水月镜界  '+url,flush=True)
     print('本地运行中，按 Control + C 关闭。',flush=True)
     if a.open:webbrowser.open(url)
     try:http.serve_forever()

@@ -68,7 +68,7 @@ with ZipFile(partial) as z:
                  'Art/Audio/Kagami.wav','Art/Mix/Mirror.wav','Art/Mix/Chime.wav',
                  'Source/Oboro/Ruins.h','Source/Oboro/Framing.h','Source/Oboro/OboroRealm.cpp',
                  'tools/duel-vision.mjs','tools/rehearsal.mjs','tools/forge/ruins.py','tools/forge/cover.py',
-                 'web/realm.js','tools/mirror-check.mjs','Showcase/V2/Shrine.jpg'):
+                 'web/realm.js','tools/mirror-check.mjs','tools/webgpu/touch-duel.mjs','Showcase/V2/Shrine.jpg'):
         assert z.getinfo(prefix+name).file_size > 0
     for name in ['README.md','QA.md','CREDITS.md']:
         if prefix+name not in z.namelist():

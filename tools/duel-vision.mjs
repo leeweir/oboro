@@ -1,9 +1,10 @@
 // Read only visible UI in the WebGPU canvas stream or decoded WebRTC video.
 // A test never pokes memory or calls gameplay functions in either UE build.
-export async function watchBattle(page,{stream=false,play=true,keys,clock}){
+export async function watchBattle(page,{stream=false,play=true,keys,clock,fingers}){
+  const input=fingers||page.keyboard
   let turns=0,busy=false,finalAt=0
   const wait=n=>page.waitForTimeout(n)
-  const tap=(key,ms=86)=>page.keyboard.press(key,{delay:ms})
+  const tap=(key,ms=86)=>input.press(key,{delay:ms})
   await page.exposeFunction('answer',async(k,line)=>{
     if(busy||finalAt)return
     const at=clock()
@@ -13,26 +14,26 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock}){
     try{
       if(k==='sidestep'){
         const side=turns++%2?'d':'a'
-        await page.keyboard.up('j')
-        await page.keyboard.down(side)
+        await input.up('j')
+        await input.down(side)
         await wait(187)
         await tap('Space')
         await wait(438)
-        await page.keyboard.up(side)
-        await page.keyboard.down('j')
+        await input.up(side)
+        await input.down('j')
       }else if(k==='finish'){
-        await page.keyboard.up('j')
+        await input.up('j')
         await wait(268)
         await tap('j',115)
         finalAt=Date.now()
       }else if(k==='strike'){
-        await page.keyboard.up('j')
+        await input.up('j')
         await wait(71)
-        await page.keyboard.down('j')
+        await input.down('j')
       }else await tap(k)
     }finally{busy=false}
   })
-  await page.evaluate(({play,stream})=>{
+  await page.evaluate(({play,stream,touch})=>{
     const v=stream?document.querySelector('video'):document.createElement('video')
     if(!stream){v.muted=true;v.srcObject=document.getElementById('canvas').captureStream()}
     window.preview=v
@@ -51,7 +52,7 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock}){
         ctx.drawImage(v,w*.5-width*.5*q,y,width*q,32*q,0,0,width,32)
         return ctx.getImageData(0,0,width,32).data
       }
-      const d=sample(h-137*q)
+      const d=sample(h-(touch?240:137)*q)
       let peak=0,aqua=0,r=0,g=0,cnt=0
       // Short gold bars warn of a hit. A long cyan bar contracts towards
       // the middle as the delayed blade approaches its locked footprint.
@@ -95,7 +96,7 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock}){
     }
     v.requestVideoFrameCallback(view)
     if(!stream)return v.play()
-  },{play,stream})
+  },{play,stream,touch:!!fingers})
   return {free:()=>!busy&&!finalAt&&clock()-(keys.at(-1)?.at??0)>.57,
     finished:()=>!!finalAt&&Date.now()-finalAt>6570,cut:()=>!!finalAt}
 }

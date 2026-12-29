@@ -43,3 +43,21 @@ assert.deepEqual(await fetchWhole('k', {parts:[{sha256:'abc'}],size:7}, 'u'), [7
                        patch_worker(self.ue, self.reader)):
             with self.assertRaises(ValueError):
                 patch_worker(source, self.reader)
+
+
+class PagesTitle(unittest.TestCase):
+    def test_title_survives_first_paint_and_browser_handoff(self):
+        platform = Path('Platforms/Wasm/Config/WasmEngine.ini').read_text()
+        title, = [line.split('=', 1)[1].strip()
+                  for line in platform.splitlines() if line.startswith('PageTitle=')]
+        self.assertTrue(title)
+        for file, marker in {
+            'Config/DefaultGame.ini': '"WindowTitle", "' + title + '"',
+            'tools/webgpu/arrival.js': "document.title='" + title + "'",
+            'tools/webgpu/pages.py': 'property="og:title" content="' + title + '"',
+            'tools/webgpu/pages-analytics.js': "title: '" + title + "'",
+            'tools/stream/client/index.html': '<title>' + title + '</title>',
+            'index.html': '<title>' + title + '</title>',
+        }.items():
+            with self.subTest(file=file):
+                self.assertIn(marker, Path(file).read_text())

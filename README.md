@@ -93,7 +93,7 @@ npm run ue:zip
 npm run ue:serve
 ```
 
-另开终端执行 `PLAY=1 npm run ue:webtest`。测试读取游戏画面中的预警条发出真实按键，结束后会比对胜败字形并检查是否成功重开，结果和各阶段画面保存在 `.tools/webgpu-local`。可追加 `FLAWLESS=1` 检查胜利时是否获得「无伤」印。使用 `HOLD=1` 仅按住攻击，检查战败与重开。触控模拟可使用 `MOBILE=1 TOUCH_CHECK=1 TIER=forward WIDTH=430 HEIGHT=900 npm run ue:webtest`。
+另开终端执行 `PLAY=1 npm run ue:webtest`。测试读取游戏画面中的预警条发出真实按键，结束后会比对胜败字形并检查是否成功重开，结果和各阶段画面保存在 `.tools/webgpu-local`。可追加 `FLAWLESS=1` 检查胜利时是否获得「无伤」印。使用 `HOLD=1` 仅按住攻击，检查战败与重开。触控模拟可使用 `MOBILE=1 TOUCH_CHECK=1 TIER=forward WIDTH=430 HEIGHT=900 npm run ue:webtest`。完整的纯触屏战斗可以另跑 `MOBILE=1 PLAY=1 UE_EVENTS=1 WIDTH=844 HEIGHT=390 DPR=2 TIER=forward npm run ue:webtest`，从踏入神社、横移避影，到轻点终结与结算重开都使用触摸事件。
 
 可以在本机启动服务后单独复测输入、静音和拍照。下面三条命令分别检查虚拟手柄与截图取消、静音打到结算再恢复，以及触屏旋转和延迟抓帧。`CHECK_THEME=1` 仅在本机使用，将游戏混音与 `Art/Mix/Resolve.wav` 对齐比对，报告只保留相似度。
 

@@ -7,11 +7,14 @@ import {arm,take} from './record.mjs'
 import {checkRun} from './outcome.mjs'
 import {hudChecks} from '../hud-check.mjs'
 import {watchBattle,readDrawBar} from '../duel-vision.mjs'
+import {touchDuel} from './touch-duel.mjs'
 import {checkPostcard} from './postcard-check.mjs'
 
 const {CHROME,HEIGHT,WIDTH,OUT,TIER,MOBILE,HOLD,QUICK,GAME_URL,DPR,ENTER,OPT,CAPTURE}=process.env
 const PLAY=!HOLD&&(process.env.PLAY||CAPTURE)
 if(MOBILE&&CAPTURE)throw Error('CAPTURE is only available in the desktop combat test')
+const touchFight=MOBILE&&PLAY
+if(touchFight&&(process.env.TOUCH_CHECK||ENTER))throw Error('Use separate runs for touch-only combat and touch menu checks.')
 const w=Number(WIDTH||1440),h=Number(HEIGHT||900),out=OUT||'.tools/webgpu-local'
 const url=new URL(GAME_URL||'http://127.0.0.1:8900/')
 const checkTheme=!!process.env.CHECK_THEME
@@ -223,7 +226,9 @@ try{
     await shot('04-Oni',773)
     await shot('05-Shrine',2305)
     report.initial=await readState()
-    if(MOBILE){
+    if(touchFight){
+        await touchDuel(p,{report,shot,clock})
+    }else if(MOBILE){
         const [W,H]=report.initial.resolution
         const {width,height}=p.viewportSize()
         const q=Math.max(.54,Math.min(2.7,W/(W<H?628:1370),H/(W<H?908:790)))
@@ -380,14 +385,14 @@ try{
     assert.deepEqual(report.external,[],'Unexpected external network request')
     assert.deepEqual(report.httpFailures,[],'HTTP request failed')
     assert.equal(report.errors.length,0)
-    if((PLAY||HOLD)&&!MOBILE){
+    if(touchFight||((PLAY||HOLD)&&!MOBILE)){
         report.outcome=await checkRun(browser,out,!!HOLD)
         console.log('HUD',report.outcome)
     }
     if(observeDuel){
         report.milestones=await p.evaluate(()=>window.gameMilestones)
         console.log('Duel signals',report.milestones)
-        if((PLAY||HOLD)&&!MOBILE){
+        if(touchFight||((PLAY||HOLD)&&!MOBILE)){
             const played=report.milestones.slice(report.milestones.indexOf('start'))
             if(HOLD)assert.deepEqual(played.filter(name=>name!=='blood-moon'),['start','loss','restart'])
             else assert.deepEqual(played,['start','blood-moon','mirror','finisher','win','restart'])
