@@ -8,6 +8,7 @@ os.chdir(root)
 selected=['Oboro.uproject','Source','Content/Oboro','Content/Stage','Art/Sculpt','Art/Mix','Art/Audio',
           'Art/Library','Art/UI','Platforms/Wasm/Config','Config','tools','web','tests','Showcase/Blender',
           'package.json','package-lock.json','index.html','vite.config.js','CREDITS.md','README.md','.gitignore',
+          '.gitattributes','.github/workflows/pages.yml','.githooks/pre-push',
           '启动胧月-UE.command','启动胧月-网页直跑.command','启动轻量预览.command']
 for optional in ['QA.md','Showcase/UE/Prologue.png','Showcase/UE/Reunion.png',
                  'Showcase/WebGPU/MoonShrine.jpg','Showcase/WebGPU/Arrival.jpg','Showcase/WebGPU/Victory.jpg',
@@ -27,7 +28,8 @@ for name in selected:
         if any(p in {'node_modules','__pycache__','.DS_Store','Intermediate','DerivedDataCache'} for p in path.parts):continue
         if not path.is_file() or path.is_symlink():continue
         if path.suffix.lower() in {'.pyc','.blend1','.blend2','.log','.tmp'}:continue
-        assert not any(p.startswith('.') and p!='.gitignore' for p in path.parts),path
+        assert not any(p.startswith('.') and p not in {'.gitignore','.gitattributes','.github','.githooks'}
+                       for p in path.parts),path
         assert root in path.resolve().parents
         files.add(path)
 prefix='Oboro/'

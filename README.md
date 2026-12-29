@@ -120,12 +120,26 @@ npm run ue:play
 
 ### 更新 GitHub Pages
 
-网页来自 [leeweir.github.io 仓库的 public/oboro 目录](https://github.com/leeweir/leeweir.github.io/tree/master/public/oboro)。部署只需这个目录的静态内容。向 `leeweir/oboro` 的 `main` 分支提交源码不会触发线上发布。公开站点沿用原有 Umami 配置，埋点只在正式域名生效。
+从打包用的 Mac 执行 `git push origin main`，即可更新 [线上游戏](https://leeweir.github.io/oboro/)。在 [Actions](https://github.com/leeweir/oboro/actions/workflows/pages.yml) 查看发布进度。[线上版本](https://leeweir.github.io/oboro/oboro-release.json) 中的 `source` 是源码提交，`build` 是网页成品提交。游戏由这个仓库的项目 Pages 独立托管，博客可以单独更新。
+
+**新打包机只需配置一次。** 先按上文装好 UE 5.9、Wasm 平台、Xcode、Node 和 Emscripten。仓库的 `origin` 需指向 `leeweir/oboro`。在可信的打包副本中执行以下命令。若当前仓库已经使用其他 Git 钩子，请将 [.githooks/pre-push](.githooks/pre-push) 的逻辑合并到现有钩子中。
+
+```sh
+git config --local core.hooksPath .githooks
+```
+
+- [本机打包程序](tools/webgpu/prepare_push.py) 读取准备推送的 Git 提交，在临时目录编译并打包。未提交的改动不会进入游戏。修改 Blender 工程后请先导出并提交 UE 使用的 `Content` 资源。
+- 游戏输入变化时，推送会等本机完成编译。脚本把验证过的网页文件放入 [web-build 分支](https://github.com/leeweir/oboro/tree/web-build)，并保留上一版本的分片，供已经打开的网页继续加载。只更新文档时复用匹配的成品。打包失败会中止本次推送。
+- [发布工作流](.github/workflows/pages.yml) 仅在 `main` 更新或从该分支手动触发时运行。它按源码和资源指纹选择成品，校验 UE 资源、站点地址及 Umami 标识，只部署游戏文件。GitHub 托管的 Linux 机器负责发布，打包机无需常驻服务。
+- 在其他电脑或网页修改 UE 输入后，如果 Actions 提示缺少对应成品，先在打包机同步到该版本，运行 `npm run pages:prepare`，然后在 Actions 中重跑该次发布。检查失败时保留上一版在线游戏。需要回退时，用 `git revert` 撤回相关源码提交并推送，已打包过的版本可直接复用。
+
+### 在本机核对发布包
 
 重新生成上文的 UE 网页包后，在项目根目录执行以下命令。每次选择一个空的输出目录，避免混入旧文件。
 
 ```sh
 python3 tools/webgpu/pages.py --out .tools/pages-next/oboro
+python3 tools/webgpu/check_publish.py .tools/pages-next/oboro
 node tools/webgpu/pages-check.mjs .tools/pages-next/oboro
 TIER=forward node tools/webgpu/pages-check.mjs .tools/pages-next/oboro
 ```
@@ -134,7 +148,7 @@ TIER=forward node tools/webgpu/pages-check.mjs .tools/pages-next/oboro
 
 执行 `python3 -m unittest discover -s tests -p 'test_*.py'` 检查引擎脚本补丁。将当前线上目录保留一份，用 `node tools/webgpu/upgrade-check.mjs 旧版目录 新版目录` 在同一浏览器中验证缓存升级。
 
-把输出目录中的文件连同 `pack/` 一起放到站点仓库的 `public/oboro/`，保证清单、脚本和分片版本一致。更新时暂留上个版本引用的分片，供尚未加载完的页面使用。发布前对照变更列表，确保只有游戏目录发生变化。原站的 GitHub Actions 会在 `master` 更新后构建并部署。部署完成后可执行公网对战测试。
+部署完成后可执行公网对战测试。测试默认关闭 Umami 上报。
 
 ```sh
 GAME_URL=https://leeweir.github.io/oboro/ PLAY=1 PAGES_NETWORK=1 PAGES_WARM=1 READY_TIMEOUT=720000 OUT=.tools/pages-live npm run ue:webtest

@@ -1,0 +1,65 @@
+name: Publish Oboro to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.repository == 'leeweir/oboro' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check out publishing tools
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: tools/webgpu
+          persist-credentials: false
+      - name: Match the local UE build to this commit
+        id: build
+        run: |
+          revision=$(python3 tools/webgpu/pages_revision.py "$GITHUB_SHA")
+          echo "revision=$revision" >> "$GITHUB_OUTPUT"
+      - name: Download the matched web build
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.build.outputs.revision }}
+          path: packaged
+          persist-credentials: false
+      - name: Verify UE resources, Umami and previous chunks
+        env:
+          WEB_BUILD: ${{ steps.build.outputs.revision }}
+        run: |
+          python3 tools/webgpu/check_publish.py packaged/site --previous packaged/previous
+          printf '{"source":"%s","build":"%s"}\n' "$GITHUB_SHA" "$WEB_BUILD" > packaged/site/oboro-release.json
+      - name: Upload only the game
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: packaged/site
+
+  deploy:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Prevent an older run from replacing a newer push
+        run: |
+          latest=$(git ls-remote --exit-code https://github.com/leeweir/oboro.git refs/heads/main | cut -f1)
+          test "$latest" = "$GITHUB_SHA"
+      - name: Deploy at /oboro/
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

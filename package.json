@@ -17,6 +17,7 @@
     "ue:test": "node tools/stream/playtest.mjs",
     "ue:review": "bash tools/unreal/review.sh",
     "ue:web": "bash tools/unreal/cook.sh",
+    "pages:prepare": "python3 tools/webgpu/prepare_push.py",
     "ue:film": "bash tools/unreal/film.sh",
     "ue:verify": "bash tools/webgpu/verify.sh",
     "source:zip": "python3 tools/release/source.py",
