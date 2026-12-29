@@ -1,4 +1,4 @@
-import {Joint} from './schema.js'
+import {Bone,Joint,Relic} from './schema.js'
 import {replaceChunk} from './shader.js'
 import * as T from "three"
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -8,7 +8,8 @@ const files=import.meta.glob('../Content/Stage/Surfaces/*.{jpg,png}',{eager:true
 const scalarToLinear=Float32Array.from({length:256},(_,i)=>T.ColorManagement.colorSpaceToWorking(new T.Color(i/255,0,0),T.SRGBColorSpace).r)
 const path=new URL('../Content/Stage/Warriors.meshbin.gz',import.meta.url)
 const spirit=new URL('../Content/Stage/Spirit.meshbin.gz',import.meta.url)
-export const atmo={time:{value:0},eclipse:{value:0},spectre:{value:0},ash:{value:0}}
+const sakasa=new URL('../Content/Stage/Ruins.meshbin.gz',import.meta.url)
+export const atmo={time:{value:0},realm:{value:0},dawn:{value:0},flow:{value:0},eclipse:{value:0},spectre:{value:0},ash:{value:0}}
 const vec=(...args)=>new T.Vector3(...args)
 export async function decompress(url){
   const response=await fetch(url)
@@ -90,17 +91,20 @@ function material(id,actor,maps){
   mat.customProgramCacheKey=()=>String(id)+'-'+actor
   mat.onBeforeCompile=s=>{
     s.uniforms.ash=atmo.ash
+    s.uniforms.force=atmo.flow
     s.uniforms.timer=atmo.time
     s.uniforms.spectre=atmo.spectre
     s.uniforms.eclipse=atmo.eclipse
     s.vertexShader='uniform float timer; uniform float eclipse; varying vec3 obj;\n'+s.vertexShader
     let vs='obj=position;'
-    if(id===8)vs+=`
-      float power=pow(1.-uv.y,1.75);
+    if(id===8){
+      s.vertexShader='uniform float force;\n'+s.vertexShader
+      vs+=`
+      float power=pow(max(0.,1.-uv.y),1.75)*(.87+.86*force);
       transformed.x+=power*(.106*sin(timer*2.8+uv.y*3.+uv.x*2.4)-.045);
       transformed.z+=power*(.096*cos(timer*3.2+8.*uv.y+uv.x*7.));
       transformed.y+=power*.061*cos(timer*2.51+uv.y*4.-uv.x*2.0);
-    `
+    `}
     if(id===4)vs+=`
       float gust=sin(position.x*.93+position.z*.84+timer*1.63);
       float phase=position.y+position.z+timer*1.9;
@@ -169,9 +173,49 @@ function material(id,actor,maps){
   }
   return mat
 }
+// A single masked surface shares all geometry with the living guardian.
+function silvered(){
+  return new T.ShaderMaterial({
+    uniforms:{age:{value:-1}},side:T.DoubleSide,vertexColors:true,
+    vertexShader:`
+    varying vec3 p,v,n,paint;
+    void main(){
+      p=(modelMatrix*vec4(position,1.)).xyz;
+      vec4 view=modelViewMatrix*vec4(position,1.);
+      n=normalMatrix*normal;v=-view.xyz;paint=color;
+      gl_Position=projectionMatrix*view;
+    }`,
+    fragmentShader:`
+    varying vec3 p,v,n,paint;
+    uniform float age;
+    void main(){
+      float coverage=smoothstep(.018,.217,age)*(1.-smoothstep(1.055,1.44,age));
+      float grain=fract(dot(floor(p*71.),vec3(.5757,.2719,-.3571)));
+      if(p.y<.002||grain>.854*coverage)discard;
+      float rim=pow(max(0.,1.-abs(dot(normalize(n),normalize(v)))),2.1);
+      float line=pow(.5+.5*cos(p.y*14.3-11.*age+.7*sin(p.x*7.3-p.z*7.)),11.);
+      float light=.38+rim*1.89+.281*line+.24*step(.91,age);
+      gl_FragColor=vec4(vec3(.021,.149,.272)+light*vec3(.147,.922,1.386)*(.499+.721*paint),1.);
+      #include <colorspace_fragment>
+    }`
+  })
+}
 export async function assemble(scene,game,worldPath){
-  const [actors,fox,world,maps]=await Promise.all([decompress(path).then(decode),decompress(spirit).then(decode),worldPath?decompress(worldPath).then(decode):null,cache??=pbr()])
-  const bones=[],palette=[]
+  const load=url=>decompress(url).then(decode)
+  const [actors,fox,world,court,maps]=await Promise.all([load(path),load(spirit),worldPath?load(worldPath):null,worldPath?load(sakasa):null,cache??=pbr()])
+  const bones=[],palette=[],ghost=[],relics=[],glass=silvered()
+  for(let k=0;k<Bone.Aureole;k++){
+    const joint=new T.Group()
+    if(!k)joint.scale.setScalar(1.17)
+    ;(k?ghost[game.parents[k]]:scene).add(joint)
+    ghost.push(joint)
+  }
+  ghost[0].visible=false
+  for(let k=0;k<Relic.Count;k++){
+    const part=new T.Group()
+    scene.add(part)
+    relics.push(part)
+  }
   for(let i=0;i<game.count*Joint.Actors;i++){
     const parent=game.parents[i%game.count],joint=new T.Group()
     if(parent<0 && i)joint.scale.setScalar(1.17)
@@ -184,19 +228,19 @@ export async function assemble(scene,game,worldPath){
     ;(parent<0?scene:bones[foxRoot+parent]).add(joint)
     bones.push(joint)
   }
-  function addPart({bone,mat,meshes}){
-    const actor=bone>=foxRoot?2:Math.floor(bone/game.count),index=(actor+1)*20+mat
+  function addPart({bone,mat,meshes},isRuin=false){
+    const actor=isRuin?-1:bone>=foxRoot?2:Math.floor(bone/game.count),index=(actor+1)*20+mat
     const m=palette[index]??=material(mat,actor,maps)
     const obj=new T.Mesh(meshes.length===1?meshes[0]:mergeGeometries(meshes),m)
     obj.castShadow=mat!==2 && (bone>=0||mat===3||mat===5||mat===6)
     obj.receiveShadow=mat!==2
-    const anchor=bone>=0?bones[bone]:scene
+    const anchor=isRuin?relics[bone]:bone>=0?bones[bone]:scene
     anchor.add(obj)
+    const k=bone-game.count
+    if(actor===1&&k<ghost.length)ghost[k].add(new T.Mesh(obj.geometry,glass))
   }
-  actors.groups.forEach(addPart)
-  fox.groups.forEach(addPart)
-  world?.groups.forEach(addPart)
-  return {palette,bones,lights:world?.lamps}
+  for(const set of [actors,fox,world,court])set?.groups.forEach(part=>addPart(part,set===court))
+  return {palette,bones,ghost,glass,relics,lights:world?.lamps}
 }
 export function studioLight(scene,renderer){
   // Procedural HDR environment for reflections on aged lacquer and gilt edging.

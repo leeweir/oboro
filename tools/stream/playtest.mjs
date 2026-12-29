@@ -2,6 +2,7 @@
 import {chromium} from 'playwright-core'
 import {checkRun} from '../webgpu/outcome.mjs'
 import {hudChecks} from '../hud-check.mjs'
+import {watchBattle} from '../duel-vision.mjs'
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs'
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
@@ -75,65 +76,26 @@ try{
     await key('p');await wait(288);await key('r');await wait(313)
     if(process.env.QUICK){await key('q');await shot('08-Soul',408);await shot('09-Return',1092)}
     else{
-      // Detect the length of the gold warning line in decoded video, no access to game memory.
-      await p.exposeFunction('block',async(red,fill)=>{
-        const k=red?'Space':'k'
-        record.keys.push({at:elapsed(),k,fill})
-        console.log('respond',k,elapsed(),fill)
-        await key(k,67)
-      })
-      if(!process.env.HOLD)await p.evaluate(()=>{
-        const v=document.querySelector('video'),w=v.videoWidth,h=v.videoHeight,q=Math.min(w/1370,h/790)
-        const c=document.createElement('canvas');c.width=154;c.height=28
-        const ctx=c.getContext('2d',{willReadFrequently:true})
-        let locked=0,max=0
-        function inspect(){
-          v.requestVideoFrameCallback(inspect)
-          if(performance.now()<locked)return
-          ctx.drawImage(v,w*.5-77*q,h-137*q,154*q,28*q,0,0,154,28)
-          const d=ctx.getImageData(0,0,154,28).data
-          let peak=0,r=0,g=0
-          // Reject broad flashes from the arena. Read only the narrow, high-contrast gauge.
-          for(let y=22;y<=24;y++){
-            let n=0
-            for(let x=0;x<154;x++){
-              const i=4*(x+154*y)
-              n+=(d[i]>151&&d[i+1]>113&&d[i+2]<173&&d[i]-d[i+2]>43&&d[i+1]-d[i+2]>11&&d[i+1]-d[i+1-4*154*4]>40)?1:0
-            }
-            peak=Math.max(peak,n)
-          }
-          // The calligraphic label can mask the panel color. Use the strip below it.
-          let samples=0
-          for(let y=14;y<19;y++)for(let x=4;x<150;x+=2){const i=4*(x+154*y);r+=d[i];g+=d[i+1];samples++}
-          const red=r>samples*103&&r>g*1.9+samples*9
-          max=Math.max(max,peak)
-          window.peak=max
-          if(peak>(red?114:88)){
-            locked=performance.now()+590
-            window.block(red,peak)
-          }
-        }
-        v.requestVideoFrameCallback(inspect)
-      })
-      await key('q')
+      const test=await watchBattle(p,{stream:true,play:!process.env.HOLD,keys:record.keys,clock:elapsed})
+      if(!process.env.HOLD)await key('q')
       await p.keyboard.down('j')
       const start=Date.now()
-      for(let i=0;i<45;i++){
+      for(let i=0;i<152;i++){
         await wait(945)
         if([0,2,4,7,9,11,14,17,20,23,26,29,34,40].includes(i))await shot('Fight-'+i)
         if(i%4===1){
           const diag=await report()
           diag.elapsed=elapsed()
           record.samples.push(diag)
-          console.log(diag.fps,diag.decoded,diag.audioBytes,'line',await p.evaluate(()=>window.peak))
+          console.log(diag.fps,diag.decoded,diag.audioBytes,'line',await p.evaluate(()=>window.meterPeak))
         }
-        if(!process.env.HOLD&&[5,10,15,20,25,30].includes(i))await key('q')
+        if(!process.env.HOLD&&i%2===1&&test.free())await key('q')
         if(process.env.CHECK_LOG&&existsSync('.tools/logs/stream.log')){
           const log=readFileSync('.tools/logs/stream.log','utf8')
           const end=log.match(/OBORO END .+/)
           if(end){record.end=end[0];await wait(4050);break}
         }
-        if(Date.now()-start>44000)break
+        if(test.finished()||Date.now()-start>(process.env.HOLD?35000:145000))break
       }
       await p.keyboard.up('j')
       await shot('Result')
@@ -142,7 +104,7 @@ try{
       await shot('Again',319)
     }
   }else{
-    for(let n=0;n<31;n++){await wait(952);if([0,3,9,15,21,25,28].includes(n))await shot('Replay-'+n)}
+    for(let n=0;n<60;n++){await wait(952);if([0,3,9,15,21,25,28,32,37,45,51,55,59].includes(n))await shot('Replay-'+n)}
   }
   record.video=await report()
   console.log('final',record.video)

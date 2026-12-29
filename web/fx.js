@@ -1,26 +1,11 @@
-import {Stat,Bone,Action,Joint,Spirit,Wave} from './schema.js'
+import {Cues,Stat,Bone,Action,Joint,Spirit,Wave} from './schema.js'
 import {blades} from './blades.js'
 import * as T from 'three'
 import {halo} from './stage.js'
 const vec=(...x)=>new T.Vector3(...x)
 const rnd=(a,b)=>a+(b-a)*Math.random()
 const pi=Math.PI, tau=pi*2
-function mapleGeometry(){
-  const vertices=[[0,.118,.24]],colors=[[1.92,1.72,1.25]],index=[]
-  const half=[[-.021,-.442],[-.04,0],[-.46,-.071],[-.623,-.052],[-.44,.12],[-.51,.179],[-.282,.18],
-    [-.54,.274],[-.684,.39],[-.627,.428],[-.84,.568],[-.455,.506],[-.401,.56],[-.167,.383],[-.201,.699],[-.11,.662],[0,1.013]]
-  for(const [x,y] of [...half,...half.slice(0,-1).reverse().map(([x,y])=>[-x,y])]){
-    vertices.push([x,.045*y-.24*Math.abs(x),y])
-    colors.push([.8+.26*y,.68+y*.31,.56+y*.2])
-    if(vertices.length>2)index.push(0,vertices.length-2,vertices.length-1)
-  }
-  index.push(0,vertices.length-1,1)
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3))
-  g.setAttribute('color',new T.Float32BufferAttribute(colors.flat(),3))
-  g.setIndex(index);g.computeVertexNormals()
-  return g
-}
+import {realmEffects,mapleGeometry} from './realm.js'
 export function effects(stage,game){
   const {scene,bones,map}=stage
   const hero=bones[Bone.Root],boss=bones[game.count]
@@ -91,16 +76,18 @@ export function effects(stage,game){
     streaks=streaks.slice(-128)
   }
   const axis=vec(0,1,0),tmp=vec()
+  const realm=realmEffects(stage,game,burst)
   return dt=>{
     const s=game.stats,t=s[Stat.Clock],event=s[Stat.Cues]
-    if(event&(4|16|128|2)){
-      let c=event&16?0x5afcff:event&2?0xff2800:0xff961a
-      flash.position.set(s[Stat.ContactX],1.29,s[Stat.ContactZ]);flash.material.color.setHex(c);impact=1
-      burst(flash.position,event&16?95:46,c)
+    realm(s)
+    if(event&(Cues.hit|Cues.parry|Cues.block|Cues.hurt)){
+      let c=event&Cues.parry?0x5afcff:event&Cues.hurt?0xff2800:0xff961a
+      flash.position.set(s[Stat.ContactX],s[Stat.ContactY],s[Stat.ContactZ]);flash.material.color.setHex(c);impact=1
+      burst(flash.position,event&Cues.parry?95:46,c)
     }
-    if(event&8)burst(vec(hero.position.x,.19,hero.position.z),21,0x6defff)
-    if(event&256)burst(boss.position,100,0xff4b17)
-    if(event&512)burst(flash.position,87,0xff9921)
+    if(event&Cues.dodge)burst(vec(hero.position.x,.19,hero.position.z),21,0x6defff)
+    if(event&Cues.rage)burst(boss.position,100,0xff4b17)
+    if(event&Cues.finish)burst(flash.position,87,0xff9921)
     if(s[Stat.Ash]>.11&&s[Stat.Ash]<.97&&dt>0){
       const rise=2.864-s[Stat.Ash]*3.204
       for(let i=0;i<4;i++){
@@ -110,8 +97,8 @@ export function effects(stage,game){
       }
       streaks=streaks.slice(-128)
     }
-    if(event&131072)burst(bones[Bone.Saya].getWorldPosition(tmp),14,0x7dd7ff)
-    if(event&32)burst(vec(hero.position.x,.86,hero.position.z),60,0x5eefff)
+    if(event&Cues.sheathe)burst(bones[Bone.Saya].getWorldPosition(tmp),14,0x7dd7ff)
+    if(event&Cues.cast)burst(vec(hero.position.x,.86,hero.position.z),60,0x5eefff)
     if(!s[Stat.Started]){streaks=[];impact=0}
     impact=Math.max(0,impact-dt*5.9)
     flash.material.opacity=impact
@@ -133,7 +120,7 @@ export function effects(stage,game){
       body.scale.setScalar(w*Math.min(1,h*4));body.updateMatrix();petals.setMatrixAt(i,body.matrix)
     })
     petals.instanceMatrix.needsUpdate=true
-    haze.forEach((o,i)=>{o.position.x=Math.sin(t*.092+i)*9;o.material.color.setHex(s[Stat.Eclipse]>.59?0xaa4632:0x5594bf);o.material.opacity=.186+.096*Math.sin(t*.4+i)})
+    haze.forEach((o,i)=>{o.position.x=Math.sin(t*.092+i)*9;o.material.color.setHex(s[Stat.Dawn]>.34?0xffca95:s[Stat.Realm]>.52?0x36cfde:s[Stat.Eclipse]>.59?0xaa4632:0x5594bf);o.material.opacity=.186+.096*Math.sin(t*.4+i)})
     for(let i=0;i<dustPos.length;i+=3){
       dustPos[i]=motes[i]+.49*Math.sin(t*.56+i)
       dustPos[i+1]=motes[i+1]+.47*Math.cos(t*.47+i)

@@ -64,6 +64,16 @@ def kote(a,s,demon):
             a.orb(x,(.0068,.0068,.0068),brass,BRASS,7,3)
         for u in [.31,.69]:
             a.orb(outer(u,.37,.003),(.011,.013,.012),bronze,BRASS,8,5)
+        # Raised double chevron odoshi braids. The knots cast shadows across
+        # the lamellae and leave a dark gap down the centre of each diamond.
+        for u in (.225,.377,.623,.775):
+            for slope in (-1,1):
+                a.silk([outer(u-.043*slope,.15,.006),outer(u,.467,.008+.002*slope),
+                        outer(u+.043*slope,.917,.009)],.0044,scarlet if demon else rope,SATIN,6,5)
+        if i==0:
+            for k in range(12):
+                u=.09+k*.074
+                a.orb(outer(u,.747,.007),(.004,.004,.004),hiGold,BRASS,5,3)
         # A blackened backing and rolled edges give the lamella a visible wall thickness.
         a.grid(lambda u,v:outer(u,v,-.009),19,3,ink,LEATHER,flip=s>0)
         for edge in (0,1):
@@ -90,6 +100,8 @@ def kote(a,s,demon):
     a.silk([(.073*s,-.258,0),(.096*s,-.137,0),(.103*s,-.023,0)],lambda t:.013+.02*t,iron,METAL,9,8,.43,guide=V(0,0,1))
     for i in range(3):
         a.orb(((.083+.012*i)*s,-.2+.069*i,0),(.005,.01,.01),brass,BRASS,8,4)
+    twist_rope(a,[(.058*s,-.067,-.069),(.082*s,-.104,-.043),(.081*s,-.201,-.032),
+                  (.049*s,-.258,-.025)],.0057,gold_for(demon),BRASS,spirals=7)
     angle=-.054*s
     with a.at((0,0,0),roll(angle)):
         a.hoop(-.268,.065,.065,.009,scarlet,SATIN)

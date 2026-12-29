@@ -132,6 +132,7 @@ void AOboroDuel::RestartMatch()
     Embers.Reset();History=Oboro::BladeHistory{};Rain=Oboro::RainTrace{};
     if(Score){Score->Stop();Score=nullptr;}
     SoundState=OboroSFX::Timeline{};
+    if(Ambience)Ambience->SetVolumeMultiplier(bMuted?0.f:SoundState.rainLevel());
     ApplyAudioPause();
     UE_LOG(LogTemp,Display,TEXT("OBORO RESTART"));
 }
@@ -161,11 +162,11 @@ void AOboroDuel::SetMixMuted(bool bSilent)
         {
             Device->SetTransientPrimaryVolume(bSilent?0.f:1.f);
             bMixSilenced=bSilent;
-            return;
+            if(bSilent)return;
         }
     }
-    if(Score)Score->SetVolumeMultiplier(bSilent?0.f:.565f);
-    if(Ambience)Ambience->SetVolumeMultiplier(bSilent?0.f:.189f);
+    if(Score)Score->SetVolumeMultiplier(bSilent?0.f:SoundState.musicLevel());
+    if(Ambience)Ambience->SetVolumeMultiplier(bSilent?0.f:SoundState.rainLevel());
 }
 void AOboroDuel::RequestFullscreen(APlayerController* PC)
 {
@@ -190,7 +191,7 @@ void AOboroDuel::Input(APlayerController* PC,float& Side,float& Forward,int32& H
     auto Action=[&](const FKey& Key,int32 Bit)
     {
         if(Down(Key))Held|=Bit;
-        if(Click(Key))Queued|=Bit;
+        if(Click(Key)){Queued|=Bit;bPad=Key.IsGamepadKey();}
     };
     if(!bMenu&&!bFinishWindow()&&(Click(EKeys::C)||Click(EKeys::Gamepad_Special_Left))){TogglePhoto();return;}
     if(Click(EKeys::P)||Click(EKeys::Escape)||Click(EKeys::Gamepad_Special_Right))TogglePause();
@@ -212,6 +213,7 @@ void AOboroDuel::Input(APlayerController* PC,float& Side,float& Forward,int32& H
     StickOffset=FVector2D::ZeroVector;
     auto Pointer=[&](FVector2D Position,bool bPressed,bool bTouch)
     {
+        if(bPressed)bPad=false;
         if(bMenu||bFinishWindow())
         {
             if(!bPressed)return;
@@ -226,6 +228,12 @@ void AOboroDuel::Input(APlayerController* PC,float& Side,float& Forward,int32& H
             return;
         }
         if(Fight.result||bPhoto)return;
+        if(Fight.lastStand)
+        {
+            Held|=Oboro::Strike;
+            if(bPressed)Queued|=Oboro::Strike;
+            return;
+        }
         if(Fight.cinematic&&Position.X>Width*.776&&Position.Y>Height*.79)
         {
             if(bPressed)Fight.cinematic=false;
@@ -250,8 +258,8 @@ void AOboroDuel::Input(APlayerController* PC,float& Side,float& Forward,int32& H
                 return;
             }
         }
-        constexpr int32 Abilities[]={Oboro::Strike,Oboro::Deflect,Oboro::Evade,Oboro::Special};
-        for(int32 K=0;K<4;++K)
+        constexpr int32 Abilities[]={Oboro::Strike,Oboro::Deflect,Oboro::Evade,Oboro::Special,Oboro::Heavy};
+        for(int32 K=0;K<5;++K)
         {
             if(Layout.On(Position,Layout.Skill(K),Layout.SkillRadius(K)))
             {
@@ -294,37 +302,61 @@ void AOboroDuel::Input(APlayerController* PC,float& Side,float& Forward,int32& H
     if(bMenu||bPhoto||Fight.result)return;
     Action(EKeys::J,Oboro::Strike);Action(EKeys::K,Oboro::Deflect);Action(EKeys::RightMouseButton,Oboro::Deflect);
     Action(EKeys::SpaceBar,Oboro::Evade);Action(EKeys::LeftShift,Oboro::Evade);Action(EKeys::RightShift,Oboro::Evade);
-    Action(EKeys::Q,Oboro::Special);
+    Action(EKeys::Q,Oboro::Special);Action(EKeys::L,Oboro::Heavy);
+    Action(EKeys::Gamepad_RightShoulder,Oboro::Heavy);
     Action(EKeys::Gamepad_FaceButton_Left,Oboro::Strike);Action(EKeys::Gamepad_LeftShoulder,Oboro::Deflect);
     Action(EKeys::Gamepad_FaceButton_Bottom,Oboro::Evade);Action(EKeys::Gamepad_FaceButton_Top,Oboro::Special);
     Side+=float(Down(EKeys::D)||Down(EKeys::Right))-float(Down(EKeys::A)||Down(EKeys::Left));
     Forward+=float(Down(EKeys::W)||Down(EKeys::Up))-float(Down(EKeys::S)||Down(EKeys::Down));
-    Side+=PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
-    Forward+=PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
+    const float StickX=PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftX);
+    const float StickY=PC->GetInputAnalogKeyState(EKeys::Gamepad_LeftY);
+    if(FMath::Abs(StickX)+FMath::Abs(StickY)>.1f)bPad=true;
+    else if(Side!=0||Forward!=0)bPad=false;
+    Side+=StickX;Forward+=StickY;
     Queued|=Held&~PrevHeld;
     PrevHeld=Held;
 }
-void AOboroDuel::Rehearse(float Step,int32& Held)
+void AOboroDuel::Rehearse(float Step,int32& Held,float& X,float& Y)
 {
-    if((bTestReplay||bTestHold)&&!Fight.cinematic&&Fight.clock>4.94f)
+    if(!(bTestReplay||bTestHold)||Fight.cinematic||Fight.clock<=4.94f)return;
+    Held=Oboro::Strike;X=Y=0;
+    if(bTestHold)return;
+    const auto& B=Fight.oni;
+    const float TimeToHit=B.act==Oboro::Windup?B.duration-B.time+Oboro::cleaveAt(B.variant):
+        B.act==Oboro::Cleave&&!B.landed?Oboro::cleaveAt(B.variant)-B.time:-1;
+    ReplayLock-=Step;
+    const bool bReady=TimeToHit>0&&TimeToHit<=.218f;
+    const int32 Frame=FMath::RoundToInt(Fight.elapsed*120);
+    if(Fight.lastStand)
     {
-        Held|=Oboro::Strike;
-        if(bTestReplay)
-        {
-            const auto& B=Fight.oni;
-            float TimeToHit=B.act==Oboro::Windup?B.duration-B.time+Oboro::cleaveAt(B.variant):
-                B.act==Oboro::Cleave&&!B.landed?Oboro::cleaveAt(B.variant)-B.time:-1;
-            ReplayLock-=Step;
-            const bool bReady=TimeToHit>0&&TimeToHit<=.218f;
-            if(bReady&&ReplayLock<=0)
-            {
-                Queued|=B.variant==Oboro::BloodMoon?Oboro::Evade:Oboro::Deflect;
-                ReplayLock=.46f;
-            }
-            else if(!bReady&&Fight.focus>=100&&!Fight.change&&FMath::RoundToInt(Fight.elapsed*120)%12==0)
-                Queued|=Oboro::Special;
-        }
+        Held=0;
+        if(Fight.judgementAge>.974f&&Fight.finalTime==0)Queued=Oboro::Strike;
     }
+    else if(Fight.shadowLive()&&Fight.echoAge<=Oboro::ShadowDelay)
+    {
+        Held=0;
+        const float T=Fight.echoAge/Oboro::ShadowDelay;
+        if(T>.199f&&T<.611f)
+            X=Fight.echoTarget.dot(Fight.echoAxis.right())>0?1.f:-1.f;
+        if(T>.31f&&T<.46f&&Fight.cooldown<=0&&Fight.energy>=24)Queued=Oboro::Evade;
+    }
+    else if(bReady&&ReplayLock<=0)
+    {
+        Queued=B.variant==Oboro::BloodMoon||B.variant==Oboro::Spear?Oboro::Evade:Oboro::Deflect;
+        if(B.variant==Oboro::Spear)Y=1;
+        ReplayLock=.46f;
+    }
+    else if(Fight.breakTime>0&&Fight.breakTime<1.36f)
+    {
+        Held=0;
+        if(Frame%14==0)Queued=Oboro::Strike;
+    }
+    else if(!Fight.draws&&Fight.elapsed<2)
+    {
+        if(Fight.you.act==Oboro::Idle)Queued=Oboro::Heavy;
+        Held=Fight.chargeLevel()>=1?0:Oboro::Heavy;
+    }
+    else if(!bReady&&Fight.focus>=100&&!Fight.change&&Frame%12==0)Queued=Oboro::Special;
 }
 void AOboroDuel::Tick(float DeltaTime)
 {
@@ -387,7 +419,7 @@ void AOboroDuel::Tick(float DeltaTime)
     while(Remainder>=Step)
     {
 #if !UE_BUILD_SHIPPING
-        Rehearse(Step,Held);
+        Rehearse(Step,Held,X,Y);
 #endif
         Fight.step(Step,X,Y,Queued,Held);History.record(Fight);Rain.record(Fight);
         Remainder-=Step;Queued=0;
@@ -401,9 +433,15 @@ void AOboroDuel::Tick(float DeltaTime)
         MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'start'}));});
     if(Events&Oboro::Enrage)
         MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'blood-moon'}));});
+    if(Events&Oboro::Rift)
+        MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'mirror'}));});
+    if(Events&Oboro::Judgement)
+        MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'finisher'}));});
     if(Events&Oboro::Finish)
         MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:$0>0?'win':'loss'}));},Fight.result);
 #endif
+    if(Events&Oboro::Rift)UE_LOG(LogTemp,Display,TEXT("OBORO MIRROR time=%.2f arms=%d"),Fight.elapsed,Fight.armMask);
+    if(Events&Oboro::Judgement)UE_LOG(LogTemp,Display,TEXT("OBORO FINISHER time=%.2f seals=%d"),Fight.elapsed,Fight.seals);
     if(Events&Oboro::Enrage)UE_LOG(LogTemp,Display,TEXT("OBORO ECLIPSE time=%.2f"),Fight.elapsed);
     if(Events&Oboro::Finish)
     {

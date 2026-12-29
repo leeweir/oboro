@@ -22,7 +22,7 @@ scene.cycles.max_bounces=5
 scene.render.image_settings.file_format='PNG'
 scene.render.filepath='//../../Saved/Blender/Oboro-'
 scene.view_settings.exposure=.16
-for source,names in [('Warriors.blend',('Sakuya','Akaki')),('Spirit.blend',('Yukikage',))]:
+for source,names in [('Warriors.blend',('Sakuya','Akaki')),('Spirit.blend',('Yukikage',)),('Ruins.blend',('Sakasa',))]:
     for name in names:
         placeholder=bpy.data.collections.get(name)
         if placeholder is not None and not placeholder.all_objects:
@@ -40,6 +40,41 @@ scene.frame_set(1)
 fox=[bpy.data.objects['Yukikage / '+str(i).zfill(2)] for i in range(Spirit.Bones)]
 for obj in fox:obj.animation_data_clear()
 
+# Linked geometry, separate pose and optical material for the delayed guardian.
+reflection=bpy.data.collections.new('Kagami')
+scene.collection.children.link(reflection)
+glass=bpy.data.materials.new('Kagami | silvered silhouette')
+glass.use_nodes=True
+tree=glass.node_tree
+tree.nodes.clear()
+out=tree.nodes.new('ShaderNodeOutputMaterial')
+transparent=tree.nodes.new('ShaderNodeBsdfTransparent')
+emit=tree.nodes.new('ShaderNodeEmission')
+emit.inputs[0].default_value=(.041,.733,1,1)
+emit.inputs[1].default_value=2.73
+fresnel=tree.nodes.new('ShaderNodeLayerWeight')
+fresnel.inputs[0].default_value=.782
+fade=tree.nodes.new('ShaderNodeMixShader')
+tree.links.new(fresnel.outputs[0],fade.inputs[0])
+tree.links.new(transparent.outputs[0],fade.inputs[1])
+tree.links.new(emit.outputs[0],fade.inputs[2])
+tree.links.new(fade.outputs[0],out.inputs[0])
+ghost=[]
+bones=sequence['layout']['Bone']
+for n,parent in enumerate(sequence['parents'][:bones['Aureole']]):
+    pivot=bpy.data.objects.new('Kagami / '+BONE_NAMES[n],None)
+    reflection.objects.link(pivot)
+    if parent>=0:pivot.parent=ghost[parent]
+    pivot.rotation_mode='QUATERNION'
+    ghost.append(pivot)
+for src in list(bpy.data.collections['Akaki'].all_objects):
+    if src.type!='MESH':continue
+    n=src['boneIndex']-BONES
+    if n>=len(ghost):continue
+    obj=bpy.data.objects.new('Echo '+src.name,src.data);reflection.objects.link(obj)
+    obj.parent=ghost[n]
+    for slot in obj.material_slots:
+        slot.link='OBJECT';slot.material=glass
 cam=scene.camera
 cam.name='Oboro | action camera'
 cam.data.sensor_fit='VERTICAL'
@@ -151,11 +186,24 @@ for index,state in enumerate(sequence['controls']):
     cam.data.dof.aperture_fstop=16-13.7*state[Stat.Bars]
     for prop in ('location','rotation_quaternion'):cam.keyframe_insert(data_path=prop,frame=frame)
     for prop in ('lens','dof.focus_distance','dof.aperture_fstop'):cam.data.keyframe_insert(data_path=prop,frame=frame)
-    phase=state[Stat.Eclipse]
+    phase=state[Stat.Eclipse]*(1-state[Stat.Realm])
+    image_pose=sequence['ghosts'][index]
+    ghost[0].scale=(1.17 if image_pose else 0,)*3
+    ghost[0].keyframe_insert(data_path='scale',frame=frame)
+    if image_pose:
+        for n,pivot in enumerate(ghost):
+            x,y,z,rx,ry,rz=image_pose[n*6:n*6+6]
+            pivot.location=(x,-z,y if n else y*1.17)
+            q=Quaternion((0,0,1),ry)@Quaternion((1,0,0),rx)@Quaternion((0,-1,0),rz)
+            if pivot.rotation_quaternion.dot(q)<0:q.negate()
+            pivot.rotation_quaternion=q
+            for prop in ('location','rotation_quaternion'):pivot.keyframe_insert(data_path=prop,frame=frame)
     lights[0].energy=(3.653+9.42*(sin(pi*state[Stat.PlayerProgress]) if state[Stat.PlayerAction]==Action.Art else 0))*state[Stat.BladeReveal]
     lights[1].energy=(6.397+14.21*(state[Stat.BossProgress] if state[Stat.BossAction]==Action.Windup else 0))*(1-state[Stat.Ash])
     for source in lights:source.keyframe_insert(data_path='energy',frame=frame)
     moon.color=tuple(lerp(a,b,phase) for a,b in zip((.41,.76,1),(1,.219,.074)))
+    moon.color=tuple(lerp(a,b,state[Stat.Realm]) for a,b in zip(moon.color,(.34,1,.819)))
+    moon.color=tuple(lerp(a,b,state[Stat.Dawn]) for a,b in zip(moon.color,(1,.72,.437)))
     moon.keyframe_insert(data_path='color',frame=frame)
     blood.outputs[0].default_value=phase;blood.outputs[0].keyframe_insert(data_path='default_value',frame=frame)
     spirit=sequence['companions'][index]

@@ -1,4 +1,4 @@
-import {Stat,Bone,Action,Attack,Trail} from './schema.js'
+import {Cues,Stat,Bone,Action,Attack,Trail} from './schema.js'
 import * as T from 'three'
 
 const tau=Math.PI*2
@@ -130,7 +130,7 @@ export function blades(stage,game){
     const risen=s[Stat.ChangeTime],q=smooth(risen,.31,1.83)
     const expanding=risen?q:cleave
     shock(boss.position,angle,risen?.34+10.7*expanding:s[Stat.AttackReach]*smooth(expanding,.01,.649),tau,1.18,
-      risen?Math.sin(q*Math.PI):danger?Math.sin(Math.PI*expanding):0,t,red,.029,.438)
+      risen?Math.sin(q*Math.PI):danger?Math.sin(Math.PI*expanding):0,t,risen&&s[Stat.Mirror]?azure:red,.029,.438)
     const alpha=smooth(cast,.251,.454)*(1-smooth(cast,.53,.886))
     magic(hero.position,0,.23+4.61*smooth(cast,.286,.799),tau,1.159,alpha*.895,t,azure,.219,.211)
     guard(hero.position,0,.3+(1-s[Stat.ParryFlash]/.612)*3.31,tau,.645,s[Stat.ParryFlash]*1.43,t,azure,.021,.074)
@@ -143,11 +143,11 @@ export function blades(stage,game){
     }
     glint(0,point,4.38,.119,flare,danger?red:gold)
     glint(1,point,.217,2,flare)
-    if(event&30){
+    if(event&(Cues.hurt|Cues.hit|Cues.dodge|Cues.parry)){
       flash=1
-      contact.set(s[Stat.ContactX],1.18,s[Stat.ContactZ])
-      flares[2].material.color.setHex(event&16?0x57faff:gold)
-      flares[3].material.rotation=event&16?.689:-.472
+      contact.set(s[Stat.ContactX],s[Stat.ContactY],s[Stat.ContactZ])
+      flares[2].material.color.setHex(event&Cues.parry?0x57faff:gold)
+      flares[3].material.rotation=event&Cues.parry?.689:-.472
       flares[4].material.rotation=flares[3].material.rotation+1.76
     }
     flash=Math.max(0,flash-dt*4.63)

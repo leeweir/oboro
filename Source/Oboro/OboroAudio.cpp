@@ -6,11 +6,11 @@
 
 namespace OboroSFX
 {
-enum Cue { Unsheathe=Resolve+1, Cut, Deflect, Impact, Dodge, Step, Sever, Ring, Thunder, Spark, Eaves, PuddleA, PuddleB, PuddleC, PuddleD, Splash, Count };
+enum Cue { Unsheathe=Resolve+1, Cut, Deflect, Impact, Dodge, Step, Sever, Ring, Thunder, Spark, Eaves, PuddleA, PuddleB, PuddleC, PuddleD, Splash, Chime, Count };
 static const TCHAR* Names[Count]={
-    TEXT("Mist"),TEXT("Moon"),TEXT("Blood"),TEXT("Resolve"),TEXT("Unsheathe"),TEXT("Cut"),TEXT("Deflect"),
+    TEXT("Mist"),TEXT("Moon"),TEXT("Blood"),TEXT("Mirror"),TEXT("Resolve"),TEXT("Unsheathe"),TEXT("Cut"),TEXT("Deflect"),
     TEXT("Impact"),TEXT("Dodge"),TEXT("Step"),TEXT("Sever"),TEXT("Ring"),TEXT("Thunder"),TEXT("Spark"),
-    TEXT("Eaves"),TEXT("PuddleA"),TEXT("PuddleB"),TEXT("PuddleC"),TEXT("PuddleD"),TEXT("Splash")
+    TEXT("Eaves"),TEXT("PuddleA"),TEXT("PuddleB"),TEXT("PuddleC"),TEXT("PuddleD"),TEXT("Splash"),TEXT("Chime")
 };
 }
 void AOboroDuel::SetupAudio()
@@ -27,7 +27,7 @@ void AOboroDuel::ApplyAudioPause()
     if(Score)Score->SetPaused(bPause);
     if(Ambience)Ambience->SetPaused(bPause);
 }
-bool AOboroDuel::SyncScore()
+OboroSFX::Timeline::Transition AOboroDuel::SyncScore()
 {
     using namespace OboroSFX;
     const bool bAudible=!bMuted&&!bPhoto&&!bMenu;
@@ -38,10 +38,18 @@ bool AOboroDuel::SyncScore()
         else Score->Stop();
         Score=nullptr;
     }
-    if(!bAudible)return false;
+    if(!bAudible)return Transition;
+    if(Transition.level)
+    {
+#if WITH_EDITOR
+        if(bFilm)CueSheet.Appendf(TEXT("quiet,%d,%d\n"),FilmIndex,SoundState.still?1:0);
+#endif
+        if(Score)Score->SetVolumeMultiplier(SoundState.musicLevel());
+        if(Ambience)Ambience->SetVolumeMultiplier(SoundState.rainLevel());
+    }
     if(!bFilm&&!Ambience&&Sounds[Eaves])
     {
-        Ambience=UGameplayStatics::CreateSound2D(this,Sounds[Eaves],.189f,1.f,0.f,nullptr,false,false);
+        Ambience=UGameplayStatics::CreateSound2D(this,Sounds[Eaves],SoundState.rainLevel(),1.f,0.f,nullptr,false,false);
         if(Ambience)Ambience->FadeIn(.661f);
     }
     if(Transition.start)
@@ -53,16 +61,16 @@ bool AOboroDuel::SyncScore()
         if(!bFilm&&Sounds[Next])
         {
             USoundWave* Song=Sounds[Next];
-            Score=UGameplayStatics::CreateSound2D(this,Song,.565f,1.f,0.f,nullptr,false,true);
+            Score=UGameplayStatics::CreateSound2D(this,Song,SoundState.musicLevel(),1.f,0.f,nullptr,false,true);
             if(Score)Score->FadeIn(.189f);
         }
     }
-    return Transition.draw;
+    return Transition;
 }
 void AOboroDuel::Audio()
 {
     using namespace OboroSFX;
-    const bool bDraw=SyncScore();
+    const auto Transition=SyncScore();
     const int32 Contacts=SoundState.contacts(Rain);
     if(bMuted)return;
     const int32 Events=Fight.cues;
@@ -82,7 +90,16 @@ void AOboroDuel::Audio()
 #endif
         if(Sounds[Id])UGameplayStatics::PlaySound2D(this,Sounds[Id],Gain*.708f,Pitch);
     };
-    if(bDraw)Play(Unsheathe,.5f,1.068f);
+    if(Transition.draw)Play(Unsheathe,.5f,1.068f);
+    if(Transition.shadow)Play(Chime,.72f,1.41f);
+    if(Transition.level&&SoundState.still)Play(Chime,.81f,.786f);
+    if(Events&Oboro::Quickdraw)Play(Unsheathe,.827f,Fight.lastStand?.712f:.971f);
+    if(Events&Oboro::Sever){Play(Ring,.74f,.64f);Play(Spark,.59f,.792f);}
+    if(Events&Oboro::Mikiri){Play(Splash,.65f,1.24f);Play(Step,.91f,.73f);}
+    if(Events&Oboro::BreakGuard)Play(Impact,.668f,.619f);
+    if(Events&Oboro::Rift){Play(Splash,.549f,.548f);Play(Thunder,.553f,.59f);}
+    if(Events&Oboro::EchoStrike)Play(Cut,.74f,.64f);
+    if(Events&Oboro::Judgement){Play(Sever,1.01f,1.199f);Play(Impact,.79f,.672f);}
     const float Rate=Random.FRandRange(.925f,1.059f);
     if(Events&Oboro::Sheathe){Play(Ring,.49f,.849f);Play(Step,.53f,.82f);}
     if(Events&Oboro::Draw)Play(Unsheathe,.87f);
@@ -99,7 +116,7 @@ void AOboroDuel::Audio()
     else if(Events&Oboro::Hurt)Play(Impact,.841f,Rate*.671f);
     if(Events&Oboro::Dodge)Play(Dodge,.89f,1.102f);
     if(Events&Oboro::Perfect)Play(Unsheathe,.66f,.821f);
-    if(Events&Oboro::Tell)Play(Fight.oni.variant==3?Thunder:Dodge,.422f,.88f);
+    if(Events&Oboro::Tell)Play(Fight.oni.variant==Oboro::BloodMoon?Thunder:Dodge,.422f,.88f);
     if(Events&Oboro::Glint)Play(Spark,.68f,1.28f);
     if(Events&Oboro::Cast)Play(Sever,.962f,.987f);
     if(Events&(Oboro::Enrage|Oboro::Finish))Play(Thunder,.913f,Events&Oboro::Finish?.69f:.783f);

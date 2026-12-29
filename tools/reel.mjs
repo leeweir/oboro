@@ -13,33 +13,31 @@ try{
   const dest=process.env.OUT||'.tools'
   mkdirSync(dest,{recursive:true})
   const save=async name=>{await page.waitForTimeout(130);await page.screenshot({path:dest+'/'+name+'.jpg',quality:95})}
-  await page.evaluate(()=>{
-    let lock=0
-    const {Stat,Action,Attack,game:g,draw}=window.shot
+  await page.evaluate(async()=>{
+    const {rehearsal}=await import('/tools/rehearsal.mjs')
+    const {Cues}=await import('/web/schema.js')
+    const act=rehearsal('reel')
+    let frameNo=0
+    const {Stat,Action,Attack,game:g,frame}=window.shot
     const s=g.stats,inspect=()=>{
-      const p=g.poses
       return [s[Stat.Elapsed],s[Stat.PlayerHP],s[Stat.BossHP],s[Stat.PlayerAction],s[Stat.BossAction],s[Stat.IntroTime],s[Stat.Eclipse],s[Stat.ChangeTime],s[Stat.EndTime]].map(x=>+x.toFixed(2))
     }
     window.rehearse=({time,go,tag})=>{
       let event=0
       for(let i=0;i<122*120;i++){
-        let press=0
         if(!go&&s[Stat.Clock]>=time||go&&s[Stat.Elapsed]+s[Stat.EndTime]>=time)break
-        if(tag&&((tag==='parry'&&event&16)||(tag==='blood'&&s[Stat.BossAction]===Action.Windup&&s[Stat.BossAttack]===Attack.BloodMoon&&s[Stat.BossProgress]>.61)||
+        if(tag&&((tag==='parry'&&event&Cues.parry)||(tag==='blood'&&s[Stat.BossAction]===Action.Windup&&s[Stat.BossAttack]===Attack.BloodMoon&&s[Stat.BossProgress]>.61)||
             (tag==='enrage'&&s[Stat.ChangeTime]>1.22)||(tag==='ready'&&s[Stat.BossAction]===Action.Windup&&s[Stat.BossProgress]>.73)||
             (tag==='swing'&&s[Stat.PlayerAction]===Action.Cut&&s[Stat.PlayerProgress]>=.415)||(tag==='special'&&s[Stat.PlayerAction]===Action.Art&&s[Stat.PlayerProgress]>.471)||(tag==='leap'&&s[Stat.PlayerAction]===Action.Art&&s[Stat.PlayerProgress]>.361)||(tag==='summon'&&s[Stat.PlayerAction]===Action.Art&&s[Stat.PlayerProgress]>.204)||
+            (tag==='mirror'&&s[Stat.Mirror]&&s[Stat.ChangeTime]>1.98)||(tag==='echo'&&s[Stat.EchoT]>.62)||
+            (tag==='still'&&s[Stat.LastStand]&&s[Stat.JudgementAge]>.825)||
             (tag==='finish'&&s[Stat.EndTime]>.19)||(tag==='resolve'&&s[Stat.EndTime]>1.46)||(tag==='return'&&s[Stat.EndTime]>2.34)||(tag==='restored'&&s[Stat.EndTime]>3.43)))break
-        if(go){
-          lock-=1/120
-          let defend=s[Stat.TimeToImpact]>0&&s[Stat.TimeToImpact]<=.218&&(s[Stat.BossAction]===Action.Windup||s[Stat.BossAction]===Action.Cleave)
-          if(defend&&lock<=0){press=s[Stat.BossAttack]===Attack.BloodMoon?2:4;lock=.46}
-          else if(s[Stat.Focus]>=100&&!s[Stat.ChangeTime]&&!defend&&Math.round(s[Stat.Elapsed]*120)%12===0)press=8
-        }
-        g.advance(1/120,0,0,press,go?1:0)
+        g.advance(1/120,...(go?act(s,frameNo++):[0,0,0,0]))
         g.sample()
         event=s[Stat.Cues]
       }
-      draw()
+      if(tag&&s[Stat.Elapsed]+s[Stat.EndTime]>=time)throw Error("Missing "+tag)
+      frame(1/60)
       return inspect()
     }
   })
@@ -48,7 +46,7 @@ try{
     if(!process.env.ONLY||process.env.ONLY.includes(n)){console.log(n,info.join(' '));await save(n)}
   }
   if(process.env.FIGHT){
-    for (let tag of ['summon','leap','special','swing','ready','parry','enrage','blood','finish','resolve','return','restored']){
+    for (let tag of ['summon','leap','special','swing','ready','parry','enrage','blood','mirror','echo','still','finish','resolve','return','restored']){
       const info=await page.evaluate(tag=>window.rehearse({time:100,go:true,tag}),tag)
       console.log(tag,info.join(' '));await save(tag)
     }

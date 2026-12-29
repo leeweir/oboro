@@ -43,6 +43,12 @@ def pose_scene(objects):
                 size=(1.17 if state[Stat.Ash]<.997 else 0) if idx==BONES else state[Stat.Halo]
                 obj.scale=(size,)*3
                 obj.keyframe_insert(data_path='scale',frame=time+1)
+            if idx>=BONES+Bone.HighLeft and (idx-BONES-Bone.HighLeft)%3==0:
+                arm=(idx-BONES-Bone.HighLeft)//3
+                size=1 if int(state[Stat.ArmMask])&(1<<arm) else state[Stat.SeverScale] if arm==state[Stat.SeverArm] else 0
+                obj.keyframe_insert(data_path='location',frame=time+1)
+                obj.scale=(size,)*3
+                obj.keyframe_insert(data_path='scale',frame=time+1)
             if idx%BONES in (Bone.Root,Bone.Body,Bone.Saya,Bone.Aureole) or time==0:
                 obj.keyframe_insert(data_path='location',frame=time+1)
             obj.keyframe_insert(data_path='rotation_quaternion',frame=time+1)

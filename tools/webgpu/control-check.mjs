@@ -1,5 +1,6 @@
 // Exercise the actual UE input path using a standard browser pad and observe
 // rendered canvas pixels, the audio mix and normal public gameplay events.
+import {readDrawBar} from '../duel-vision.mjs'
 import {chromium} from 'playwright-core'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -108,8 +109,18 @@ try{
     await key('m');await wait(650)
     assert(await p.evaluate(t=>levels.some(s=>s.at>t+230),end),'no sound when unmuted')
     assert.equal(report.leak.length,0,'audio during silent phase change')
+    // A fresh match leaves the full draw window clear of the first hit.
+    await key('p');await wait(163);await key('r');await wait(312)
+    const shoulder=pressed=>p.evaluate(pressed=>{pad.buttons[5]={pressed,value:+pressed}},pressed)
+    await shoulder(true);await wait(805)
+    report.charged=await readDrawBar(p)
+    await p.screenshot({path:out+'/iaido.jpg',quality:95})
+    await shoulder(false);await wait(165)
+    report.released=await readDrawBar(p)
+    console.log('RB iaido',report.charged,report.released)
+    assert(report.charged>197&&report.released<174,'gamepad charge or release failed')
     assert.deepEqual(report.errors,[])
-    console.log('PASS controller deadzone, orbit, delayed re-entry and mute transition')
+    console.log('PASS controller deadzone, charged draw, orbit, delayed re-entry and mute transition')
 }finally{
     writeFileSync(out+'/report.json',JSON.stringify(report,null,2))
     await browser.close()

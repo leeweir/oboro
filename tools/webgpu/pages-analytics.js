@@ -36,7 +36,7 @@
             while (queue.length) {
                 const name = queue.shift()
                 await window.umami.track(props => ({
-                    ...props, url: path, referrer, title: '胧月 · 月影神社',
+                    ...props, url: path, referrer, title: '胧月 · 水月镜界',
                     ...(name ? {name} : {})
                 }))
             }
@@ -99,7 +99,13 @@
         } else if (detail === 'blood-moon' && round === 'playing') {
             round = 'second'
             send('blood-moon')
-        } else if ((detail === 'win' || detail === 'loss') && (round === 'playing' || round === 'second')) {
+        } else if (detail === 'mirror' && round === 'second') {
+            round = 'mirror'
+            send('mirror')
+        } else if (detail === 'finisher' && round === 'mirror') {
+            round = 'finisher'
+            send('finisher')
+        } else if ((detail === 'win' || detail === 'loss') && ['playing','second','mirror','finisher'].includes(round)) {
             round = 'finished'
             send(detail)
         }

@@ -3,12 +3,13 @@ import * as T from 'three'
 
 /** One linear HDR render followed by a depth-aware lens pass. */
 export function film(renderer,small){
-  if(!renderer.extensions.has('EXT_color_buffer_float')||small&&navigator.deviceMemory<6)return null
+  // A single cheap monochrome pass even when full HDR is unavailable.
+  const hdr=renderer.extensions.has('EXT_color_buffer_float')&&!(small&&navigator.deviceMemory<6)
   const image=new T.WebGLRenderTarget(8,8,{
-    type:T.HalfFloatType,format:T.RGBAFormat,depthBuffer:true,
+    type:hdr?T.HalfFloatType:T.UnsignedByteType,format:T.RGBAFormat,depthBuffer:true,
     depthTexture:new T.DepthTexture(8,8,T.UnsignedIntType),
     samples:small?0:Math.min(renderer.capabilities.maxSamples,4),
-    generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter
+    generateMipmaps:hdr,minFilter:hdr?T.LinearMipmapLinearFilter:T.LinearFilter,magFilter:T.LinearFilter
   })
   const u={frame:{value:image.texture},z:{value:image.depthTexture},clipPlanes:{value:new T.Vector2()},
            look:{value:new T.Vector4()},crush:{value:new T.Vector4()},tick:{value:0}}
@@ -65,6 +66,11 @@ export function film(renderer,small){
         c=mix(c,ink,crush.x);
       }
       c+=vec3(.157,.252,.309)*look.w;
+      if(crush.y>.001){
+        float sumi=dot(c,vec3(.272,.654,.074));
+        vec3 gray=vec3(smoothstep(.016,.838,sumi)*.912+.022);
+        c=mix(c,gray,crush.y);
+      }
       c+=grain(gl_FragCoord.xy)*(.0014+lum*.0061);
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
@@ -75,6 +81,7 @@ export function film(renderer,small){
   const ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const size=new T.Vector2()
   return (scene,cam,s,photo)=>{
+    if(!hdr&&s[Stat.Monochrome]<.001){renderer.render(scene,cam);return}
     renderer.getDrawingBufferSize(size)
     if(image.width!==size.x||image.height!==size.y){
       image.setSize(size.x,size.y)
@@ -83,8 +90,9 @@ export function film(renderer,small){
     const finish=s[Stat.EndTime],parry=s[Stat.ParryFlash]/.612
     const warp=photo?0:Math.max(s[Stat.PlayerAction]===Action.Art?Math.sin(Math.PI*s[Stat.PlayerProgress]):0,parry*.82)
     u.tick.value=s[Stat.Clock]
-    u.look.value.set(s[Stat.FocusDistance],s[Stat.Bars]*(s[Stat.ChangeTime]||s[Stat.EndTime]?.816:.89),warp,Math.max(0,(parry-.78)*3.47))
+    u.look.value.set(s[Stat.FocusDistance]+cam.userData.dolly,s[Stat.Bars]*(s[Stat.ChangeTime]||s[Stat.EndTime]?.816:.89),warp,Math.max(0,(parry-.78)*3.47))
     u.crush.value.x=finish&&s[Stat.Result]>0?1-T.MathUtils.smoothstep(finish,.44,.749):0
+    u.crush.value.y=s[Stat.Monochrome]
     renderer.setRenderTarget(image)
     renderer.render(scene,cam)
     renderer.setRenderTarget(null)

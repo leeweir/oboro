@@ -6,7 +6,7 @@ export function soundscape(){
   const bank={},ready={}
   let ctx,bus,music,limiter,muted=false,paused=false,cueName='',current=null,air=null
   try{muted=localStorage.getItem('oboro-muted')==='yes'}catch{}
-  let requested='',loading=false
+  let requested='',loading=false,quiet=false,room
   function preload(){
     if(loading)return
     loading=true
@@ -27,7 +27,8 @@ export function soundscape(){
     bus=ctx.createGain();music=ctx.createGain();limiter=ctx.createDynamicsCompressor()
     bus.gain.value=.725;music.gain.value=.714
     limiter.threshold.value=-9;limiter.knee.value=7;limiter.ratio.value=7;limiter.attack.value=.003;limiter.release.value=.16
-    music.connect(bus);bus.connect(limiter).connect(ctx.destination)
+    room=ctx.createGain();room.gain.value=quiet?.116:1
+    room.connect(bus);music.connect(room);bus.connect(limiter).connect(ctx.destination)
     for(const [key,promise] of Object.entries(ready)){
       promise.then(bytes=>bytes&&ctx.decodeAudioData(bytes)).then(b=>{
         if(!b)return
@@ -40,7 +41,7 @@ export function soundscape(){
     for(let i=0;i<ch.length;i++)ch[i]=Math.random()*2-1
     const wind=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
     wind.loop=true;wind.buffer=noise;filter.type='lowpass';filter.frequency.value=416;gain.gain.value=.044
-    wind.connect(filter).connect(gain).connect(bus);wind.start()
+    wind.connect(filter).connect(gain).connect(room);wind.start()
   }
   function sound(key,volume,rate=1,pan=0,delay=0){
     if(!bank[key])return
@@ -50,8 +51,12 @@ export function soundscape(){
     g.gain.value=volume;src.connect(g).connect(st).connect(bus)
     src.start(ctx.currentTime+delay)
   }
-  function score(name){
+  function score(name,still=quiet){
     requested=name
+    if(still!==quiet){
+      quiet=still
+      if(room)room.gain.setTargetAtTime(quiet?.116:1,ctx.currentTime,quiet?.031:.107)
+    }
     if(!ctx||muted||paused||cueName===name||!bank[name])return
     const t=ctx.currentTime
     if(current){
@@ -74,7 +79,7 @@ export function soundscape(){
       const level=ctx.createGain()
       level.gain.value=.245
       air=ctx.createBufferSource();air.buffer=bank.Eaves;air.loop=true
-      air.connect(level).connect(bus);air.start()
+      air.connect(level).connect(room);air.start()
     }
     conduct(s,moving,rain,audible)
   }

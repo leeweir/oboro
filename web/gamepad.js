@@ -1,3 +1,4 @@
+import {Button} from './schema.js'
 // W3C standard gamepad layout. The neutral zone also prevents idle drift starting a fight.
 export function gamepad({action,photo,pause,restart,picture,active}){
   let previous=0,connected=-1,used=false
@@ -47,7 +48,8 @@ export function gamepad({action,photo,pause,restart,picture,active}){
     }
     if(press(9)||(mode==='pause'&&press(0))){pause();return}
     if(mode==='pause'){if(press(3))restart();return}
-    const buttons=value=>((value&(1<<2))?1:0)|((value&1)?2:0)|((value&(1<<4))?4:0)|((value&(1<<3))?8:0)
+    const buttons=value=>((value&(1<<2))?Button.Strike:0)|((value&1)?Button.Evade:0)|
+      ((value&(1<<4))?Button.Deflect:0)|((value&(1<<3))?Button.Special:0)|((value&(1<<5))?Button.Heavy:0)
     action(buttons(hit),buttons(mask))
   }
   addEventListener('gamepaddisconnected',offline)

@@ -1,6 +1,8 @@
 #define OBORO_FREESTANDING 1
 #include "../Source/Oboro/BladeHistory.h"
 #include "../Source/Oboro/Spirit.h"
+#include "../Source/Oboro/Ruins.h"
+#include "../Source/Oboro/Framing.h"
 #include "../Source/Oboro/RainTrace.h"
 #include "../Source/Oboro/OboroPhoto.h"
 using namespace Oboro;
@@ -15,21 +17,30 @@ static_assert(__builtin_offsetof(BladeStamp,brightness)==6*sizeof(float));
 static_assert(__builtin_offsetof(BladeStamp,age)==7*sizeof(float)&&__builtin_offsetof(BladeStamp,ttl)==8*sizeof(float));
 static_assert(sizeof(Ripple)==3*sizeof(float)&&__builtin_offsetof(Ripple,age)==2*sizeof(float));
 static Match game;
-static Frame frame;
+static Frame frame,reflection;
 static SpiritFrame spirit;
+static Ruins court;
 static BladeHistory history;
 static RainTrace rain;
 static Orbit lens;
+static Framing shot;
+static_assert(sizeof(Framing)==sizeof(float)*3);
 extern "C" {
 unsigned layoutId(){return OBORO_LAYOUT_ID;}
-void restart(){game=Match();history=BladeHistory{};rain=RainTrace{};}
+void restart(){
+    game=Match();reflection=Frame{};history=BladeHistory{};rain=RainTrace{};
+    spirit=SpiritFrame{};lens=Orbit{};
+}
 Ripple* waves(){return &rain.rings[0];}
 BladeStamp* ribbon(){return &history.track[0][0];}
 void skip(){game.cinematic=false;game.cues=0;}
 void advance(float dt,float x,float y,int pressed,int held){game.step(dt,x,y,pressed,held);history.record(game);rain.record(game);}
 const int* spiritParents(){return SpiritParent;}
 SpiritFrame* companion(){return &spirit;}
-Frame* sample(){frame.build(game);spirit.build(game);game.cues=0;return &frame;}
+Framing* framing(float aspect){shot=Framing::fit(frame.stats,aspect);return &shot;}
+Relic* ruins(){return court.parts;}
+Joint* echo(){return reflection.pose[1];}
+Frame* sample(){frame.build(game);court.build(game);if(game.shadowLive())reflection.buildEcho(game);spirit.build(game);game.cues=0;return &frame;}
 const int* parents(){return Parent;}
 int bones(){return BoneCount;}
 void photo(int target,float x,float y,float zoom,float height)

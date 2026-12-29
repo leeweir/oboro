@@ -13,4 +13,32 @@ red=lerp(red,red*float3(.146,.15,.258),eclipse*(1.-smoothstep(.97,1.026,r)));
 red+=float3(2.4,.43,.068)*exp(-abs(r-.983)*26.);
 c=lerp(c,red,Phase);
 c=lerp(c,float3(.016,.048,.11),smoothstep(.93,1.29,uv.y));
+// The reflection opens from the horizon up. Thin vertical filaments of light
+// bend with the aurora, while the moon itself keeps the panorama's craters.
+if(Realm>.0001)
+{
+    float latitude=atan2(d.x,-d.z);
+    float band=d.y-.274-.073*sin(4.*latitude+Clock*.124)-.046*cos(11.*latitude-Clock*.091);
+    float warp=latitude*23.+Clock*.371+sin(latitude*19.+Clock*.286);
+    float strands=.48+.25*sin(warp)+.154*cos(5.1*warp)+.063*sin(warp*19.);
+    float curtain=exp(-abs(band)*6.87)*(.21+.79*smoothstep(-.026,.013,band))*strands;
+    float2 st=float2(latitude,d.y)*136.;
+    float h=frac(sin(dot(floor(st),float2(34.541,21.731)))*714.52);
+    float stars=step(.976,h)*exp(-89.*dot(frac(st)-.5,frac(st)-.5))*smoothstep(.01,.394,d.y);
+    float3 glass=float3(.007,.015,.057)+pow(max(l,.0001),.814)*float3(.212,.662,.717);
+    glass+=lerp(float3(.07,.783,.638),float3(.147,.11,.466),smoothstep(.041,.39,band))*curtain;
+    glass+=float3(.33,.871,1.)*exp(-abs(r-.983)*31.)+float3(.96,1.69,1.538)*stars;
+    glass+=float3(.084,.501,.576)*exp(-r*r*.469);
+    glass=lerp(glass,float3(.176,.397,.452)+float3(.678,.81,.834)*l,1.-smoothstep(.94,1.02,r));
+    c=lerp(c,glass,Realm);
+}
+if(Dawn>.0001)
+{
+    float sun=exp(-r*r*.167);
+    float fog=exp(-abs(d.y)*3.86);
+    float3 day=lerp(float3(.085,.261,.481),float3(1.232,.643,.322),fog);
+    day+=float3(.922,.772,.498)*l+float3(1.621,.814,.361)*sun;
+    day+=float3(1.451,1.083,.572)*exp(-r*r*2.1);
+    c=lerp(c,day,Dawn);
+}
 return c*1.168+float3(.001,.003,.006);

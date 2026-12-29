@@ -12,7 +12,7 @@ export async function hudChecks(page,selector){
     const [x,y]=await page.locator(selector).first().evaluate(surface=>{
       const w=surface.videoWidth||surface.width,h=surface.videoHeight||surface.height
       const rect=surface.getBoundingClientRect(),k=Math.min(rect.width/w,rect.height/h)
-      const q=Math.max(.54,Math.min(2.7,w/(w<h?539:1370),h/(w<h?908:790)))
+      const q=Math.max(.54,Math.min(2.7,w/(w<h?628:1370),h/(w<h?908:790)))
       return [rect.left+rect.width/2+(w/2-111*q)*k,rect.top+rect.height/2-(h/2-57*q)*k]
     })
     await page.mouse.click(x,y,{delay:86})

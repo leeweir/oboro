@@ -5,6 +5,7 @@
     const harness=url.searchParams.get('harness')==='1'
     const cover=()=>document.body.dataset.cover
     let shadow,root,observer,dial,peak=0
+    const controllerEvents=new AbortController()
     const font=new FontFace('brush','url(./shell/brush.woff2)')
     document.fonts.add(font)
     font.load().catch(()=>{})
@@ -20,6 +21,7 @@
         const button=shadow.getElementById('enter')
         if(mode==='failed'||mode==='ended'||mode==='lifted'){
             observer.disconnect()
+            controllerEvents.abort()
             if(mode==='lifted')setTimeout(()=>root.remove(),680)
             else root.hidden=true
             return
@@ -34,6 +36,7 @@
     }
     function dressPage(){
         document.documentElement.lang='zh-Hans'
+        document.title='胧月 · 水月镜界'
         const turn=document.getElementById('rotate')
         if(turn){
             const tip=turn.querySelector('span')
@@ -49,7 +52,7 @@
         icon.rel='icon'
         icon.href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M45 5A29 29 0 1 0 60 42A26 26 0 0 1 45 5" fill="#efcc88"/></svg>')
         document.head.append(icon)
-        document.querySelector('canvas')?.setAttribute('aria-label','胧月，月影神社')
+        document.querySelector('canvas')?.setAttribute('aria-label','胧月，水月镜界，月影神社剑术对决')
     }
     window.ue.shell.register({
         hideLoader:true,
@@ -60,6 +63,12 @@
             container.append(root)
             shadow=root.attachShadow({mode:'open'})
             shadow.innerHTML=sceneMarkup
+            const hints=shadow.getElementById('how')
+            const controls=()=>{
+                try{hints.classList.toggle('pad',Array.from(navigator.getGamepads?.()||[]).some(Boolean))}catch{}
+            }
+            controls()
+            for(const event of ['gamepadconnected','gamepaddisconnected'])addEventListener(event,controls,{signal:controllerEvents.signal})
             const style=document.createElement('style')
             style.textContent=':host{position:absolute;inset:0;color-scheme:dark}#arrival{pointer-events:none}button{pointer-events:none}svg .dial{transition:stroke-dasharray .42s ease-out}'
             shadow.append(style)

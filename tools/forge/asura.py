@@ -1,4 +1,4 @@
-"""A rotating gilt aureole, four bronze votive hands and four flame swords."""
+"""A rotating gilt aureole, four bronze votive hands and a forked spear, temple axe, crescent and hooked saber."""
 from costume import *
 
 gold=0xf5ac4f
@@ -36,24 +36,70 @@ def aureole(a):
             path=[polar(k+.117*t+.039*sin(7.2*t+n),.783+.244*t-.093*n*t,.012+.037*sin(pi*t)) for t in (j/14 for j in range(15))]
             a.tube(path,lambda t:.003+.026*(1-t)**1.41,0xe3390b if not n else gold,LIGHT if not n else BRASS,5,.32,guide=V(cos(k),-sin(k),0))
 
+def weapon(a,b):
+    """Separate silhouettes and bevels for the four moves in armOf()."""
+    arm=(b-27)//3
+    title=['Hibari · forked spear','Kongō · temple axe','Gekkō · crescent','Tsubame · hooked saber'][arm]
+    a.select(title,b)
+    garnet=0x5d1321
+    steel=0x574254
+    def forged(spine,depth,w,shade=steel,line=0xff9134):
+        # Lenticular cross-section, sharpened bevel and a hot edge inset into
+        # the steel. Both faces carry the same longitudinal gold groove.
+        path=spline(spine,32)
+        def pt(u,v):
+            j=round(v*32)
+            tangent=(path[min(j+1,32)]-path[max(0,j-1)]).normalized()
+            normal=V(-tangent.y,tangent.x,0)
+            return path[j]+normal*(cos(tau*u)*w(v))+V(0,0,sin(tau*u)*depth*(1-v**6))
+        a.grid(pt,10,32,shade,LACQUER,shade=lambda u,v:.47+.29*abs(sin(4*pi*u))+.24*sin(v*pi))
+        for k in (0,.5):
+            a.tube([pt(k,j/32) for j in range(33)],lambda u:.002+.007*(1-u**5),line if k==0 else ember,LIGHT,5)
+        for k in (.25,.75):
+            a.tube([pt(k,j/32)*1.001 for j in range(31)],lambda u:.001+.005*(1-u**6),gold,BRASS,4)
+    length=(.966,.751,.562,.416)[arm]
+    a.tube([(-.195,0,0),(length,0,0)],.026,garnet,LEATHER,9)
+    for j in range(3):
+        a.tube([roll(z=pi/2)@ring(j*2.094+t*14*pi,.0,.024)+V(t*length,0,0)
+                for t in (n/71 for n in range(72))],.004,copper if j else gold,BRASS,4)
+    a.tube([(.147,0,0),(length-.094,0,0)],.02,black,LACQUER,8)
+    for x in (length-.074,length-.039,length-.012):
+        a.tube([(x-.012,0,0),(x+.012,0,0)],.038,gold,BRASS,11)
+    if arm==0:
+        forged([(.76,0,0),(.936,0,0),(1.041,0,0),(1.472,0,0)],.028,
+               lambda t:.002+.072*(1-t**1.6)*(.584+.74*pulse(t-.39,.21)),0x61323c,0xffcf67)
+        for s in sides:
+            forged([(.764,0,0),(.813,s*.128,0),(.924,s*.177,0),(1.133,s*.151,0)],.013,
+                   lambda t:.003+.038*(1-t**2),0x8a5033)
+            a.silk([(.728,.032*s,0),(.627,.117*s,.02),(.482,.117*s,.08),(.318,.238*s,.043)],lambda t:.029*(1-t)+.002,
+                   scarlet,SATIN,12,6,.211,guide=V(0,1,0))
+    elif arm==1:
+        for s in sides:
+            forged([(.586,0,0),(.641,.14*s,0),(.732,.25*s,0),(.798,.434*s,0)],.036,
+                   lambda t:.006+.193*(1-t**3)*(.29+.83*pulse(t-.68,.445)),0x7d2c27)
+            forged([(.497,.076*s,0),(.45,.232*s,0),(.559,.337*s,0)],.021,
+                   lambda t:.004+.049*(1-t),copper)
+        forged([(.753,0,0),(.938,0,0),(1.12,0,0)],.041,lambda t:.003+.09*(1-t*t),steel)
+    elif arm==2:
+        forged([(.398,-.452,0),(.699,-.353,0),(.827,-.074,0),(.783,.251,0),(.539,.466,0),(.282,.51,0)],.026,
+               lambda t:.002+.126*sin(pi*t)**1.61,0x996144,0xffc149)
+        for s in sides:
+            a.silk([(.323,0,0),(.548,.095*s,0),(.52,.246*s,0),(.667,.266*s,0)],
+                   lambda t:.012+.007*sin(t*pi),gold,BRASS,12,7)
+    else:
+        forged([(.274,0,0),(.586,.014,0),(.922,.117,0),(1.113,.278,0),(1.059,.441,0)],.025,
+               lambda t:.005+.082*(1-t**5)*(.52+.82*pulse(t-.72,.235)),0x572c34)
+        for n in range(4):
+            x=.569+.121*n
+            y=.021*n*n
+            forged([(x,y,0),(x-.047,y+.113,0),(x-.147,y+.151,0)],.012,lambda t:.002+.035*(1-t**2))
+    for s in sides:
+        a.orb((length-.012,0,s*.024),(.081,.083,.031),bronze,BRASS,15,6)
+        a.orb((length-.012,0,s*.041),(.053,.055,.024),ember,LIGHT,12,6)
+        a.orb((length-.012,0,s*.056),(.021,.036,.011),ivory,LIGHT,9,5)
+
 def blade(a,b,s,upper):
-    a.select('Fudo · flame sword',b)
-    r=.911 if upper else .802
-    def spine(u):
-        return V(.107+r*u,.142*u*u+.011*sin(u*6*pi)*sin(u*pi),0)
-    def point(u,v):
-        p=spine(v)
-        w=(.049+.012*sin(v*8*pi)+.081*pulse(v-.8,.113)+.047*pulse(v-.11,.092))*(1-v**4)
-        k=u*tau
-        return p+V(0,w*cos(k),(.012+.009*cos(v*pi))*sin(k))
-    a.grid(point,8,48,0x8d4536,BRASS,shade=lambda u,v:.43+.42*cos(u*15)+.25*sin(v*19))
-    for c in [0,.5]:
-        a.tube([point(c,i/48) for i in range(49)],lambda u:.0055*(1-u**8)+.0007,0xff6f22 if not c else ember,LIGHT,5)
-    for k in (.25,.75):
-        a.tube([point(k,i/32)*1.001 for i in range(33)],.0047,gold,BRASS,4)
-    for j in range(6):
-        p=point(.75,.084+j*.076)
-        a.orb(p,(.013,.013,.008),ember,LIGHT,6,3)
+    weapon(a,b)
     # Crescent guard and a gilded cord wound around the handle.
     a.tube([V(-.172,0,0),V(.132,0,0)],.023,0x621c17,LEATHER,9)
     for u in (-.161,-.134,-.092,.087,.116):

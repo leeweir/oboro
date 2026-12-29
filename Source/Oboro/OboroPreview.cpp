@@ -67,8 +67,9 @@ void AOboroPreview::SyncPreview()
     for(int32 I=0;I<4*FrameNumber;++I)
     {
         int32 Held=0;
-        D.Rehearse(Step,Held);
-        D.Fight.step(Step,0,0,D.Queued,Held);
+        float X=0,Y=0;
+        D.Rehearse(Step,Held,X,Y);
+        D.Fight.step(Step,X,Y,D.Queued,Held);
         D.Queued=0;
         D.History.record(D.Fight);D.Rain.record(D.Fight);
         D.Fight.cues=0;

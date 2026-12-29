@@ -11,6 +11,10 @@ folder=Path('Saved/Film')
 rows=list(csv.reader((folder/'sound.csv').read_text().splitlines()))
 assert rows[-1][0]=='end'
 n,rate=map(int,rows[-1][1:])
+if n/rate>=58:
+    assert [r[2] for r in rows if r[0]=='song']==['Mist','Moon','Blood','Mirror','Resolve']
+    assert any(r[0]=='fx' and r[2]=='Chime' for r in rows)
+    assert [r[2] for r in rows if r[0]=='quiet']==['1','0']
 ff=[bin,'-v','error','-nostdin','-threads','6','-i',str(film)]
 proc=subprocess.run([*ff,'-vf','scale=16:9','-pix_fmt','gray','-fps_mode','passthrough','-f','rawvideo','-'],check=True,stdout=subprocess.PIPE)
 frames=np.frombuffer(proc.stdout,dtype=np.uint8).reshape((-1,9,16))
@@ -24,7 +28,7 @@ assert abs(len(mix)-n*sr/rate)<1536
 assert np.isfinite(mix).all() and np.max(np.abs(mix))<1
 print('verified',len(frames),'video frames,',len(mix),'stereo samples, peak',round(np.abs(mix).max().item(),3))
 for r in rows:
-    if not(r[0]=='fx' and (r[2] in ('Unsheathe','Deflect') or r[2]=='Ring' and float(r[4])==.849)):continue
+    if not(r[0]=='fx' and (r[2] in ('Unsheathe','Deflect','Chime','Sever') or r[2]=='Ring' and float(r[4])==.849)):continue
     t=int(r[1])/rate
     a,b=round(t*sr),round((t+.17)*sr)
     x,y=mix[a:b].mean(axis=1),src[a:b].mean(axis=1)

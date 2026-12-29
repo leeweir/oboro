@@ -1,4 +1,4 @@
-import {Stat,Action,Attack} from './schema.js'
+import {Stat,Action,Attack,Cues} from './schema.js'
 import {createMatch,Buttons} from './core.js'
 import {createStage} from './stage.js'
 import {effects} from './fx.js'
@@ -76,7 +76,7 @@ async function start(){
   arena.addEventListener('pointerdown',e=>{
     if(mode==='photo')return
     sound.open()
-    if(e.button===0||e.button===2)trigger(e.pointerId,e.button===2?4:1)
+    if(e.button===0||e.button===2)trigger(e.pointerId,e.button===2?Buttons.KeyK:Buttons.KeyJ)
   })
   addEventListener('pointerup',e=>held.delete(e.pointerId))
   addEventListener('pointercancel',e=>held.delete(e.pointerId))
@@ -136,7 +136,7 @@ async function start(){
   function output(dt,time,moving=false){
     const s=game.stats,cue=s[Stat.Cues]
     sound.play(s,moving,game.waves)
-    if(!reduced && (cue&22))shock=cue&18?.086:.045
+    if(!reduced && (cue&(Cues.hurt|Cues.hit|Cues.parry)))shock=cue&(Cues.hurt|Cues.parry)?.086:.045
     shock=Math.max(0,shock-dt*.4)
     shake.set(Math.random()-.5,Math.random()-.5,.1*(Math.random()-.5)).multiplyScalar(shock)
     stage.sync(shake)
@@ -153,7 +153,8 @@ async function start(){
     }
   }
   if(capture){
-    window.shot={Stat,Action,Attack,game,stage,frame:dt=>{if(!mode)output(dt,last+=dt*1000)},draw:(ms=0)=>tick(last+ms),key:(k,v)=>trigger(k,v),release:k=>held.delete(k),menu,reset}
+    const act=import.meta.env.MODE==='film'?(await import('../tools/rehearsal.mjs')).rehearsal('reel'):null
+    window.shot={act,Stat,Action,Attack,game,stage,frame:dt=>{if(!mode)output(dt,last+=dt*1000)},draw:(ms=0)=>tick(last+ms),key:(k,v)=>trigger(k,v),release:k=>held.delete(k),menu,reset}
   }
   tick(last)
   stamp=last=performance.now()

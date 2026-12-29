@@ -50,12 +50,13 @@ float2 slope=float2(Texture2DSample(Stone,StoneSampler,uv+float2(.0017,0)).r-v,
     Texture2DSample(Stone,StoneSampler,uv+float2(0,-.0017)).r-v);
 float mist=F.noise(p*.93)+.4*F.noise(p*3.)+.16*F.noise(p*10.);
 float wet=smoothstep(.51,1.055,mist+.7*(.362-v));
+wet=lerp(wet,.976,Realm);
 float3 ray=-normalize(ViewRay);
 float grazing=1.-abs(ray.z);
 float fres=.18+.82*grazing*grazing;
 float2 r=.5+float2(dot(ray,AxisR),dot(ray,AxisU))/max(.013,dot(ray,AxisF));
 float shimmer=F.noise(p*float2(17.,95.)+Clock*.11)-.5;
-r+=slope*lerp(.19,.046,wet)+float2(shimmer*.002,-shimmer*.014);
+r+=(slope*lerp(.19,.046,wet)+float2(shimmer*.002,-shimmer*.014))*(1.-Realm*.82);
 float3 wake=F.ripple(p,Ripple0,0.)+F.ripple(p,Ripple1,0.)+F.ripple(p,Ripple2,0.)+F.ripple(p,Ripple3,0.)+F.ripple(p,Ripple4,1.);
 wake*=lerp(.41,1.,wet)*smoothstep(.12,.342,v);
 r+=float2(.008,-.017)*wake.xy;
@@ -89,4 +90,38 @@ float lineA=(1.-smoothstep(.003,.017,abs(radius-6.954)))+.55*(1.-smoothstep(.003
 float marks=pow(max(.0,cos(64.*atan2(p.x,p.y))),37.)*(1.-smoothstep(.029,.116,abs(radius-6.999)));
 color=lerp(color,float3(.242,.143,.059)+mirror*.38,saturate((lineA+marks)*crack));
 color*=lerp(float3(1.,1.,1.),float3(1.43,.711,.647),Phase);
+// Local triangular faults. Use the two nearest cells for a chipped,
+ // discontinuous gold seam, then let the centre become black mirror glass.
+if(Realm>.0001)
+{
+    float2 surface=p*.677+.051*float2(v,mist);
+    float2 local=frac(surface);
+    float first=9.,second=9.;
+    [unroll] for(int j=-1;j<=1;++j)
+    {
+        [unroll] for(int i=-1;i<=1;++i)
+        {
+            float2 n=float2(i,j);
+            float2 id=floor(surface)+n;
+            float2 site=.229+.542*frac(float2(dot(id,float2(.723,.414)),dot(id,float2(.449,-.621)))*3.838);
+            float d2=F.sq(n+site-local);
+            second=min(second,max(first,d2));
+            first=min(first,d2);
+        }
+    }
+    float seam=sqrt(second)-sqrt(first);
+    float advance=1.-smoothstep(0.,1.13,radius-11.4*Fracture);
+    float deep=(1.-smoothstep(.007,.036,seam))*advance;
+    float thin=(1.-smoothstep(.001,.009,seam))*advance;
+    float pulse=.34+.16*sin(Clock*2.3-radius*1.63)+.65*(1.-Fracture);
+    float3 midnight=color*float3(.518,.73,.82)+min(2.,mirror)*(.076+.23*fres);
+    midnight*=1.-.91*deep;
+    midnight+=float3(.126,.718,.947)*deep*pulse*.347;
+    midnight+=float3(1.47,.92,.418)*thin*pulse*(.246+.754*crack);
+    float cut=abs(p.x*.93-p.y*.367+.075*(mist-1.)+.027*sin(p.y*7.5));
+    midnight*=.21+.79*smoothstep(.025,.119,cut);
+    midnight+=float3(.128,1.11,1.47)*exp(-abs(cut-.106)*67.)*.504;
+    color=lerp(color,midnight,Realm);
+}
+color=lerp(color,color*float3(1.84,1.26,.93)+float3(.245,.122,.061)*wet,Dawn);
 return color*1.05;

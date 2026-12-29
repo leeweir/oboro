@@ -6,7 +6,7 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 root=Path(__file__).resolve().parents[2]
 os.chdir(root)
 selected=['Oboro.uproject','Source','Content/Oboro','Content/Stage','Art/Sculpt','Art/Mix','Art/Audio',
-          'Art/Library','Art/UI','Platforms/Wasm/Config','Config','tools','web','tests','Showcase/Blender',
+          'Art/Library','Art/UI','Platforms/Wasm/Config','Config','tools','web','tests','Showcase/Blender','Showcase/V2',
           'package.json','package-lock.json','index.html','vite.config.js','CREDITS.md','README.md','.gitignore',
           '.gitattributes','.github/workflows/pages.yml','.githooks/pre-push',
           '启动胧月-UE.command','启动胧月-网页直跑.command','启动轻量预览.command']
@@ -63,7 +63,12 @@ with ZipFile(partial) as z:
                  'tools/webgpu/pages-analytics.js','tools/webgpu/analytics-check.mjs',
                  'tools/webgpu/control-check.mjs','tools/webgpu/upgrade-check.mjs','tools/webgpu/static_worker.py',
                  'Source/Oboro/FrameStats.inl','web/schema.js','tools/frame-schema.mjs','tests/interfaces.test.mjs',
-                 'tests/invariants.cpp','tests/test_webgpu.py'):
+                 'tests/invariants.cpp','tests/test_webgpu.py','Art/Sculpt/Ruins.blend',
+                 'Content/Oboro/Sculpts/DA_Ruins.uasset','Content/Stage/Ruins.meshbin.gz',
+                 'Art/Audio/Kagami.wav','Art/Mix/Mirror.wav','Art/Mix/Chime.wav',
+                 'Source/Oboro/Ruins.h','Source/Oboro/Framing.h','Source/Oboro/OboroRealm.cpp',
+                 'tools/duel-vision.mjs','tools/rehearsal.mjs','tools/forge/ruins.py','tools/forge/cover.py',
+                 'web/realm.js','tools/mirror-check.mjs','Showcase/V2/Shrine.jpg'):
         assert z.getinfo(prefix+name).file_size > 0
     for name in ['README.md','QA.md','CREDITS.md']:
         if prefix+name not in z.namelist():

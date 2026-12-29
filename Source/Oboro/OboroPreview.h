@@ -21,7 +21,7 @@ public:
     FDelegateHandle PreviewBinding;
 #endif
 #if WITH_EDITORONLY_DATA
-    UPROPERTY(EditAnywhere,Category="Oboro",meta=(ClampMin="0",ClampMax="945",UIMin="0",UIMax="945",DisplayName="Preview frame (30 fps)"))
+    UPROPERTY(EditAnywhere,Category="Oboro",meta=(ClampMin="0",ClampMax="1718",UIMin="0",UIMax="1718",DisplayName="Preview frame (30 fps)"))
     int32 FrameNumber=145;
     UPROPERTY(EditAnywhere,Category="Oboro")
     TObjectPtr<ACameraActor> Shot;

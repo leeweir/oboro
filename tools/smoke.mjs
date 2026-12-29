@@ -47,17 +47,45 @@ try{
   assert.equal(paused[1],'suspended')
   await p.locator('#resume').click()
   await p.keyboard.down('KeyJ')
-  let alarms=[],start=Date.now(),delay=+process.env.TDELAY||119
-  while(Date.now()-start<68000){
+  let alarms=[],start=Date.now(),delay=+process.env.TDELAY||59,echoes=0,lastCut=false
+  while(Date.now()-start<146000){
     const state=await p.evaluate(()=>{
       let w=document.querySelector('#warning')
-      return {seen:!w.hidden,kind:w.classList.contains('peril')?'Space':'KeyK',pulse:w.classList.contains('timed'),menu:!document.querySelector('#menu').hidden,ready:!document.querySelector('#art').classList.contains('low'),film:document.querySelector('#hud').classList.contains('film')}
+      const hint=document.querySelector('#shadow-hint')
+      return {echo:!hint.hidden&&hint.classList.contains('echo'),
+        exposed:!hint.hidden&&hint.textContent.includes('破势'),
+        final:document.querySelector('#hud').classList.contains('awaiting'),
+        spear:w.querySelector('b').textContent==='突',seen:!w.hidden,kind:w.classList.contains('peril')?'Space':'KeyK',pulse:w.classList.contains('timed'),menu:!document.querySelector('#menu').hidden,ready:!document.querySelector('#art').classList.contains('low'),film:document.querySelector('#hud').classList.contains('film')}
     })
     if(state.menu)break
-    if(state.pulse&&state.seen){
+    if(state.final&&!lastCut){
+      await p.keyboard.up('KeyJ')
+      await p.waitForTimeout(211)
+      await snap(p,'real-lastcut')
+      await p.keyboard.press('KeyJ',{delay:75})
+      lastCut=true
+    }else if(state.echo){
+      const side=echoes++%2?'KeyD':'KeyA'
+      await p.keyboard.up('KeyJ')
+      await p.keyboard.down(side)
+      await p.waitForTimeout(237)
+      await p.keyboard.press('Space')
+      if(echoes===1)await snap(p,'real-echo')
+      await p.waitForFunction(()=>document.querySelector('#shadow-hint').hidden||
+        !document.querySelector('#shadow-hint').classList.contains('echo'),null,{timeout:4400})
+      await p.keyboard.up(side)
+      await p.keyboard.down('KeyJ')
+    }else if(state.exposed){
+      await p.keyboard.up('KeyJ')
+      await p.waitForTimeout(68)
+      await p.keyboard.down('KeyJ')
+      await p.waitForTimeout(189)
+    }else if(state.pulse&&state.seen){
       await p.waitForTimeout(delay)
-      await p.keyboard.press(state.kind)
-      alarms.push(state.kind)
+      if(state.spear)await p.keyboard.down('KeyW')
+      await p.keyboard.press(state.spear?'Space':state.kind)
+      if(state.spear)await p.keyboard.up('KeyW')
+      alarms.push(state.spear?'Mikiri':state.kind)
       if(alarms.length===1)await snap(p,'real-parry')
       await p.waitForTimeout(264)
     }else if(state.ready&&!state.film&&!state.seen){
@@ -73,8 +101,11 @@ try{
     record:document.querySelector('#record').innerText,health:document.querySelector('#hp-val').innerText,
     audio:[...new Set(window.sounds.played)],status:document.querySelector('output')?.innerText
   }))
-  report.desktop.alarms=alarms
+  Object.assign(report.desktop,{alarms,echoes,lastCut})
   console.log('desktop',report.desktop)
+  assert.equal(report.desktop.result,'胜利')
+  assert(echoes>=2&&lastCut)
+  assert(report.desktop.audio.includes(20.16)&&report.desktop.audio.includes(2.72),'mirror score and chime')
   await p.locator('#reset').click({timeout:3000})
   await p.waitForTimeout(150)
   assert.equal(await p.locator('#hp-val').innerText(),'100')

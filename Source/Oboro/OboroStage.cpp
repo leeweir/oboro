@@ -1,5 +1,6 @@
 #include "OboroMode.h"
 #include "OboroSpace.h"
+#include "Framing.h"
 #include "ProceduralMeshComponent.h"
 #include "Camera/CameraComponent.h"
 #include "Components/DirectionalLightComponent.h"
@@ -54,8 +55,24 @@ void AOboroDuel::SetupStage()
         Pivot->SetupAttachment(ParentIndex<0?Anchor:Joints[Oboro::SpiritStart+ParentIndex].Get());
         Pivot->RegisterComponent();Joints.Add(Pivot);
     }
+    for(int32 K=0;K<Oboro::Aureole;++K)
+    {
+        auto* Pivot=NewObject<USceneComponent>(this);
+        Pivot->SetMobility(EComponentMobility::Movable);
+        const int32 Base=Oboro::Parent[K];
+        Pivot->SetupAttachment(Base<0?Anchor:Ghost[Base].Get());
+        if(!K)Pivot->SetRelativeScale3D(FVector(1.17));
+        Pivot->RegisterComponent();Ghost.Add(Pivot);
+    }
+    for(int32 K=0;K<Oboro::RuinCount;++K)
+    {
+        auto* Pivot=NewObject<USceneComponent>(this);
+        Pivot->SetMobility(EComponentMobility::Movable);
+        Pivot->SetupAttachment(Anchor);Pivot->RegisterComponent();Relics.Add(Pivot);
+    }
+    Glass=Surface(TEXT("M_Reflection"));
     Surfaces.SetNum(80);
-    if(!LoadSculpt(TEXT("Warriors"))||!LoadSculpt(TEXT("Sanctuary"))||!LoadSculpt(TEXT("Spirit")))
+    if(!LoadSculpt(TEXT("Warriors"))||!LoadSculpt(TEXT("Sanctuary"))||!LoadSculpt(TEXT("Spirit"))||!LoadSculpt(TEXT("Ruins")))
     {
         UE_LOG(LogTemp,Error,TEXT("Native Oboro mesh assets missing. Run tools/unreal/import.sh"));
         return;
@@ -206,13 +223,58 @@ void AOboroDuel::Dress(float Dt)
     if(Demon->IsVisible()!=(S[Stat::Ash]<.998f))Demon->SetVisibility(S[Stat::Ash]<.998f,true);
     const bool bUnfurled=S[Stat::Halo]>.002f;
     if(Disc->IsVisible()!=bUnfurled)Disc->SetVisibility(bUnfurled,true);
+    for(int32 Arm=0;Arm<4;++Arm)
+    {
+        auto* Limb=Joints[Oboro::BoneCount+Oboro::HighLeft+3*Arm].Get();
+        const float Size=Fight.armSize(Arm);
+        const bool bPresent=bUnfurled&&Size>.002f;
+        if(bPresent)Limb->SetRelativeScale3D(FVector(Size));
+        if(Limb->IsVisible()!=bPresent)Limb->SetVisibility(bPresent,true);
+    }
+    const bool bGhost=Fight.shadowLive();
+    if(Ghost[0]->IsVisible()!=bGhost)Ghost[0]->SetVisibility(bGhost,true);
+    if(bGhost)
+    {
+        Reflected.buildEcho(Fight);
+        for(int32 K=0;K<Ghost.Num();++K)
+        {
+            const auto& J=Reflected.pose[1][K];
+            FVector Position=World(J);
+            if(!K)Position.Z*=1.17;
+            Ghost[K]->SetRelativeLocationAndRotation(Position,Turn(J.rx,J.ry,J.rz));
+        }
+        Glass->SetScalarParameterValue(TEXT("Age"),S[Stat::EchoT]);
+    }
+    Ruins.build(Fight);
+    for(int32 K=0;K<Relics.Num();++K)
+    {
+        const auto& Part=Ruins.parts[K];
+        const bool bVisible=Part.scale>.004f;
+        if(Relics[K]->IsVisible()!=bVisible)Relics[K]->SetVisibility(bVisible,true);
+        if(!bVisible)continue;
+        const auto& J=Part.transform;
+        Relics[K]->SetRelativeTransform(FTransform(Turn(J.rx,J.ry,J.rz),World(J),FVector(Part.scale)));
+    }
     const float Scale=S[Stat::Halo];
     Disc->SetRelativeScale3D(FVector(FMath::Max(.001f,Scale)));
-    Air->SetScalarParameterValue(TEXT("Eclipse"),S[Stat::Eclipse]);
-    Air->SetScalarParameterValue(TEXT("Tick"),S[Stat::Clock]);
-    Haze->SetFogInscatteringColor(FMath::Lerp(FLinearColor(.046f,.095f,.172f),FLinearColor(.241f,.071f,.042f),S[Stat::Eclipse]));
-    Moonlight->SetLightColor(FMath::Lerp(Hex(0xa1d5ff),Hex(0xff663b),S[Stat::Eclipse]));
-    Fill->SetIntensity(1.37f+S[Stat::Bars]*.912f);
+    const float Realm=S[Stat::Realm],Dawn=S[Stat::Dawn];
+    const float Blood=S[Stat::Eclipse]*(1-Realm);
+    for(UMaterialInstanceDynamic* Layer:{Air.Get(),Floor.Get()})
+    {
+        Layer->SetScalarParameterValue(TEXT("Eclipse"),Blood);
+        Layer->SetScalarParameterValue(TEXT("Realm"),Realm);
+        Layer->SetScalarParameterValue(TEXT("Dawn"),Dawn);
+        Layer->SetScalarParameterValue(TEXT("Tick"),S[Stat::Clock]);
+    }
+    Floor->SetScalarParameterValue(TEXT("Fracture"),Fight.mirror?Ramp(Fight.realmTime,.31f,1.88f):0.f);
+    auto SkyLight=[&](FLinearColor Night,FLinearColor Red,FLinearColor Jade,FLinearColor Day)
+    {return FMath::Lerp(FMath::Lerp(FMath::Lerp(Night,Red,Blood),Jade,Realm),Day,Dawn);};
+    Haze->SetFogInscatteringColor(SkyLight(FLinearColor(.046f,.095f,.172f),FLinearColor(.241f,.071f,.042f),
+        FLinearColor(.056f,.184f,.23f),FLinearColor(.567f,.413f,.263f)));
+    Moonlight->SetLightColor(SkyLight(Hex(0xa1d5ff),Hex(0xff663b),Hex(0x8befe5),Hex(0xffdaa5)));
+    Moonlight->SetIntensity(3.67f+1.14f*Realm+4.863f*Dawn);
+    Fill->SetLightColor(SkyLight(Hex(0xffc99d),Hex(0xffb88b),Hex(0x9bafff),Hex(0xffedd2)));
+    Fill->SetIntensity(1.37f+S[Stat::Bars]*.912f+Dawn*1.52f);
     const float Charge=int32(S[Stat::BossAction])==Oboro::Windup?S[Stat::BossProgress]:0,Art=int32(S[Stat::PlayerAction])==Oboro::Art?FMath::Sin(S[Stat::PlayerProgress]*UE_PI):0;
     for(int32 K=0;K<Surfaces.Num();++K)
     {
@@ -228,7 +290,15 @@ void AOboroDuel::Dress(float Dt)
         if(bEnemy)Material->SetScalarParameterValue(TEXT("Ash"),S[Stat::Ash]);
         float Hit=K<20?0:FMath::Max(0.f,(bEnemy?S[Stat::BossFlash]:S[Stat::PlayerFlash])-.047f)*2.14f;
         Material->SetScalarParameterValue(TEXT("Tick"),S[Stat::Clock]);
-        Material->SetScalarParameterValue(TEXT("Eclipse"),S[Stat::Eclipse]);
+        Material->SetScalarParameterValue(TEXT("Eclipse"),Blood);
+        Material->SetScalarParameterValue(TEXT("Realm"),Realm);
+        Material->SetScalarParameterValue(TEXT("Dawn"),Dawn);
+        if(K==28)
+        {
+            const Oboro::V Velocity=Fight.you.act==Oboro::Dash?Fight.you.momentum:Fight.you.strideDir;
+            const float Speed=Fight.you.act==Oboro::Dash?1.f:Fight.you.speed*.536f;
+            Material->SetVectorParameterValue(TEXT("Wake"),FLinearColor(Velocity.z*Speed,-Velocity.x*Speed,Speed));
+        }
         // The sword aura is a local response on lacquer. Never light the
         // entire garden with the actor's hit / moon-fox material parameter.
         if(K>=20)Material->SetVectorParameterValue(TEXT("Heat"),FLinearColor(
@@ -242,8 +312,6 @@ void AOboroDuel::Dress(float Dt)
         Torches[K]->SetWorldLocation(Sword->GetComponentTransform().TransformPosition(World((K?1.389:1.295)*Exposed,0,0)));
         Torches[K]->SetIntensity(K?(2.55f+8.66f*Charge)*Exposed:(.42f+1.066f*Shine+6.32f*Art)*Exposed);
     }
-    Floor->SetScalarParameterValue(TEXT("Tick"),S[Stat::Clock]);
-    Floor->SetScalarParameterValue(TEXT("Eclipse"),S[Stat::Eclipse]);
     Floor->SetVectorParameterValue(TEXT("Player"),Vec(Joints[0]->GetComponentLocation(),.01));
     Floor->SetVectorParameterValue(TEXT("Boss"),S[Stat::Ash]>.88f?FLinearColor(0,99,0):Vec(Joints[Oboro::BoneCount]->GetComponentLocation(),.01));
     FLinearColor Presence=FLinearColor::Black;
@@ -277,8 +345,8 @@ void AOboroDuel::View(float Dt)
     int32 X=0,Y=0;
     if(APlayerController* PC=Cast<APlayerController>(GetController()))PC->GetViewportSize(X,Y);
     const float Aspect=(X>0&&Y>0)?float(X)/Y:1.6f;
-    const float Mobile=bPhoto?0:FMath::Max(0.f,1.25f-Aspect)*(1-.88f*S[Stat::Bars]);
-    const float VFoV=S[Stat::CameraFov]+Mobile*16;
+    const auto Shot=Oboro::Framing::fit(S,bPhoto?0.f:Aspect);
+    const float VFoV=Shot.vertical;
     const float Range=FMath::Tan(FMath::DegreesToRadians(VFoV*.5f));
     const float HFoV=FMath::RadiansToDegrees(2.f*FMath::Atan(Aspect*Range));
     if(Fight.cues&(Oboro::Hurt|Oboro::Parry|Oboro::Hit))Recoil=(Fight.cues&(Oboro::Hurt|Oboro::Parry))?7.46f:4.13f;
@@ -286,19 +354,22 @@ void AOboroDuel::View(float Dt)
     FRotator Angle=Turn(-S[Stat::CameraPitch],-S[Stat::CameraYaw],Random.FRandRange(-.00037f,.00037f)*Recoil);
     FRotationMatrix Camera(Angle);
     FVector C=World(S[Stat::CameraX],S[Stat::CameraY],S[Stat::CameraZ])+Random.VRand()*Recoil*.627;
-    C-=Camera.GetUnitAxis(EAxis::X)*double(Mobile*94);
-    C-=Camera.GetUnitAxis(EAxis::Y)*double(Mobile*76);
+    C-=Camera.GetUnitAxis(EAxis::X)*double(Shot.back*100);
+    C+=Camera.GetUnitAxis(EAxis::Y)*double(Shot.side*100);
     Lens->SetWorldLocationAndRotation(C,Angle);
     Lens->SetFieldOfView(HFoV);
     Lens->SetAspectRatio(Aspect);
     Sky->SetWorldLocation(C);
     auto& PP=Lens->PostProcessSettings;
-    PP.DepthOfFieldFocalDistance=S[Stat::FocusDistance]*100.f;
+    PP.DepthOfFieldFocalDistance=(S[Stat::FocusDistance]+Shot.back)*100.f;
     PP.DepthOfFieldFstop=FMath::Lerp(16.f,1.627f,S[Stat::Bars]);
     PP.BloomIntensity=.438f+.194f*S[Stat::ParryFlash]+.041f*S[Stat::Eclipse];
-    const float Ink=Fight.result>0?1-Ramp(S[Stat::EndTime],.457f,.793f):0.f;
-    PP.ColorSaturation=FVector4(1.,1.,1.,1.032-Ink*.918f);
-    PP.ColorGain=FVector4(1.+Ink*.219,1.,1.03-Ink*.153,1.+S[Stat::ParryFlash]*.43f);
+    const float Ink=S[Stat::Monochrome];
+    const float Slice=Fight.finalTime>0?Ramp(Fight.finalTime,.59f,.64f)*(1-Ramp(Fight.finalTime,.642f,.868f)):0;
+    PP.BloomIntensity+=.082f*S[Stat::Realm]+.253f*Slice;
+    PP.VignetteIntensity=.376f+.207f*Ink-.124f*S[Stat::Dawn];
+    PP.ColorSaturation=FVector4(1.,1.,1.,1.032-Ink*1.032f);
+    PP.ColorGain=FVector4(1.+Ink*.041,1.,1.03-Ink*.043,1.+S[Stat::ParryFlash]*.43f+Slice*.294f);
     if(!Mirror)return;
     FRotator Inverted(-Angle.Pitch,Angle.Yaw,-Angle.Roll);
     Mirror->SetWorldLocationAndRotation(FVector(C.X,C.Y,-C.Z),Inverted);

@@ -90,6 +90,18 @@ void AOboroDuel::Review()
     Frame(11,TEXT("Resolve"),S[Stat::EndTime]>1.43f);
     Frame(13,TEXT("Sheathe"),S[Stat::Result]>0&&S[Stat::EndTime]>2.416f);
     Frame(14,TEXT("Bow"),S[Stat::Result]>0&&S[Stat::EndTime]>3.478f);
+    Frame(15,TEXT("Iaido"),Fight.you.act==Oboro::Prepare&&Fight.chargeLevel()>.928f);
+    Frame(16,TEXT("Sever"),Fight.severAge>.07f&&Fight.severAge<.138f);
+    Frame(17,TEXT("Impale"),Fight.you.act==Oboro::Impale&&Fight.you.progress()>.417f);
+    Frame(18,TEXT("Mirror"),Fight.mirror&&Fight.change>1.979f);
+    Frame(19,TEXT("Echo"),S[Stat::EchoT]>.664f);
+    Frame(20,TEXT("Still"),Fight.lastStand&&Fight.judgementAge>.71f);
+    Frame(21,TEXT("Judgement"),Fight.finalTime>Oboro::LastImpact+.073f);
+    Frame(22,TEXT("Mikiri"),Fight.stepAge>.029f&&Fight.stepAge<.091f);
+    Frame(23,TEXT("Realm"),Fight.mirror&&Fight.change==0&&Fight.oni.act==Oboro::Windup);
+    Frame(24,TEXT("Break"),Fight.breakTime>0&&Fight.breakTime<1.44f);
+    Frame(25,TEXT("Lane"),S[Stat::EchoT]>.38f);
+    Frame(26,TEXT("Unsealed"),Fight.mirror&&Fight.seals>=2&&!Fight.lastStand);
     if(bFinishWindow())
     {
         ++ReviewTail;

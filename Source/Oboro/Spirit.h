@@ -82,7 +82,8 @@ struct SpiritFrame
     {
         if(m.result>0&&m.endTime>1.956f){returnToShrine(m);return;}
         float time=m.spiritAge;
-        glow=ease(time/.113f)*(1-ease((time-.689f)/.364f));
+        const float tether=m.heldByFox()?ease((time-.422f)/.208f)*(1-ease((m.bindAge-1.106f)/.413f)):0;
+        glow=maxf(tether*.78f,ease(time/.113f)*(1-ease((time-.689f)/.364f)));
         phase=sat(time);
         if(glow<=0)return;
         const V direction=m.spiritDir;
@@ -94,11 +95,16 @@ struct SpiritFrame
         const float run=-2.047f+(m.spiritDistance+.618f)*attack*(.643f+.357f*attack)
             +maxf(0,time-.478f)*(8.45f+minf(6,m.spiritDistance*1.42f))*(1-.418f*settle);
         const float side=-.91f-.434f*ease((time-.176f)/.346f)-.579f*settle;
-        const V p=m.spiritOrigin+direction*run+direction.right()*side;
+        V p=m.spiritOrigin+direction*run+direction.right()*side;
+        // Circle the pinned enemy instead of running through the scenery.
+        const float circleAngle=ease((time-.463f)/1.247f)*2.691f-.441f;
+        const V otherSide=m.oni.p+direction*(1.466f*sinf(circleAngle))-direction.right()*(1.533f*cosf(circleAngle));
+        const float circle=m.heldByFox()?ease((time-.449f)/.238f):0;
+        p=p+(otherSide-p)*circle;
         const float lift=.817f-.177f*tuck+1.376f*spring-.136f*settle;
         const float pitch=-.14f*tuck+.228f*sinf(2*Pi*u)+.069f*spring;
         const float bank=.063f*sinf(Pi*u*1.67f);
-        const float turn=-direction.angle()+.18f*tuck+.089f*spring-.234f*settle;
+        const float turn=-direction.angle()+.18f*tuck+.089f*spring-.234f*settle-circleAngle*circle;
         pose[0]={p.x,lift,p.z,pitch,turn,bank};
         const float chestPitch=.039f+.13f*sinf(tauPhase(u)+.54f)-.143f*tuck;
         pose[1]={0,.034f,-.415f,chestPitch,bank*.75f,0};

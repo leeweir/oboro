@@ -1,9 +1,10 @@
-import {Stat,Bone,Action,Attack,Joint,Spirit} from '../web/schema.js'
+import {Stat,Bone,Action,Attack,Joint,Spirit,Relic} from '../web/schema.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {Object3D,PerspectiveCamera,Vector3} from 'three'
+import {rehearsal} from '../tools/rehearsal.mjs'
 import {createMatch} from '../web/core.js'
 
 const run=()=>createMatch(readFileSync('web/duel.wasm'))
@@ -50,8 +51,8 @@ test('the sword guard and the moving scabbard share an axis until the tip clears
 })
 test('the summoned fox has a bounded lifetime and real limb and tail articulation',async()=>{
   const g=await run(),pose=hierarchy(g.spiritParents)
-  let seen=0,maxY=0,span=0,first=null
-  for(let i=0;i<245;i++){
+  let seen=0,maxY=0,span=0,first=null,tethered=0
+  for(let i=0;i<360;i++){
     step(g,i===0?8:0)
     const values=g.companion
     assert(values.every(Number.isFinite))
@@ -65,27 +66,25 @@ test('the summoned fox has a bounded lifetime and real limb and tail articulatio
         assert(p(20).distanceTo(p(32))>.19)
         assert(p(5).distanceTo(p(14))>.28)
       }
+      if(g.stats[Stat.BindAge]>.33&&g.stats[Stat.BindAge]<1){
+        const enemy=g.count*Joint.Stride
+        assert(Math.hypot(values[0]-g.poses[enemy],values[2]-g.poses[enemy+2])<1.61)
+        tethered++
+      }
       seen++
     }
   }
-  assert(seen>90&&seen<193)
+  assert(tethered>60&&seen>202&&seen<320)
   assert(maxY>1.8&&span>5)
   assert.equal(g.companion[Spirit.Glow],0)
 })
 test('victory calls the fox back, plants each paw and keeps all three tail tips in the last shot',async()=>{
   const g=await run(),pose=hierarchy(g.spiritParents),s=g.stats
-  let lock=0,returned=0,before=0,after=0,rest=null,seen=0
+  const act=rehearsal('reel')
+  let returned=0,before=0,after=0,rest=null,seen=0
   const cam=new PerspectiveCamera(45,16/9,.01,1000)
-  for(let tick=0;tick<120*55;tick++){
-    let press=0
-    const go=tick>=593
-    if(go){
-      lock-=1/120
-      const danger=s[Stat.TimeToImpact]>0&&s[Stat.TimeToImpact]<=.218&&(s[Stat.BossAction]===Action.Windup||s[Stat.BossAction]===Action.Cleave)
-      if(danger&&lock<=0){press=s[Stat.BossAttack]===Attack.BloodMoon?2:4;lock=.46}
-      else if(s[Stat.Focus]>=100&&!s[Stat.ChangeTime]&&!danger&&Math.round(s[Stat.Elapsed]*120)%12===0)press=8
-    }
-    g.advance(1/120,0,0,press,go?1:0)
+  for(let tick=0;tick<120*75;tick++){
+    g.advance(1/120,...(tick>=593?act(s,tick-593):[0,0,0,0]))
     g.sample()
     if(!s[Stat.Result])continue
     assert.equal(s[Stat.Result],1)
@@ -131,7 +130,7 @@ test('baked Blender sections, palette, geometry and joints are compatible with b
   const materials=JSON.parse(readFileSync('Content/Stage/Materials.json')).materials
   assert.equal(materials.length,20)
   let triangles=0
-  for(const name of ['Sanctuary','Warriors','Spirit']){
+  for(const name of ['Sanctuary','Warriors','Spirit','Ruins']){
     const data=readFileSync('Content/Stage/'+name+'.meshbin')
     assert(data.equals(gunzipSync(readFileSync('Content/Stage/'+name+'.meshbin.gz'))))
     assert.equal(data.readUInt32LE(),0x4f425232)
@@ -146,6 +145,7 @@ test('baked Blender sections, palette, geometry and joints are compatible with b
       assert(materials[id]&&materials[id].id===id)
       assert(v>2&&i>2&&!(i%3))
       if(name==='Sanctuary')assert.equal(bone,-1)
+      if(name==='Ruins')assert(bone>=0&&bone<Relic.Count)
       if(name==='Warriors')assert(bone>=0&&bone<g.count*2)
       if(name==='Spirit')assert(bone>=2*g.count&&bone<2*g.count+g.spiritParents.length)
       used.add(bone)
@@ -160,6 +160,7 @@ test('baked Blender sections, palette, geometry and joints are compatible with b
       triangles+=i/3
     }
     assert.equal(data.length,at+16*lamps)
+    if(name==='Ruins')assert.equal(used.size,Relic.Count)
     if(name==='Warriors')for(const j of [Bone.Wheel,Bone.HighLeftBlade,Bone.HighRightBlade,Bone.LowLeftBlade,Bone.LowRightBlade])assert(used.has(g.count+j))
   }
   assert(triangles>1000000)

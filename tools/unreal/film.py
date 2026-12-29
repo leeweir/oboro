@@ -13,7 +13,7 @@ rows = list(csv.reader((frames / "sound.csv").read_text().splitlines()))
 assert rows[-1][0] == "end"
 count, rate = map(int, rows[-1][1:])
 assert count > 0 and rate > 0
-data = dict(seconds=count / rate, count=count, rate=rate, clips=[], dips=[], score=[])
+data = dict(seconds=count / rate, count=count, rate=rate, clips=[], quiet=[], dips=[], score=[])
 for i in range(count):
     shot = frames / f"{i:05d}.jpg"
     assert shot.exists() and shot.stat().st_size > 0, shot
@@ -23,6 +23,8 @@ for kind, index, name, *values in rows[:-1]:
         continue
     if kind == "song":
         data["score"].append([t, name])
+    elif kind == "quiet":
+        data["quiet"].append([t, int(name)])
     elif kind == "dip":
         data["dips"].append(t)
     elif kind == "fx":
@@ -40,5 +42,5 @@ subprocess.run([ffmpeg, "-hide_banner", "-loglevel","warning","-nostdin", "-y",
     "-c:v", "libx264", "-preset","fast","-crf","16","-threads","9",
     "-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709",
     "-c:a","aac","-b:a","256k","-movflags","+faststart",
-    "-metadata","title=胧月 · 月影神社 | Unreal Engine 5.9","-metadata","comment=Unreal Engine game viewport · fixed-step rehearsal", str(out)], check=True)
+    "-metadata","title=胧月 贰 · 水月镜界 | Unreal Engine 5.9","-metadata","comment=Unreal Engine game viewport · fixed-step rehearsal", str(out)], check=True)
 print(out.resolve())

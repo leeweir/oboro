@@ -63,12 +63,20 @@ static void music()
     assert(!audio.sync(game,true).start);
     game.rage=true;
     assert(!audio.sync(game,false).start&&audio.phase==OboroSFX::Blood);
+    game.mirror=true;game.echoAge=.003f;
+    assert(!audio.sync(game,false).start&&audio.phase==OboroSFX::Kagami);
+    auto mirror=audio.sync(game,true);
+    assert(mirror.start&&!mirror.shadow&&!mirror.draw);
+    game.echoAge=.85f;audio.sync(game,true);game.echoAge=0;
+    assert(audio.sync(game,true).shadow&&!audio.sync(game,true).shadow);
+    game.lastStand=true;
+    assert(audio.sync(game,true).level&&audio.musicLevel()<.09f);
     game.result=-1;
     assert(!audio.sync(game,false).start&&audio.phase==OboroSFX::Resolve);
     assert(audio.sync(game,true).start&&audio.phase==OboroSFX::Resolve);
     assert(!audio.sync(game,false).start&&!audio.sync(game,true).start);
     audio={};
-    game.rage=false;game.result=0;
+    game.rage=false;game.mirror=false;game.lastStand=false;game.result=0;
     assert(audio.sync(game,true).draw);
     RainTrace rain;
     assert(audio.contacts(rain)==0);
@@ -81,8 +89,51 @@ static void music()
     assert(audio.contacts(rain)==16);
 }
 
+static void stances()
+{
+    Match game;
+    game.started=true;game.rage=true;
+    game.you.p={0,0};game.oni.p={0,-1.6f};
+    game.you.enter(Iaido,.638f);game.you.time=.226f;game.charge=1.f;
+    game.oni.enter(Cleave,.404f,HelmSplitter);
+    game.oni.facing=Pi;
+    game.player(dt,{},0);
+    assert(game.parries==1&&game.armMask==13&&game.poise==62);
+    assert((game.cues&Sever)&&(game.cues&Riposte));
+    for(int i=0;i<50;++i)
+    {
+        game.attackNo=i;
+        const int attack=game.nextAttack();
+        assert(attack!=HelmSplitter);
+        game.lastAttack=attack;
+    }
+    game.hitOni(41,.4f,40);
+    assert(game.breakTime==BreakLength&&game.oni.act==Kneel);
+    game.you.enter(Idle,0);
+    game.player(dt,{},Strike);
+    assert(game.executions==0);
+    game.buffer(Strike);game.player(dt,{},Strike);
+    assert(game.executions==1&&game.you.act==Impale&&game.breakTime==0);
+
+    Match flank;
+    flank.you.p={1.5f,0};flank.oni.p={0,0};
+    flank.spiritDir={0,-1};flank.bindAge=.4f;
+    flank.you.enter(Cut,.434f);flank.you.time=.18f;
+    flank.player(dt,{},0);
+    assert(flank.lastDamage==61&&flank.flankAge==0&&!flank.heldByFox());
+    Match repeat;
+    repeat.attackNo=3;repeat.windup(Sweep,false);
+    assert(repeat.feint&&repeat.oni.duration>1);
+    repeat.rage=true;repeat.attackNo=4;
+    repeat.remember(Deflect);repeat.remember(Deflect);
+    assert(repeat.nextAttack()==Spear);
+    repeat.oni.p=repeat.you.p+V{1.83f,0};
+    assert(repeat.nextAttack()==BloodMoon);
+}
+
 int main()
 {
+    stances();
     edge();
     guard();
     music();

@@ -46,7 +46,7 @@ struct RainTrace
         for(int i=0;i<2;++i)
         {
             const Fighter& f=i?m.oni:m.you;
-            bool contact=(f.act==Art||f.act==Cleave||f.act==Cut)&&f.landed&&!landed[i];
+            bool contact=(f.act==Art||f.act==Cleave||f.act==Cut||f.act==Iaido||f.act==Impale)&&f.landed&&!landed[i];
             const bool dash=f.act==Dash&&action[i]!=Dash;
             for(int side=0;side<2;++side)
             {

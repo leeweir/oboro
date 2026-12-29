@@ -1,6 +1,6 @@
 """Cut the original Sound session into sample-accurate game cues for UE and browser playback."""
 from pathlib import Path
-import subprocess, shutil
+import subprocess, shutil, sys
 import numpy as np
 import soundfile as sf
 
@@ -12,11 +12,16 @@ ue.mkdir(parents=True,exist_ok=True)
 web.mkdir(parents=True,exist_ok=True)
 ffmpeg=shutil.which('ffmpeg') or str(root/'.tools/ffmpeg')
 def mix(song,cuts):
+    if len(sys.argv)>1 and song not in sys.argv[1:]:return
     wave,hz=sf.read(src/(song+'.wav'),always_2d=True)
     assert hz==48000
     for name,start,end,level,head,tail in cuts:
         x=wave[round(start*hz):round(end*hz)].copy()
         x-=x.mean(axis=0)
+        if name=='Mirror':
+            # Raise the opening bell above the dying drums. The strings
+            # enter just after the inverted sanctuary settles.
+            x*=1.+np.clip((3.94-np.arange(len(x))/hz)/.82,0,1)[:,None]*1.5
         if name=='Eaves':
             # Constant-power splice at the loop seam so the wind never pulses.
             blend=int(hz*1.15)
@@ -50,3 +55,5 @@ mix('Oboro',[
     ('Mist',0,7.97,-4.35,.09,.36), ('Moon',7.982,39.425,-3.85,.026,.34),
     ('Blood',39.462,71.784,-3.4,.04,.581), ('Resolve',71.824,80,-4,.1,.612)])
 
+mix('Kagami',[
+    ('Mirror',11.84,32,-3.7,.003,.134), ('Chime',0,2.72,-5,.002,.38)])

@@ -219,7 +219,7 @@ void AOboroDuel::Atmosphere(float Dt)
                 if(bUntouched&&I%7==0)Light(Mote,19,1.8,White,Spark);
             }
         }
-        float U=Fight.you.progress();
+        float U=Fight.you.act==Oboro::Art?Fight.you.progress():0;
         float Alpha=Ramp(U,.251f,.454f)*(1-Ramp(U,.53f,.887f));
         if(Alpha>.001f)
         {
@@ -264,7 +264,7 @@ void AOboroDuel::Atmosphere(float Dt)
             Energy.Quad(Center-Drop,Center+Side,Center+Drop,Center-Side,Tint(FColor(137,208,244),.39f),Tint(White,.263f));
         }
     }
-    const FVector Contact=World(Fight.contact.x,1.28,Fight.contact.z);
+    const FVector Contact=World(S[Stat::ContactX],S[Stat::ContactY],S[Stat::ContactZ]);
     if(Flags&(Oboro::Hit|Oboro::Hurt|Oboro::Block|Oboro::Parry))
     {
         Flash=1;
@@ -287,8 +287,8 @@ void AOboroDuel::Atmosphere(float Dt)
     {
         float Wave=Ramp(Fight.change,.46f,1.73f);
         FVector P(Boss.X,Boss.Y,3);
-        Ring(P,91+Wave*993,0,2*UE_PI,88,Hot,.423f*(1-Wave));
-        Light(Boss,429,352,Hot,.49f*FMath::Sin(Fight.change*UE_PI/Oboro::ChangeLength));
+        Ring(P,91+Wave*993,0,2*UE_PI,88,Fight.mirror?Cold:Hot,.423f*(1-Wave));
+        Light(Boss,429,352,Fight.mirror?Cold:Hot,.49f*FMath::Sin(Fight.change*UE_PI/Fight.transformation()));
         if(Dt>0&&Fight.change<1.787f)Burst(P+Random.VRand()*120.f,3,Gold);
     }
     Flash=FMath::Max(0.f,Flash-Dt*4.693f);
@@ -349,8 +349,9 @@ void AOboroDuel::Atmosphere(float Dt)
     for(int32 I=0;I<12;++I)
     {
         FVector Mist(FMath::Cos(I*2.4)*893,FMath::Sin(I*2.4)*862+FMath::Sin(T*.18+I)*198,51+FMath::Sin(I+T*.24)*37);
-        Light(Mist,653,116,Fight.rage?FColor(236,75,28):FColor(66,142,208),.113f);
+        Light(Mist,653,116,Fight.mirror?FColor(78,203,204):Fight.rage?FColor(236,75,28):FColor(66,142,208),.113f);
     }
+    Refraction(Dt);
     Energy.ApplyQuads(Sparks);
     Glow.ApplyQuads(Blur);
     if(bMoveLeaves)Foliage.Upload(Leaves);

@@ -60,8 +60,8 @@ texture(stage/'Slate.png','Slate','L')
 texture(root/'Art/UI/Hud.png','Hud','UI')
 for path in sorted((root/'Art/Mix').glob('*.wav')):
     wave=import_file(path,'Sound',path.stem)
-    prop(wave,'looping',path.stem in ('Moon','Blood','Mist','Eaves'))
-    prop(wave,'compression_quality',86 if path.stem in ('Moon','Blood','Resolve','Mist') else 73)
+    prop(wave,'looping',path.stem in ('Moon','Blood','Mirror','Mist','Eaves'))
+    prop(wave,'compression_quality',86 if path.stem in ('Moon','Blood','Mirror','Resolve','Mist') else 73)
     save(wave)
 ue.log("OBORO_ART textures and sound ready")
 
@@ -191,8 +191,9 @@ return 2.864-3.204*Vanish-p.y+w;
         g.plug('WORLD_POSITION_OFFSET',g.expression('Wind in silk',"""
 float force=pow(saturate(Tex.y),1.76);
 float2 uv=float2(Tex.x,1.-Tex.y);
-return force*float3(-7.2*cos(Clock*3.2+8.*uv.y+uv.x*7.),8.6*sin(Clock*2.8+uv.y*3.+uv.x*2.4)-3.,5.1*cos(Clock*2.51+uv.y*4.-uv.x*2.0));
-""",{'Tex':g.make('TextureCoordinate'),'Clock':tick}))
+float3 ripple=float3(-7.2*cos(Clock*3.2+8.*uv.y+uv.x*7.),8.6*sin(Clock*2.8+uv.y*3.+uv.x*2.4)-3.,5.1*cos(Clock*2.51+uv.y*4.-uv.x*2.0));
+return force*(ripple+float3(Lag.xy*26.,Lag.z*(21.+4.7*sin(Clock*11.-uv.y*9.))));
+""",{'Tex':g.make('TextureCoordinate'),'Clock':tick,'Lag':g.vector('Wake')}))
     if idx==4:
         g.plug('WORLD_POSITION_OFFSET',g.expression('Mountain gust',"""
 float3 p=float3(Point.y,Point.z,-Point.x)*.01;
@@ -209,25 +210,48 @@ float3 light=Color.rgb*lerp(float3(.139,.234,.394),float3(.27,.119,.158),Phase);
 float mask=smoothstep(-.67,.93,NormalV.y+NormalV.z+.14);
 float fog=1.-exp(-Dist*Dist*.0000000576);
 float3 air=lerp(float3(.066,.149,.266),float3(.182,.033,.035),Phase);
+blue=lerp(blue,float3(.109,.642,.686),Realm);
+air=lerp(air,float3(.04,.176,.239),Realm);
+air=lerp(air,float3(.612,.417,.251),Dawn);
+light+=Dawn*Color.rgb*float3(.43,.32,.216);
 return light+blue*fres*mask*(.08+.715*actor)+Impact.rgb+air*fog;
 """,{'Color':col,'NormalV':g.make('PixelNormalWS'),'Ray':g.make('CameraVectorWS'),'Dist':g.make('PixelDepth'),
-     'Group':g.scalar('Actor'),'Impact':g.vector('Heat'),'Phase':phase})
+     'Group':g.scalar('Actor'),'Impact':g.vector('Heat'),'Phase':phase,'Realm':g.scalar('Realm'),'Dawn':g.scalar('Dawn')})
     g.plug('EMISSIVE_COLOR',burning(glow))
     g.finish()
 
 for d in json.loads((stage/'Materials.json').read_text())['materials']:
     surface(d)
     if d['id']<17:surface(d,True)
+# Use depth-writing coverage instead of stacking dozens of additive layers.
+g=Graph('M_Reflection',unlit=True)
+prop(g.asset,'blend_mode',ue.BlendMode.BLEND_MASKED)
+pos=g.make('WorldPosition')
+age=g.scalar('Age')
+g.plug('OPACITY_MASK',g.expression('Rising through water',"""
+float pulse=smoothstep(.018,.217,U)*(1.-smoothstep(1.055,1.44,U));
+float speck=frac(dot(floor(W*.71),float3(.3571,.5757,.2719)));
+return step(.017,W.z)*step(speck,.861*pulse);
+""",{'U':age,'W':pos},1))
+g.plug('EMISSIVE_COLOR',g.expression('Silvered apparition',"""
+float rim=pow(1.-abs(clamp(dot(normalize(N),normalize(Eye)),-1.,1.)),2.1);
+float filament=pow(.5+.5*cos(W.z*.143-11.*U+.7*sin(W.x*.07+W.y*.073)),11.);
+float luminous=.37+1.69*rim+.281*filament+.24*step(.91,U);
+return float3(.021,.149,.272)+luminous*float3(.147,.922,1.386)*(.499+.721*Paint.rgb);
+""",{'N':g.make('PixelNormalWS'),'Eye':g.make('CameraVectorWS'),'W':pos,'U':age,'Paint':g.make('VertexColor')}))
+g.finish()
 g=Graph('M_Sky',unlit=True)
 g.plug('EMISSIVE_COLOR',g.expression('Moon atlas and moving umbra',(root/'tools/unreal/sky.ush').read_text(),{
-    'Panorama':g.tex('Panorama','COLOR','Panorama'),'ViewRay':g.make('CameraVectorWS'),'Phase':g.scalar('Eclipse')}))
+    'Panorama':g.tex('Panorama','COLOR','Panorama'),'ViewRay':g.make('CameraVectorWS'),'Phase':g.scalar('Eclipse'),
+    'Clock':g.scalar('Tick'),'Realm':g.scalar('Realm'),'Dawn':g.scalar('Dawn')}))
 g.finish()
 g=Graph('M_WetSlate',unlit=True)
 inputs={'Point':g.make('WorldPosition'),'ViewRay':g.make('CameraVectorWS'),'Dist':g.make('PixelDepth'),
     'Stone':g.tex('Slate','LINEAR_COLOR','Tiles'),'Pool':g.tex('Slate','LINEAR_COLOR','Reflection'),
     'Hero':g.vector('Player'),'Enemy':g.vector('Boss'),'Heat':g.vector('Action'),'Kitsune':g.vector('Kitsune',0,0,0),
     'AxisF':g.vector('ForwardDir',1,0,0),'AxisR':g.vector('RightDir',0,.539,0),'AxisU':g.vector('UpDir',0,0,.976),
-    'Clock':g.scalar('Tick'),'Phase':g.scalar('Eclipse')}
+    'Clock':g.scalar('Tick'),'Phase':g.scalar('Eclipse'),'Realm':g.scalar('Realm'),
+    'Fracture':g.scalar('Fracture'),'Dawn':g.scalar('Dawn')}
 for i in range(4):
     inputs['F'+str(i)]=g.vector('Foot'+str(i))
     inputs['P'+str(i)]=g.vector('Paw'+str(i),0,0,2)
@@ -245,8 +269,9 @@ float r=length(Uv-.5)*2.;
 return alpha*(exp(-r*r*13.)*.46+exp(-r*r*75.)*.54+.093*exp(-r*r*3.6))*(1.-smoothstep(.74,1.,r));
 """,{'Uv':g.make('TextureCoordinate'),'alpha':(pigment,'A')},1))
     g.finish()
-for label in ('Warriors','Sanctuary','Spirit'):
-    if lib.does_asset_exist(pack+'/Sculpts/DA_'+label) and 'OBORO_REBAKE' not in os.environ:continue
+for label in ('Warriors','Sanctuary','Spirit','Ruins'):
+    refresh=os.environ.get('OBORO_REBAKE','').split(',')
+    if lib.does_asset_exist(pack+'/Sculpts/DA_'+label) and '1' not in refresh and label not in refresh:continue
     art=ue.OboroAssembly.bake_sculpt(label)
     if not art or not art.get_editor_property('pieces'):raise RuntimeError('Could not bake '+label)
     if not lib.save_directory(pack+'/Sculpts',True,True):raise RuntimeError('Could not save assets '+label)

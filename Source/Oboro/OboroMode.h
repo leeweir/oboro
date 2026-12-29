@@ -8,6 +8,7 @@
 #include "BladeHistory.h"
 #include "RainTrace.h"
 #include "Spirit.h"
+#include "Ruins.h"
 #include "OboroPhoto.h"
 #include "OboroSoundState.h"
 #include "OboroMode.generated.h"
@@ -73,7 +74,7 @@ public:
     bool bPhoto = false, bClean = false;
     int32 Subject=0;
     bool bMuted = false;
-    bool bControlsOnScreen = false;
+    bool bControlsOnScreen = false, bPad = false;
     bool bSkipMovies = false;
     bool bFinishWindow() const { return Fight.result && Fight.endTime > Oboro::endingLength(Fight.result); }
     FVector2D StickOffset = FVector2D::ZeroVector;
@@ -100,6 +101,11 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Air;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Floor;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Joints;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Ghost;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Relics;
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Glass;
+    Oboro::Frame Reflected{};
+    Oboro::Ruins Ruins{};
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> Surfaces;
     UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> Torches;
     UPROPERTY() TArray<TObjectPtr<USoundWave>> Sounds;
@@ -142,11 +148,11 @@ private:
     void EndFilm();
     void FilmFrame(int32 Width,int32 Height,const TArray<FColor>& Pixels);
     FString CueSheet,FilmDirectory;
-    int32 FilmIndex=0,FilmLength=1974,ReviewWarmup=16;
+    int32 FilmIndex=0,FilmLength=3480,ReviewWarmup=16;
     FDelegateHandle CaptureBinding;
 #endif
     friend class AOboroPreview;
-    void Rehearse(float Step,int32& Held);
+    void Rehearse(float Step,int32& Held,float& X,float& Y);
     void SetupStage();
     UProceduralMeshComponent* NewMesh(USceneComponent* Attach, bool bShadow);
     UMaterialInstanceDynamic* Surface(const FString& Name);
@@ -155,8 +161,9 @@ private:
     void View(float Dt);
     void Dress(float Dt);
     void Atmosphere(float Dt);
+    void Refraction(float Dt);
     void Audio();
-    bool SyncScore();
+    OboroSFX::Timeline::Transition SyncScore();
     void ApplyAudioPause();
     void SetMixMuted(bool bSilent);
     bool bMixSilenced=false;

@@ -16,7 +16,7 @@ original = int(preview.get_editor_property('frame_number'))
 assert camera
 ue.log('OBORO_EDITOR_MAP '+str(camera.get_path_name())+' '+str(original))
 ue.EditorPythonScripting.set_keep_python_script_alive(True)
-frames = [42, 145, 165, 461, 890, 922, original]
+frames = [42, 145, 168, 461, 528, 984, 1091, 1552, 1574, 1704, original]
 probe = {'tick':0, 'step':0, 'poses':set()}
 def finish():
     ue.unregister_slate_post_tick_callback(probe['handle'])
@@ -37,7 +37,7 @@ def test(delta):
             preview.set_editor_property('frame_number',frames[i])
             probe['step']=i+1
             return
-        if len(probe['poses'])<6:
+        if len(probe['poses'])<10:
             raise RuntimeError('Scrubber failed to drive camera')
         ue.log('OBORO_EDITOR_VERIFIED')
     except Exception:

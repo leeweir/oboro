@@ -1,7 +1,8 @@
-import {Stat,Bone,Action,Joint,Spirit} from './schema.js'
+import {Stat,Bone,Action,Joint,Spirit,Relic} from './schema.js'
 import * as T from 'three'
 import {assemble,studioLight,atmo} from './models.js'
 import {film} from './lens.js'
+import {finalInk} from './realm.js'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 const source=new URL('../Content/Stage/Sanctuary.meshbin.gz',import.meta.url)
 const moon=new URL('../Content/Stage/Moon.png',import.meta.url)
@@ -25,7 +26,7 @@ function sky(scene,texture){
   texture.colorSpace=T.SRGBColorSpace
   texture.wrapS=T.MirroredRepeatWrapping
   const sphere=add(scene,new T.Mesh(new T.SphereGeometry(95,64,32),new T.ShaderMaterial({
-    uniforms:{env:{value:texture},eclipse:atmo.eclipse,tick:atmo.time},depthWrite:false,side:T.BackSide,
+    uniforms:{env:{value:texture},eclipse:atmo.eclipse,realm:atmo.realm,dawn:atmo.dawn,tick:atmo.time},depthWrite:false,side:T.BackSide,
     vertexShader:`
       varying vec3 ray;
       void main(){
@@ -35,7 +36,7 @@ function sky(scene,texture){
     fragmentShader:`
       varying vec3 ray;
       uniform sampler2D env;
-      uniform float eclipse,tick;
+      uniform float eclipse,tick,realm,dawn;
       void main(){
         vec3 d=normalize(ray);
         vec2 uv=vec2(atan(d.x,-d.z)*0.516+.493,asin(d.y)*1.548+.416);
@@ -52,6 +53,32 @@ function sky(scene,texture){
         dark+=vec3(1.6,.32,.048)*rim+.004*cos(53.*d.x+tick*.07);
         c=mix(c,dark,eclipse);
         c=mix(c,vec3(.016,.048,.11),smoothstep(.93,1.29,uv.y));
+        if(realm>.0001)
+        {
+            float latitude=atan(d.x,-d.z);
+            float band=d.y-.274-.073*sin(4.*latitude+tick*.124)-.046*cos(11.*latitude-tick*.091);
+            float warp=latitude*23.+tick*.371+sin(latitude*19.+tick*.286);
+            float strands=.48+.25*sin(warp)+.154*cos(5.1*warp)+.063*sin(warp*19.);
+            float curtain=exp(-abs(band)*6.87)*(.21+.79*smoothstep(-.026,.013,band))*strands;
+            vec2 st=vec2(latitude,d.y)*136.;
+            float h=fract(sin(dot(floor(st),vec2(34.541,21.731)))*714.52);
+            float stars=step(.976,h)*exp(-89.*dot(fract(st)-.5,fract(st)-.5))*smoothstep(.01,.394,d.y);
+            vec3 glass=vec3(.007,.015,.057)+pow(max(luma,.0001),.814)*vec3(.212,.662,.717);
+            glass+=mix(vec3(.07,.783,.638),vec3(.147,.11,.466),smoothstep(.041,.39,band))*curtain;
+            glass+=vec3(.33,.871,1.)*exp(-abs(r-.983)*31.)+vec3(.96,1.69,1.538)*stars;
+            glass+=vec3(.084,.501,.576)*exp(-r*r*.469);
+            glass=mix(glass,vec3(.176,.397,.452)+vec3(.678,.81,.834)*luma,1.-smoothstep(.94,1.02,r));
+            c=mix(c,glass,realm);
+        }
+        if(dawn>.0001)
+        {
+            float sun=exp(-r*r*.167);
+            float fog=exp(-abs(d.y)*3.86);
+            vec3 day=mix(vec3(.085,.261,.481),vec3(1.232,.643,.322),fog);
+            day+=vec3(.922,.772,.498)*luma+vec3(1.621,.814,.361)*sun;
+            day+=vec3(1.451,1.083,.572)*exp(-r*r*2.1);
+            c=mix(c,day,dawn);
+        }
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
       }`
@@ -63,7 +90,8 @@ function ground(scene,stone,small){
   stone.wrapS=stone.wrapT=T.RepeatWrapping;stone.anisotropy=8
   const shader={
     ...Reflector.ReflectorShader,
-    uniforms:{...Reflector.ReflectorShader.uniforms,rock:{value:stone},heroes:{value:new T.Vector4()},kitsune:{value:new T.Vector3()},pads:{value:Array.from({length:4},()=>new T.Vector3())},actors:{value:new T.Vector2()},ripples:{value:new Float32Array(15)},feet:{value:Array.from({length:4},()=>new T.Vector3())},eclipse:{value:0},tick:{value:0}},
+    uniforms:{...Reflector.ReflectorShader.uniforms,realm:{value:0},dawn:{value:0},fracture:{value:0},
+      lane:{value:new T.Vector4()},pulse:{value:new T.Vector2()},rock:{value:stone},heroes:{value:new T.Vector4()},kitsune:{value:new T.Vector3()},pads:{value:Array.from({length:4},()=>new T.Vector3())},actors:{value:new T.Vector2()},ripples:{value:new Float32Array(15)},feet:{value:Array.from({length:4},()=>new T.Vector3())},eclipse:{value:0},tick:{value:0}},
     vertexShader:`uniform mat4 textureMatrix;
       varying vec4 rUV;
       varying vec3 p;
@@ -95,7 +123,9 @@ function ground(scene,stone,small){
         float h=sin(x*68.-2.*u)*envelope;
         return vec3(h*delta/max(d,.001),max(h,0.)*max(h,0.));
       }
-      uniform float eclipse;
+      uniform float eclipse,realm,dawn,fracture;
+      uniform vec4 lane;
+      uniform vec2 pulse;
       uniform float tick;
       float hash(vec2 p){return fract(sin(dot(p,vec2(13.811,73.54)))*7852.123);}
       float noise(vec2 p){
@@ -165,6 +195,47 @@ function ground(scene,stone,small){
         float ticks=pow(max(.0,cos(64.*atan(p.x,p.z))),37.)*(1.-smoothstep(.029,.116,abs(radius-6.999)));
         color=mix(color,vec3(.242,.143,.059)+reflected*.38,clamp((lines+ticks)*crack,.0,1.));
         color*=mix(vec3(1.),vec3(1.43,.711,.647),eclipse);
+        if(realm>.0001){
+          vec2 grid=p.xz*.677+.051*vec2(v,pool);
+          vec2 cell=fract(grid);
+          float first=9.,second=9.;
+          for(int j=-1;j<=1;++j)for(int i=-1;i<=1;++i){
+            vec2 n=vec2(i,j),id=floor(grid)+n;
+            vec2 site=.229+.542*fract(vec2(dot(id,vec2(.723,.414)),dot(id,vec2(.449,-.621)))*3.838);
+            vec2 off=n+site-cell;
+            float gap=dot(off,off);
+            second=min(second,max(first,gap));
+            first=min(first,gap);
+          }
+          float seam=sqrt(second)-sqrt(first);
+          float advance=1.-smoothstep(0.,1.13,radius-11.4*fracture);
+          float deep=(1.-smoothstep(.007,.036,seam))*advance;
+          float thin=(1.-smoothstep(.001,.009,seam))*advance;
+          float spark=.34+.16*sin(tick*2.3-radius*1.63)+.65*(1.-fracture);
+          vec3 midnight=color*vec3(.518,.73,.82)+min(vec3(2.),reflected)*(.076+.23*fres);
+          midnight*=1.-.91*deep;
+          midnight+=vec3(.126,.718,.947)*deep*spark*.347;
+          midnight+=vec3(1.47,.92,.418)*thin*spark*(.246+.754*crack);
+          float cut=abs(p.x*.93-p.z*.367+.075*(pool-1.)+.027*sin(p.z*7.5));
+          midnight*=.21+.79*smoothstep(.025,.119,cut);
+          midnight+=vec3(.128,1.11,1.47)*exp(-abs(cut-.106)*67.)*.504;
+          color=mix(color,midnight,realm);
+        }
+        if(pulse.x>=0.){
+          vec2 delta=p.xz-lane.xy;
+          float side=abs(dot(delta,vec2(-lane.w,lane.z)));
+          float across=abs(side-pulse.y);
+          float signal=smoothstep(.0,.092,pulse.x)*(1.-smoothstep(.995,1.32,pulse.x));
+          float along=dot(delta,lane.zw)-pulse.x*3.7;
+          float hot=pow(max(0.,cos(along*11.)),4.);
+          float slice=abs(side-max(0.,1.-pulse.x)*pulse.y);
+          float line=1.-smoothstep(.008,.019,across)+.37*exp(-across*14.);
+          float center=1.-smoothstep(.005,.015,slice);
+          float contact=1.-smoothstep(pulse.y-.004,pulse.y+.004,side);
+          color+=signal*(vec3(.36,1.31,1.62)*((.79+.83*hot)*line+.36*center)
+                  +vec3(.009,.226,.373)*contact*(.673+.6*pulse.x));
+        }
+        color=mix(color,color*vec3(1.84,1.26,.93)+vec3(.245,.122,.061)*wet,dawn);
         gl_FragColor=vec4(color,1.);
         #include <colorspace_fragment>
       }`
@@ -182,9 +253,9 @@ export async function createStage(canvas,game) {
   scene.background=new T.Color(0x356284)
   scene.fog=new T.FogExp2(0x3e6783,.024)
   const loader=new T.TextureLoader()
-  const [{bones,palette,lights:lamps},landscape,stone]=await Promise.all([assemble(scene,game,source),loader.loadAsync(moon.href),loader.loadAsync(slate.href)])
+  const [{bones,palette,ghost,glass,relics,lights:lamps},landscape,stone]=await Promise.all([assemble(scene,game,source),loader.loadAsync(moon.href),loader.loadAsync(slate.href)])
   const globe=sky(scene,landscape),floor=ground(scene,stone,small)
-  const photograph=film(renderer,small)
+  const photograph=film(renderer,small),ink=finalInk(renderer)
   studioLight(scene,renderer)
   const map=haloTexture(),glow=[]
   add(scene,new T.HemisphereLight(0x9fbdf6,0x735d83,1.06))
@@ -201,6 +272,8 @@ export async function createStage(canvas,game) {
   }
   const key=add(scene,new T.DirectionalLight(0xffbb8f,1.45),-6,4,3)
   const cool=new T.Color(0x86d7ff),bloody=new T.Color(0xff602c)
+  const opal=new T.Color(0x97fff6),dawnKey=new T.Color(0xffd6a6)
+  const aqua=new T.Color(0x256278),apricot=new T.Color(0xcb886a)
   const blueMist=scene.fog.color.clone(),ash=new T.Color(0x702e38)
   add(scene,new T.DirectionalLight(0x7ca4fe,.64),1,1,8)
   for(let i=0;i<lamps.length;i+=4){
@@ -229,6 +302,30 @@ export async function createStage(canvas,game) {
     const disc=bones[game.count+Bone.Aureole]
     disc.visible=s[Stat.Halo]>.002
     disc.scale.setScalar(Math.max(.001,s[Stat.Halo]))
+    for(let arm=0;arm<4;arm++){
+      const joint=bones[game.count+Bone.HighLeft+arm*3]
+      const size=s[Stat.ArmMask]&(1<<arm)?1:arm===s[Stat.SeverArm]?s[Stat.SeverScale]:0
+      joint.visible=size>.002
+      if(joint.visible)joint.scale.setScalar(size)
+    }
+    ghost[0].visible=s[Stat.EchoT]>=0
+    if(ghost[0].visible){
+      glass.uniforms.age.value=s[Stat.EchoT]
+      for(let n=0;n<ghost.length;n++){
+        const p=game.echo,k=n*Joint.Stride
+        ghost[n].position.fromArray(p,k)
+        if(!n)ghost[n].position.y*=1.17
+        ghost[n].rotation.set(p[k+3],p[k+4],p[k+5],'YXZ')
+      }
+    }
+    for(let n=0;n<Relic.Count;n++){
+      const part=relics[n],p=game.ruins,k=n*Relic.Stride
+      part.visible=p[k+Relic.Scale]>.004
+      if(!part.visible)continue
+      part.position.fromArray(p,k)
+      part.rotation.set(p[k+3],p[k+4],p[k+5],'YXZ')
+      part.scale.setScalar(p[k+Relic.Scale])
+    }
     atmo.ash.value=s[Stat.Ash]
     bones[game.count].visible=s[Stat.Ash]<.998
     bones.forEach((bone,i)=>{
@@ -237,15 +334,20 @@ export async function createStage(canvas,game) {
       const k=(fox?i-game.count*Joint.Actors:i)*Joint.Stride
       bone.position.set(p[k],p[k+1],p[k+2]);bone.rotation.set(p[k+3],p[k+4],p[k+5],'YXZ')
     })
-    atmo.time.value=t;atmo.eclipse.value=s[Stat.Eclipse]
-    moonlight.color.copy(cool).lerp(bloody,s[Stat.Eclipse])
-    key.intensity=1.36+s[Stat.Bars]*.929
-    scene.fog.color.copy(blueMist).lerp(ash,s[Stat.Eclipse])
+    const realm=s[Stat.Realm],day=s[Stat.Dawn],blood=s[Stat.Eclipse]*(1-realm)
+    atmo.time.value=t;atmo.eclipse.value=blood;atmo.realm.value=realm;atmo.dawn.value=day
+    atmo.flow.value=s[Stat.PlayerAction]===Action.Dash||s[Stat.PlayerAction]===Action.Iaido?Math.sin(Math.PI*s[Stat.PlayerProgress]):0
+    moonlight.color.copy(cool).lerp(bloody,blood).lerp(opal,realm).lerp(dawnKey,day)
+    key.intensity=1.36+s[Stat.Bars]*.929+day*.528
+    scene.fog.color.copy(blueMist).lerp(ash,blood).lerp(aqua,realm).lerp(apricot,day)
     const hero=bones[Bone.Root],boss=bones[game.count]
     spiritHalo.position.copy(bones[game.count*Joint.Actors].position);spiritHalo.material.opacity=alpha*.361
     boss.position.y*=1.17
     const u=floor.material.uniforms
-    u.tick.value=t;u.eclipse.value=s[Stat.Eclipse]
+    u.tick.value=t;u.eclipse.value=blood;u.realm.value=realm;u.dawn.value=day
+    u.fracture.value=T.MathUtils.smoothstep(s[Stat.RealmTime],.27,1.837)
+    u.lane.value.fromArray(s,Stat.EchoX)
+    u.pulse.value.set(s[Stat.EchoT],s[Stat.EchoWidth])
     u.ripples.value=game.waves
     for(let n=0;n<4;n++){
       bones[game.count*(n>>1)+(n%2?Bone.RFoot:Bone.LFoot)].getWorldPosition(u.feet.value[n])
@@ -273,13 +375,12 @@ export async function createStage(canvas,game) {
       flare[i].material.opacity=i?(.72+charge)*exposure:(.5+flash*.44)*exposure
     }
     glow.forEach((o,i)=>o.material.opacity=.744+.05*Math.sin(i+4.38*t)+.055*Math.sin(i*2+11.1*t))
-    const mobile=photo?0:Math.max(0,1.25-cam.aspect)*(1-s[Stat.Bars]*.88)
-    const follow=Math.min(.79,mobile*.79)
-    cam.fov=s[Stat.CameraFov]+mobile*16
+    const shot=game.framing(photo?0:cam.aspect)
+    cam.fov=shot[0]
+    cam.userData.dolly=shot[1]
     cam.position.set(s[Stat.CameraX]+shake.x,s[Stat.CameraY]+shake.y,s[Stat.CameraZ])
     cam.rotation.set(-s[Stat.CameraPitch],-s[Stat.CameraYaw],shake.z,'YXZ')
-    cam.translateZ(mobile*.94)
-    cam.translateX(-follow*(1.1-Math.min(1,(hero.position.distanceTo(boss.position)-1.6)/5.5)*.21))
+    cam.translateZ(shot[1]);cam.translateX(shot[2])
     cam.updateProjectionMatrix()
     globe.position.copy(cam.position)
     cam.updateMatrixWorld()
@@ -294,6 +395,7 @@ export async function createStage(canvas,game) {
     renderer.info.reset()
     if(photograph)photograph(scene,cam,game.stats,photo)
     else renderer.render(scene,cam)
+    ink(game.stats,cam,bones[game.count])
   }
-  return {renderer,scene,cam,bones,map,sync,paint}
+  return {renderer,scene,cam,bones,ghost,relics,map,sync,paint}
 }

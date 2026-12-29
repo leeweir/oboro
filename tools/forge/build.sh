@@ -10,7 +10,7 @@ mkdir -p .tools Art/Sculpt Content/Stage
 node tools/wasm.mjs
 node tools/pose.mjs
 node tools/fox.mjs
-for job in draw_people sanctuary spirit assemble; do
+for job in draw_people sanctuary spirit ruins assemble check_scene cover; do
   "$BLENDER" --factory-startup --background --python-exit-code 1 --python "tools/forge/$job.py"
 done
 node --test tests/art.test.mjs

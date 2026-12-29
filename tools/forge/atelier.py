@@ -12,7 +12,7 @@ STAGE=ROOT/'Content/Stage'
 ART=ROOT/'Art'
 BONE_NAMES='Root Body Head Thigh.L Shin.L Thigh.R Shin.R Arm.L Forearm.L Arm.R Forearm.R Sword Sash Scarf1 Scarf2 Scarf3 Scarf4 Scarf5 Scarf6 Foot.L Foot.R Saya Hand.L Aureole Wheel PalmHigh.L WristHigh.L FlameHigh.L PalmHigh.R WristHigh.R FlameHigh.R PalmLow.L WristLow.L FlameLow.L PalmLow.R WristLow.R FlameLow.R'.split()
 BONES=len(BONE_NAMES)
-GROUPS=('Sakuya','Akaki','Sanctuary','Yukikage')
+GROUPS=('Sakuya','Akaki','Sanctuary','Yukikage','Sakasa')
 SILK,METAL,LIGHT,STONE,LEAVES,WOOD,BARK,LEATHER,CRANE,BLADE,BOULDERS,HAIR,SATIN,BRASS,LACQUER,IVORY,MENPO,PEARL,FLAME,INK=range(20)
 # Albedo factor is linear, texture RGB is sRGB. Parametrisation shared by preview and engine.
 MATS=[
@@ -242,7 +242,7 @@ class Model:
         for (bone,tag,m),surf in self.parts.items():
             if not surf.polys:continue
             stem=f'{tag} | {MATS[m][0]}'
-            idx=bone+BONES*(2 if self.index==3 else self.index) if bone>=0 else -1
+            idx=bone if self.index==4 else bone+BONES*(2 if self.index==3 else self.index) if bone>=0 else -1
             obj=surf.create(stem,m,self.index,idx)
             self.objects.append(obj)
         self.parts.clear()

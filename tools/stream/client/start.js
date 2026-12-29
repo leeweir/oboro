@@ -2,6 +2,11 @@ import {bindFullscreen} from './fullscreen.js'
 import {Config,PixelStreaming} from '@epicgames-ps/lib-pixelstreamingfrontend-ue5.8'
 const $=s=>document.querySelector(s)
 const scene=$('#scene'),enter=$('#enter'),cover=$('#arrival')
+const updateHints=()=>{
+    try{$('#how').classList.toggle('pad',Array.from(navigator.getGamepads?.()||[]).some(Boolean))}catch{}
+}
+updateHints()
+for(const event of ['gamepadconnected','gamepaddisconnected'])addEventListener(event,updateHints)
 for(let i=0;i<23;i++){
     const leaf=document.createElement('i')
     leaf.style.cssText='--x:'+((i*19)%129)+'%;--t:'+(10+i%7)+'s;--d:-'+(i*3.08%16)+'s;--w:'+(5+i%9)+'px;opacity:'+(0.25+i%5*.08)

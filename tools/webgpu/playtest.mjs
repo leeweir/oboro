@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {arm,take} from './record.mjs'
 import {checkRun} from './outcome.mjs'
 import {hudChecks} from '../hud-check.mjs'
+import {watchBattle,readDrawBar} from '../duel-vision.mjs'
 import {checkPostcard} from './postcard-check.mjs'
 
 const {CHROME,HEIGHT,WIDTH,OUT,TIER,MOBILE,HOLD,QUICK,GAME_URL,DPR,ENTER,OPT,CAPTURE}=process.env
@@ -225,7 +226,7 @@ try{
     if(MOBILE){
         const [W,H]=report.initial.resolution
         const {width,height}=p.viewportSize()
-        const q=Math.max(.54,Math.min(2.7,W/(W<H?539:1370),H/(W<H?908:790)))
+        const q=Math.max(.54,Math.min(2.7,W/(W<H?628:1370),H/(W<H?908:790)))
         const cdpt=await p.context().newCDPSession(p)
         const press=async(x,y)=>{
             if(!process.env.FINGER)return p.touchscreen.tap(x,y)
@@ -284,6 +285,15 @@ try{
             await photoButton(0)
             await shot('15-HUD',289)
             assert.equal(await p.evaluate(()=>document.body.dataset.photo),'0','did not return from camera')
+            const draw={x:(W-354*q)*width/W,y:(H-228*q)*height/H,id:0}
+            await cdpt.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[draw]})
+            await shot('15-Iaido',855)
+            report.charged=await readDrawBar(p,true)
+            await cdpt.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+            await shot('15-Release',229)
+            report.released=await readDrawBar(p,true)
+            console.log('Touch iaido',report.charged,report.released)
+            assert(report.charged>197&&report.released<174,'touch charge or release failed')
             const stick={x:147*q*width/W,y:(H-215*q)*height/H,id:0}
             const sword={x:(W-127*q)*width/W,y:(H-133*q)*height/H,id:1}
             await cdpt.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[stick]})
@@ -316,55 +326,7 @@ try{
             await p.waitForFunction(()=>!document.fullscreenElement,null,{timeout:2200})
             await wait(242);await key('p');await wait(165);await key('r');await wait(312)
         }
-        if(PLAY||HOLD||QUICK){
-            await p.exposeFunction('answer',async(red,line)=>{
-                const k=red?'Space':'k'
-                console.log('cue',k,clock(),line)
-                report.keys.push({at:clock(),k,line})
-                await key(k,92)
-            })
-            await p.evaluate((play)=>{
-                const c=document.getElementById('canvas')
-                const v=document.createElement('video');v.muted=true;v.srcObject=c.captureStream()
-                window.preview=v
-                const copy=document.createElement('canvas');copy.width=154;copy.height=28
-                const ctx=copy.getContext('2d',{willReadFrequently:true})
-                let t=performance.now(),n=0,locked=0,total=0
-                const view=(now,frame)=>{
-                    v.requestVideoFrameCallback(view)
-                    n++;window.totalFrames=++total
-                    if(now-t>1000){window.oboroFrames=Math.round(n*1000/(now-t));n=0;t=now}
-                    if(!play||locked>now)return
-                    const W=v.videoWidth,H=v.videoHeight,q=Math.min(W/1370,H/790)
-                    ctx.drawImage(v,W*.5-77*q,H-137*q,154*q,28*q,0,0,154,28)
-                    const d=ctx.getImageData(0,0,154,28).data
-                    let peak=0,r=0,g=0,cnt=0
-                    // The two-pixel gauge has a bright edge over a dark plate. Ignore the
-                    // much wider golden attack arc sweeping across the ground just below it.
-                    for(let y=22;y<=24;y++){
-                        let sum=0
-                        for(let x=0;x<154;x++){
-                            const i=4*(x+y*154)
-                            if(d[i]>155&&d[i+1]>123&&d[i+2]<181&&d[i]-d[i+2]>45&&d[i+1]-d[i+2]>13&&d[i+1]-d[i+1-4*154*4]>50)sum++
-                        }
-                        peak=Math.max(peak,sum)
-                    }
-                    // Sample the empty strip under the brush glyphs, which are gold on both prompts.
-                    for(let y=14;y<19;y++)for(let x=4;x<150;x+=2){
-                        const i=4*(y*154+x)
-                        r+=d[i];g+=d[i+1];cnt++
-                    }
-                    const red=r>cnt*103&&r>g*1.9+cnt*9
-                    window.meterPeak=Math.max(window.meterPeak||0,peak)
-                    if(peak>(red?119:94)){
-                        locked=now+550
-                        window.answer(red,peak)
-                    }
-                }
-                v.requestVideoFrameCallback(view)
-                return v.play()
-            }, !!PLAY)
-        }
+        const test=PLAY||HOLD||QUICK?await watchBattle(p,{play:!!PLAY,keys:report.keys,clock}):null
         if(process.env.MUTE_FIGHT){
             await key('m')
             await wait(1080)
@@ -374,16 +336,16 @@ try{
         if(PLAY||HOLD){
             await p.keyboard.down('j')
             const ref=clock()
-            for(let i=0;i<45;++i){
+            for(let i=0;i<158;++i){
                 await wait(i?892:390)
-                if([0,2,5,8,10,13,16,20,23,27,31,35,39].includes(i))await shot('Fight-'+i)
+                if([0,2,5,8,10,13,16,20,23,27,31,35,39].includes(i)||i>39&&i%4===0)await shot('Fight-'+i)
                 if(i%3===2){
                     const state=await readState()
                     report.samples.push({...state,at:clock()})
                     console.log(clock(),state.fps,'frames/s',state.meter)
                 }
-                if(!HOLD&&i%2===1&&clock()-(report.keys.at(-1)?.at??0)>.45)await key('q')
-                if(clock()-ref>(CAPTURE?32:43))break
+                if(!HOLD&&i%2===1&&test.free())await key('q')
+                if(test.finished()||clock()-ref>(HOLD?36:145))break
             }
             await p.keyboard.up('j')
             await shot('Result',886)
@@ -428,7 +390,7 @@ try{
         if((PLAY||HOLD)&&!MOBILE){
             const played=report.milestones.slice(report.milestones.indexOf('start'))
             if(HOLD)assert.deepEqual(played.filter(name=>name!=='blood-moon'),['start','loss','restart'])
-            else assert.deepEqual(played,['start','blood-moon','win','restart'])
+            else assert.deepEqual(played,['start','blood-moon','mirror','finisher','win','restart'])
         }
     }
     if(liveStats){

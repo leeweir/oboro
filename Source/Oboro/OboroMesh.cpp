@@ -56,13 +56,15 @@ bool AOboroDuel::LoadSculpt(const FString& File)
     const FString Path=FString::Printf(TEXT("/Game/Oboro/Sculpts/DA_%s.DA_%s"),*File,*File);
     const UOboroAssembly* Set=LoadObject<UOboroAssembly>(nullptr,*Path);
     if(!Set||Set->Pieces.IsEmpty())return false;
+    const bool bRelic=File==TEXT("Ruins");
+    auto& Parents=bRelic?Relics:Joints;
     for(const FOboroPiece& Piece:Set->Pieces)
     {
         const int32 Joint=Piece.Joint;
-        if(!Piece.Mesh||(Joint!=-1&&!Joints.IsValidIndex(Joint)))return false;
+        if(!Piece.Mesh||(Joint!=-1&&!Parents.IsValidIndex(Joint)))return false;
         UStaticMeshComponent* Mesh=NewObject<UStaticMeshComponent>(this);
         Mesh->SetMobility(EComponentMobility::Movable);
-        Mesh->SetupAttachment(Joint<0?GetRootComponent():Joints[Joint].Get());
+        Mesh->SetupAttachment(Joint<0?GetRootComponent():Parents[Joint].Get());
         Mesh->SetStaticMesh(Piece.Mesh);
         Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Mesh->SetGenerateOverlapEvents(false);
@@ -72,9 +74,25 @@ bool AOboroDuel::LoadSculpt(const FString& File)
         for(int32 Slot=0;Slot<Piece.Paint.Num();++Slot)
         {
             if(Piece.Paint[Slot]<0||Piece.Paint[Slot]>=20)return false;
-            Mesh->SetMaterial(Slot,Pigment(Joint,Piece.Paint[Slot]));
+            Mesh->SetMaterial(Slot,Pigment(bRelic?-1:Joint,Piece.Paint[Slot]));
         }
         Mesh->RegisterComponent();
+        // Linked sculpt data. The echo owns only transforms and a single
+        // optical material, so it doesn't duplicate vertex buffers or lights.
+        const int32 Bone=Joint-Oboro::BoneCount;
+        if(!bRelic&&File==TEXT("Warriors")&&Ghost.IsValidIndex(Bone))
+        {
+            UStaticMeshComponent* Shade=NewObject<UStaticMeshComponent>(this);
+            Shade->SetMobility(EComponentMobility::Movable);
+            Shade->SetupAttachment(Ghost[Bone].Get());
+            Shade->SetStaticMesh(Piece.Mesh);
+            Shade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Shade->SetGenerateOverlapEvents(false);
+            Shade->SetCanEverAffectNavigation(false);
+            Shade->SetCastShadow(false);Shade->SetReceivesDecals(false);
+            for(int32 Slot=0;Slot<Piece.Paint.Num();++Slot)Shade->SetMaterial(Slot,Glass);
+            Shade->RegisterComponent();
+        }
     }
     Lanterns.Append(Set->Lanterns);
     UE_LOG(LogTemp,Display,TEXT("Oboro loaded %s: %d triangles, %d static meshes, %d lanterns"),*File,Set->Triangles,Set->Pieces.Num(),Set->Lanterns.Num());
@@ -272,7 +290,7 @@ void SculptMesh(FOboroPiece& Piece,const FString& Name,const TArray<FOboroSource
 UOboroAssembly* UOboroAssembly::BakeSculpt(const FString& SourceName)
 {
 #if WITH_EDITOR
-    if(SourceName!=TEXT("Spirit")&&SourceName!=TEXT("Warriors")&&SourceName!=TEXT("Sanctuary"))return nullptr;
+    if(SourceName!=TEXT("Ruins")&&SourceName!=TEXT("Spirit")&&SourceName!=TEXT("Warriors")&&SourceName!=TEXT("Sanctuary"))return nullptr;
     const FString& File=SourceName;
     FMeshCursor Reader;
     FString Path=FPaths::ProjectContentDir()/TEXT("Stage")/(File+TEXT(".meshbin"));
@@ -316,7 +334,7 @@ UOboroAssembly* UOboroAssembly::BakeSculpt(const FString& SourceName)
             Triangles.Add(int32(Index));
         }
         MakeTangents(Positions,Normals,Triangles,UV,Tangents);
-        bool bShadow=(Mat!=2&&Mat<17)&&(Joint>=0||Mat==3||Mat==5||Mat==6||Mat==10);
+        bool bShadow=(File!=TEXT("Ruins")||Joint<12)&&(Mat!=2&&Mat<17)&&(Joint>=0||Mat==3||Mat==5||Mat==6||Mat==10);
         const int32 Group=Joint<0?1000+Mat:(Joint+1)*2+int32(bShadow);
         FOboroSourcePart& Batch=Batches.FindOrAdd(Group).AddDefaulted_GetRef();
         Batch.Bone=Joint;Batch.Channel=Mat;Batch.bShade=bShadow;

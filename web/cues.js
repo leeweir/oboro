@@ -2,12 +2,16 @@ import {Stat,Action,Attack,Wave} from './schema.js'
 import {Cues} from './core.js'
 
 export function cueTrack(sound,score,duck){
-  let prevAct=0,foot=0,phase=0
+  let prevAct=0,foot=0,phase=0,lastEcho=9,still=false
   const lastRain=Array(Wave.Count).fill(2)
   return (s,moving=false,rain=null,audible=true)=>{
     const flags=s[Stat.Cues],t=s[Stat.Clock],state=s[Stat.PlayerAction]
-    const newPhase=s[Stat.Result]?3:s[Stat.Rage]?2:s[Stat.Started]?1:0
-    score(['Mist','Moon','Blood','Resolve'][newPhase])
+    const newPhase=s[Stat.Result]?4:s[Stat.Mirror]?3:s[Stat.Rage]?2:s[Stat.Started]?1:0
+    const quiet=!!s[Stat.LastStand]&&!s[Stat.Result]
+    const enter=quiet&&!still
+    const chime=s[Stat.Mirror]&&s[Stat.EchoAge]<lastEcho&&s[Stat.EchoAge]<.18
+    still=quiet;lastEcho=s[Stat.EchoAge]
+    score(['Mist','Moon','Blood','Mirror','Resolve'][newPhase],quiet)
     const draw=phase!==newPhase&&newPhase===1
     phase=newPhase
     if(!audible){
@@ -16,6 +20,15 @@ export function cueTrack(sound,score,duck){
       return
     }
     if(draw)sound('Unsheathe',.53,1.07,-.29)
+    if(chime)sound('Chime',.72,1.41,.191)
+    if(enter)sound('Chime',.81,.786)
+    if(flags&Cues.quickdraw)sound('Unsheathe',.827,quiet?.712:.971,-.089)
+    if(flags&Cues.sever){sound('Ring',.74,.64);sound('Spark',.59,.792,.19)}
+    if(flags&Cues.mikiri){sound('Splash',.65,1.24);sound('Step',.91,.73)}
+    if(flags&Cues.breakGuard)sound('Impact',.668,.619)
+    if(flags&Cues.rift){sound('Splash',.549,.548);sound('Thunder',.553,.59)}
+    if(flags&Cues.echoStrike)sound('Cut',.74,.64,-.21)
+    if(flags&Cues.judgement){sound('Sever',1.01,1.199);sound('Impact',.79,.672)}
     const swing=.934+Math.random()*.129
     if(flags&Cues.sheathe){sound('Ring',.49,.849,-.072);sound('Step',.53,.82)}
     if(flags&Cues.draw)sound('Unsheathe',.87,1,-.12)

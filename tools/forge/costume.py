@@ -54,6 +54,12 @@ def robes(a,demon):
             end=ring(k,h+.06,r+.008,d+.007)
             a.tube([start,end],.008,scarlet if demon else rope,SATIN,5)
             a.orb(start,(.009,.007,.009),brass,BRASS,6,3)
+        # Linked seigaiha fans inset into the breastplate.
+        for q in range(7):
+            theta=pi+(q-3)*.154
+            for w in (.008,.013):
+                a.tube([ring(theta+w*cos(j*pi/7)/r,h+.021+w*sin(j*pi/7),r+.003,d+.005)
+                        for j in range(8)],.0017,0xc99854 if demon else 0x939e95,BRASS,4)
     a.lathe([(.39,.234,.175),(.412,.24,.177),(.486,.213,.149),(.527,.168,.13)],0x382638 if demon else 0x293445,LEATHER)
     for s in sides:
         for n in range(2):

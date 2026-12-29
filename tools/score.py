@@ -39,7 +39,11 @@ for time,name,gain,rate,pan in data['clips']:
     out=y[p]+(y[p+1]-y[p])*(idx-p)[:,None]
     fx[i:i+len(out)]+=out*gain*np.sqrt(np.array([1.-pan,1.+pan]))*.735
 ambience=wave('Eaves')
-result=music*envelope[:,None]+fx+ambience[np.arange(n)%len(ambience)]*.172
+mix_gain=np.ones(n)
+for time,quiet in data.get('quiet',[]):
+    j=round(time*hz)
+    mix_gain[j:]=.116 if quiet else 1
+result=(music*envelope[:,None]+ambience[np.arange(n)%len(ambience)]*.172)*mix_gain[:,None]+fx
 result=.921*np.tanh(1.73*result)
 result[-min(n,hz):]*=np.linspace(1,0,min(n,hz))[:,None]
 sf.write(prefix+'.wav',result,hz,subtype='PCM_24')
