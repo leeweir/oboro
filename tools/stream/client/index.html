@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#080d15">
+<meta name="color-scheme" content="dark">
+<title>胧月 · 月影神社</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M45 5A29 29 0 1 0 60 42A26 26 0 0 1 45 5' fill='%23efcc88'/%3E%3C/svg%3E">
+<link rel="preload" href="/brush.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/overture.jpg" as="image">
+<link rel="stylesheet" href="/scene.css">
+</head>
+<body>
+<main id="scene" tabindex="-1" aria-label="胧月，游戏画面"></main>
+<div id="arrival">
+    <div id="photo"></div>
+    <div class="ink"></div>
+    <div class="maples" aria-hidden="true"></div>
+    <article>
+        <div class="arc" aria-hidden="true">
+            <svg viewBox="0 0 200 200" fill="none">
+                <path d="M141 12a94 94 0 1 0 48 112A90 90 0 1 1 141 12" fill="currentColor"/>
+                <circle cx="100" cy="100" r="98" stroke="currentColor" stroke-width=".28" stroke-dasharray=".45 2.8"/>
+            </svg>
+        </div>
+        <small>O B O R O</small>
+        <h1>胧月<i>壹</i></h1>
+        <p>月 影 神 社</p>
+        <button type="button" id="enter" aria-live="polite" disabled>正在唤醒神社</button>
+    </article>
+    <aside id="how"><span>金光 <b>K</b> 弹反</span><span>红字 <b>空格</b> 闪避</span></aside>
+</div>
+<div id="flash" aria-hidden="true"></div>
+<script type="module" src="/start.js"></script>
+</body></html>

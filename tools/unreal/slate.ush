@@ -1,0 +1,92 @@
+// Water is a shallow, patchy film. A secondary camera renders the reflected hemisphere.
+struct OboroRain
+{
+    float3 ripple(float2 at,float3 source,float shock){
+      float u=source.z;
+      if(u>=.794+shock*.41)return float3(0,0,0);
+      float2 delta=at-source.xy;
+      float d=length(delta);
+      float x=d-.052-u*lerp(1.363,3.87,shock);
+      float spread=1.+u*1.32+shock*1.54;
+      x/=spread;
+      if(x>.12||x<-.28)return float3(0,0,0);
+      float envelope=smoothstep(-.28,.009,x)*(1.-smoothstep(.004,.107,x))*(1.-smoothstep(.018,.782+shock*.396,u));
+      float h=sin(x*68.-2.*u)*envelope;
+      return float3(h*delta/max(d,.001),max(h,0.)*max(h,0.));
+    }
+    float hash(float2 p) { return frac(sin(dot(p,float2(13.811,73.54)))*7852.123); }
+    float noise(float2 p)
+    {
+        float2 f=frac(p),i=floor(p);
+        f=f*f*(3.-2.*f);
+        return lerp(lerp(hash(i),hash(i+float2(1,0)),f.x),lerp(hash(i+float2(0,1)),hash(i+1),f.x),f.y);
+    }
+    float sq(float2 p){return dot(p,p);}
+    float shadow(float2 v)
+    {
+        return 1.-min(.937,.84*exp(-sq(v)*1.693)+.39*exp(-sq(v-float2(-.19,.49))*1.36));
+    }
+    float pad(float2 p,float3 foot)
+    {
+        float2 delta=p-float2(foot.y,-foot.x);
+        float weight=1.-smoothstep(.093,.223,foot.z);
+        return 1.-weight*(.76*exp(-sq(delta)*107.)+.223*exp(-sq(delta)*32.));
+    }
+    float heel(float2 p,float3 foot)
+    {
+        float2 delta=p-float2(foot.y,-foot.x);
+        float weight=1.-smoothstep(.113,.36,foot.z);
+        return (1.-weight*.91*exp(-sq(delta)*46.))*(1.-weight*.52*exp(-sq(delta+float2(-.067,.109))*21.));
+    }
+};
+OboroRain F;
+float3 pos=Point*.01;
+float2 p=float2(pos.y,-pos.x);
+float2 a=float2(Hero.y,-Hero.x),b=float2(Enemy.y,-Enemy.x);
+float2 uv=float2(p.x,-p.y)/7.;
+float3 base=Texture2DSample(Stone,StoneSampler,uv).rgb;
+float v=base.r;
+float2 slope=float2(Texture2DSample(Stone,StoneSampler,uv+float2(.0017,0)).r-v,
+    Texture2DSample(Stone,StoneSampler,uv+float2(0,-.0017)).r-v);
+float mist=F.noise(p*.93)+.4*F.noise(p*3.)+.16*F.noise(p*10.);
+float wet=smoothstep(.51,1.055,mist+.7*(.362-v));
+float3 ray=-normalize(ViewRay);
+float grazing=1.-abs(ray.z);
+float fres=.18+.82*grazing*grazing;
+float2 r=.5+float2(dot(ray,AxisR),dot(ray,AxisU))/max(.013,dot(ray,AxisF));
+float shimmer=F.noise(p*float2(17.,95.)+Clock*.11)-.5;
+r+=slope*lerp(.19,.046,wet)+float2(shimmer*.002,-shimmer*.014);
+float3 wake=F.ripple(p,Ripple0,0.)+F.ripple(p,Ripple1,0.)+F.ripple(p,Ripple2,0.)+F.ripple(p,Ripple3,0.)+F.ripple(p,Ripple4,1.);
+wake*=lerp(.41,1.,wet)*smoothstep(.12,.342,v);
+r+=float2(.008,-.017)*wake.xy;
+float2 d=float2(.0015,.0015)+.006*(1.-wet);
+r=clamp(r,.013,.987);
+float3 mirror=Texture2DSample(Pool,PoolSampler,r).rgb*.412;
+mirror+=.147*(Texture2DSample(Pool,PoolSampler,r+d).rgb+Texture2DSample(Pool,PoolSampler,r-d).rgb+
+    Texture2DSample(Pool,PoolSampler,r+float2(d.x,-d.y)).rgb+Texture2DSample(Pool,PoolSampler,r+float2(-d.x,d.y)).rgb);
+float3 color=pow(max(base,.0001),2.15)*float3(.099,.246,.403)*lerp(1.24,.64,wet);
+color*=clamp(1.+dot(slope,float2(1.5,-4.5)),.45,1.5);
+color+=min(5.,mirror)*fres*lerp(.224,1.13,wet)*smoothstep(.09,.32,v);
+color*=F.shadow(p-a)*F.shadow(p-b);
+float2 guest=p-Kitsune.xy;
+color+=float3(.014,.128,.242)*exp(-F.sq(guest)*1.28)*Kitsune.z*(.26+.74*wet);
+color*=lerp(1.,F.shadow(guest*1.18),Kitsune.z*.91);
+if(Kitsune.z>.001)
+    color*=lerp(1.,F.pad(p,P0)*F.pad(p,P1)*F.pad(p,P2)*F.pad(p,P3),Kitsune.z);
+color+=float3(.124,.32,.47)*wake.z;
+color*=F.heel(p,F0)*F.heel(p,F1)*F.heel(p,F2)*F.heel(p,F3);
+float2 q=abs(p);
+float fire=exp(-F.sq(q-float2(4.44,8.54))*.52)+exp(-F.sq(q-float2(7.86,6.07))*.5)+exp(-F.sq(q-float2(9.51,2.43))*.51);
+color+=float3(.343,.078,.012)*fire*v;
+float caustic=sin(45.*p.y+2.*sin(7.*p.x)+3.*v+Clock*.6);
+color+=float3(.04,.128,.17)*pow(max(0.,1.-abs(p.x-3.68)*.18),3.)*wet*(.6+.31*caustic);
+color+=float3(.016,.29,.51)*exp(-F.sq(p-a))*Heat.x;
+color+=float3(.91,.044,.008)*exp(-F.sq(p-b))*Heat.y;
+color+=float3(.026,.093,.149)*smoothstep(7.,21.,Dist*.01)*.39;
+float radius=length(p);
+float crack=saturate((.39+v)*F.noise(p*4.183)*1.52);
+float lineA=(1.-smoothstep(.003,.017,abs(radius-6.954)))+.55*(1.-smoothstep(.003,.015,abs(radius-7.044)));
+float marks=pow(max(.0,cos(64.*atan2(p.x,p.y))),37.)*(1.-smoothstep(.029,.116,abs(radius-6.999)));
+color=lerp(color,float3(.242,.143,.059)+mirror*.38,saturate((lineA+marks)*crack));
+color*=lerp(float3(1.,1.,1.),float3(1.43,.711,.647),Phase);
+return color*1.05;

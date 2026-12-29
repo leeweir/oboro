@@ -1,0 +1,38 @@
+{
+  "name": "oboro-duel",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "bake": "bash tools/forge/build.sh",
+    "draw:hud": "node tools/unreal/atlas.mjs",
+    "playtest": "node tools/smoke.mjs",
+    "offline": "node tools/release/offline.mjs",
+    "reel": "node tools/trailer.mjs",
+    "ue:build": "bash tools/unreal/build.sh",
+    "ue:import": "bash tools/unreal/import.sh",
+    "ue:level": "bash tools/unreal/map.sh",
+    "ue:package": "bash tools/unreal/package-mac.sh",
+    "ue:play": "bash tools/unreal/stream.sh",
+    "ue:test": "node tools/stream/playtest.mjs",
+    "ue:review": "bash tools/unreal/review.sh",
+    "ue:web": "bash tools/unreal/cook.sh",
+    "ue:film": "bash tools/unreal/film.sh",
+    "ue:verify": "bash tools/webgpu/verify.sh",
+    "source:zip": "python3 tools/release/source.py",
+    "ue:zip": "python3 tools/webgpu/release.py",
+    "ue:webtest": "node tools/webgpu/playtest.mjs",
+    "ue:serve": "bash tools/webgpu/serve.sh",
+    "wasm": "node tools/wasm.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "build": "vite build --base=./ && node tools/release/notices.mjs",
+    "preview": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.64.1",
+    "vite": "6.4.6"
+  }
+}

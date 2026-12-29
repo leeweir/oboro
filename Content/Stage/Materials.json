@@ -1,0 +1,184 @@
+{
+  "materials": [
+    {
+      "id": 0,
+      "name": "Silk",
+      "map": "quatrefoil_jacquard_fabric",
+      "rough": 0.75,
+      "metal": 0.0,
+      "scale": 2.9,
+      "normal": 0.28
+    },
+    {
+      "id": 1,
+      "name": "Blued steel",
+      "map": "blue_metal_plate",
+      "rough": 0.34,
+      "metal": 0.69,
+      "scale": 1.04,
+      "normal": 4.7
+    },
+    {
+      "id": 2,
+      "name": "Fire",
+      "map": "",
+      "rough": 0.46,
+      "metal": 0,
+      "scale": 2.7,
+      "normal": 0
+    },
+    {
+      "id": 3,
+      "name": "Granite",
+      "map": "rock_pitted_mossy",
+      "rough": 0.78,
+      "metal": 0.04,
+      "scale": 2.6,
+      "normal": 0.91
+    },
+    {
+      "id": 4,
+      "name": "Autumn",
+      "map": "",
+      "rough": 0.77,
+      "metal": 0.0,
+      "scale": 1.0,
+      "normal": 0
+    },
+    {
+      "id": 5,
+      "name": "Painted cedar",
+      "map": "japanese_cedar_planks",
+      "rough": 0.45,
+      "metal": 0.14,
+      "scale": 2.53,
+      "normal": 0.37
+    },
+    {
+      "id": 6,
+      "name": "Maple",
+      "map": "trident_maple_bark",
+      "rough": 0.83,
+      "metal": 0,
+      "scale": 2.6,
+      "normal": 1.25
+    },
+    {
+      "id": 7,
+      "name": "Leather",
+      "map": "fabric_leather_01",
+      "rough": 0.55,
+      "metal": 0.12,
+      "scale": 2.1,
+      "normal": 0.62
+    },
+    {
+      "id": 8,
+      "name": "Moon crane",
+      "map": "Crane",
+      "rough": 0.512,
+      "metal": 0.168,
+      "scale": 1.64,
+      "normal": 0
+    },
+    {
+      "id": 9,
+      "name": "Hamon",
+      "map": "Blade",
+      "rough": 0.34,
+      "metal": 0.55,
+      "scale": 1.18,
+      "normal": 1.0
+    },
+    {
+      "id": 10,
+      "name": "Lichen",
+      "map": "Boulders",
+      "rough": 0.7,
+      "metal": 0,
+      "scale": 1.2,
+      "normal": 0.88
+    },
+    {
+      "id": 11,
+      "name": "Hair",
+      "map": "",
+      "rough": 0.51,
+      "metal": 0.08,
+      "scale": 1,
+      "normal": 0
+    },
+    {
+      "id": 12,
+      "name": "Satin",
+      "map": "quatrefoil_jacquard_fabric",
+      "rough": 0.577,
+      "metal": 0.05,
+      "scale": 1.53,
+      "normal": 0.453
+    },
+    {
+      "id": 13,
+      "name": "Gold",
+      "map": "blue_metal_plate",
+      "rough": 0.32,
+      "metal": 0.74,
+      "scale": 1.0,
+      "normal": 3.71
+    },
+    {
+      "id": 14,
+      "name": "Lacquer",
+      "map": "blue_metal_plate",
+      "rough": 0.36,
+      "metal": 0.369,
+      "scale": 1.0,
+      "normal": 4.526
+    },
+    {
+      "id": 15,
+      "name": "Ivory",
+      "map": "",
+      "rough": 0.46,
+      "metal": 0.07,
+      "scale": 1.0,
+      "normal": 0
+    },
+    {
+      "id": 16,
+      "name": "Oracle",
+      "map": "Menpo",
+      "rough": 0.42,
+      "metal": 0.105,
+      "scale": 1.16,
+      "normal": 0
+    },
+    {
+      "id": 17,
+      "name": "Moon fur",
+      "map": "",
+      "rough": 0.614,
+      "metal": 0.031,
+      "scale": 1.28,
+      "normal": 0
+    },
+    {
+      "id": 18,
+      "name": "Starlight",
+      "map": "",
+      "rough": 0.34,
+      "metal": 0.136,
+      "scale": 2.7,
+      "normal": 0
+    },
+    {
+      "id": 19,
+      "name": "Fox \u00b7 lacquer",
+      "map": "",
+      "rough": 0.442,
+      "metal": 0.339,
+      "scale": 1.32,
+      "normal": 0
+    }
+  ]
+}

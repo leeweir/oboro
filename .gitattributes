@@ -1,0 +1,16 @@
+*.sh      text eol=lf
+*.command text eol=lf
+
+# Preserve the authored files exactly, including on Windows checkouts.
+*.blend   binary
+*.uasset  binary
+*.umap    binary
+*.meshbin binary
+*.bin     binary
+*.gz      binary
+*.wasm    binary
+*.woff2   binary
+*.wav     binary
+*.mp3     binary
+*.png     binary
+*.jpg     binary

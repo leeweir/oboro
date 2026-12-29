@@ -1,0 +1,357 @@
+#include "OboroMode.h"
+#include "OboroSpace.h"
+#include "ProceduralMeshComponent.h"
+#include "Camera/CameraComponent.h"
+
+using Oboro::Stat;
+
+namespace
+{
+FColor Tint(FColor C,float Value)
+{
+    C.A=uint8(FMath::Clamp(Value,0.f,1.f)*255);
+    return C;
+}
+}
+
+void FOboroBatch::ApplyQuads(UProceduralMeshComponent* Mesh)
+{
+    if(P.IsEmpty())
+    {
+        if(bVisible)Mesh->SetMeshSectionVisible(0,false);
+        bVisible=false;
+        return;
+    }
+    // A larger burst can grow the section. Unused quads collapse to zero area
+    // so that smaller bursts reuse the same index buffer and scene proxy.
+    if(P.Num()>Capacity)
+    {
+        const int32 Size=Align(P.Num(),512);
+        UV.Reserve(Size);
+        Faces.Reserve(Size/4*6);
+        for(int32 N=Capacity;N<Size;N+=4)
+        {
+            UV.Append({FVector2D(0,0),FVector2D(1,0),FVector2D(1,1),FVector2D(0,1)});
+            Faces.Append({N,N+1,N+2,N,N+2,N+3});
+        }
+    }
+    P.SetNumZeroed(UV.Num(),EAllowShrinking::No);
+    C.SetNumZeroed(UV.Num(),EAllowShrinking::No);
+    Upload(Mesh);
+}
+void FOboroBatch::Upload(UProceduralMeshComponent* Mesh)
+{
+    if(Capacity!=P.Num())
+    {
+        Capacity=P.Num();
+        Mesh->CreateMeshSection(0,P,Faces,{},UV,C,{},false);
+#if !UE_BUILD_SHIPPING
+        ++Creates;
+#endif
+    }
+    else
+    {
+        Mesh->UpdateMeshSection(0,P,{},{},C,{});
+        if(!bVisible)Mesh->SetMeshSectionVisible(0,true);
+#if !UE_BUILD_SHIPPING
+        ++Updates;
+#endif
+    }
+    bVisible=true;
+}
+void AOboroDuel::Burst(const FVector& Point,int32 Count,FColor Color)
+{
+    for(int32 I=0;I<Count;++I)
+    {
+        FOboroSpark& Particle=Embers.AddDefaulted_GetRef();
+        Particle.Start=Point;
+        Particle.Velocity=(Random.VRand()+FVector(0,0,.334))*Random.FRandRange(154,898);
+        Particle.Life=Random.FRandRange(.229f,.737f);
+        Particle.Length=Random.FRandRange(9.3f,37.14f);
+        Particle.Color=I%4==0?FColor(255,244,197):Color;
+    }
+    if(Embers.Num()>243)Embers.RemoveAt(0,Embers.Num()-243,EAllowShrinking::No);
+}
+void AOboroDuel::Atmosphere(float Dt)
+{
+    using namespace OboroSpace;
+    auto& Energy=EnergyBatch;
+    auto& Glow=GlowBatch;
+    auto& Foliage=LeafBatch;
+    Energy.Reset(2048);
+    Glow.Reset(1024);
+    float T=Fight.clock;
+    float Delta=Dt*Fight.slow;
+    const int32 Flags=Dt>0?Fight.cues:0;
+    const float* S=Sample.stats;
+    FVector Right=Lens->GetRightVector(),Up=Lens->GetUpVector(),Normal=Lens->GetForwardVector();
+    FVector Hero=Joints[0]->GetComponentLocation();
+    FVector Boss=Joints[Oboro::BoneCount]->GetComponentLocation();
+    auto Light=[&](const FVector& Position,double X,double Y,FColor Color,float Opacity)
+    {
+        if(Opacity>.001f)Glow.Card(Position,Right*X,Up*Y,Tint(Color,Opacity));
+    };
+    const FColor Cold(68,206,255),Hot(255,56,19),Gold(255,152,41),White(249,249,236);
+    for(int32 I=0;I<Lanterns.Num();++I)
+    {
+        const FOboroLantern& L=Lanterns[I];
+        const float S2=L.Size;
+        // The softly glowing halo belongs in front of the entire stone casing.
+        // Offset towards the eye, not along the camera normal, to keep side
+        // lanterns centred when a close-up is shot with a narrow aperture.
+        const FVector Ray=Lens->GetComponentLocation()-L.Position;
+        const double Depth=FMath::Max(1.,Ray.Size());
+        const double Size=FMath::Max(.21,1.-(84.*S2)/Depth);
+        FVector P=L.Position+Ray*(1.-Size);
+        float Flicker=.65f+.078f*FMath::Sin(5*T+I)+.04f*FMath::Cos(11*T+I*7);
+        Light(P,192*S2*Size,192*S2*Size,FColor(255,114,37),Flicker*.833f);
+        Light(P,318*S2*Size,285*S2*Size,FColor(249,65,17),.113f);
+    }
+    for(int32 K=0;K<2;++K)
+    {
+        const FTransform Sword=Joints[Oboro::BoneCount*K+Oboro::Katana]->GetComponentTransform();
+        const float Reveal=K?1-S[Stat::Ash]:S[Stat::BladeReveal];
+        const FVector End=Sword.TransformPosition(World(K?1.467:1.319*Reveal,.041,0));
+        FColor Hue=K?Hot:Cold;
+        const float Warning=K&&Fight.oni.act==Oboro::Windup?S[Stat::BossProgress]:0;
+        Light(End,68,68,Hue,(.372f+.44f*Warning)*Reveal);
+        if(Warning>0)
+        {
+            FColor Telegraph=Fight.oni.variant==Oboro::BloodMoon?Hot:Gold;
+            Light(End,128,128,Telegraph,.51f*Warning);
+            Light(End,216,7,White,.91f*S[Stat::ParryWindow]);
+            Light(End,39,67,White,S[Stat::ParryWindow]);
+        }
+
+        const auto* Track=History.track[K];
+        auto Convert=[](const Oboro::P& P){return OboroSpace::World(P.x,P.y,P.z);};
+        for(int32 J=1;J<Oboro::BladeHistory::Capacity;++J)
+        {
+            if(Track[J].brightness<=0)break;
+            const FOboroBlade A{Convert(Track[J].base),Convert(Track[J].tip),0};
+            const FOboroBlade B{Convert(Track[J-1].base),Convert(Track[J-1].tip),0};
+            const float Alpha=Track[J].brightness;
+            auto Slice=[&](double From,double To,FColor Base,float LightA,float LightB)
+            {
+                Energy.Quad(FMath::Lerp(A.Root,A.Tip,From),FMath::Lerp(B.Root,B.Tip,From),
+                    FMath::Lerp(B.Root,B.Tip,To),FMath::Lerp(A.Root,A.Tip,To),
+                    Tint(Base,Alpha*LightA),Tint(Base,Alpha*LightB));
+            };
+            Slice(.153,.854,Hue,0,.244f);
+            Slice(.854,.958,Hue,.244f,.62f);
+            Slice(.958,.985,White,.81f,1.f);
+            Slice(.985,1.046,Hue,.69f,0);
+            for(double F:{.63,.72,.774})Slice(F,F+.006,White,.417f,.043f);
+        }
+    }
+    auto Ring=[&](FVector Centre,double Radius,double Angle,double Spread,double Thickness,FColor C,float Intensity)
+    {
+        // Water catches the advancing edge most strongly. A fine, broken inner
+        // register follows it like the engraved brass rings around the arena.
+        double W=FMath::Max(.11,Radius-Thickness);
+        const int32 N=(Spread>6.)?144:80;
+        const bool bWide=Thickness>20.&&Radius>70.;
+        auto Rim=[&](int32 Index)
+        {
+            double A=Angle+Spread*(double(Index)/N-.5);
+            return FVector(FMath::Cos(A),FMath::Sin(A),0);
+        };
+        for(int32 I=0;I<N;++I)
+        {
+            FVector R=Rim(I),D=Rim(I+1);
+            float V=FMath::Square(FMath::Sin(I*.493f+Radius*.017f));
+            float A=Intensity*(.51f+.36f*V);
+            Energy.Quad(Centre+R*W,Centre+D*W,Centre+D*Radius,Centre+R*Radius,Tint(C,0),Tint(C,A));
+            if(bWide)
+            {
+                const double L=Radius-Thickness*.29;
+                if(I%8<6)Energy.Quad(Centre+R*L,Centre+D*L,Centre+D*(L+.396),Centre+R*(L+.396),
+                    Tint(C,Intensity*.95f),Tint(C,Intensity*.68f));
+                if(I%2==0)
+                {
+                    FVector Axis=FMath::Lerp(R,D,.5).GetSafeNormal();
+                    FVector Side(-Axis.Y,Axis.X,0);
+                    bool bTall=(I%8==0);
+                    FVector Q=Centre+Axis*(L-2.);
+                    FVector P=Q-Axis*(bTall?FMath::Min(22.,Thickness*.46):4.);
+                    const FVector Offset=Side*(bTall?.75:.36);
+                    Energy.Quad(P-Offset*.21,P+Offset*.21,Q+Offset,Q-Offset,
+                        Tint(C,Intensity*.13f),Tint(C,Intensity*1.73f));
+                }
+            }
+            Energy.Quad(Centre+R*Radius,Centre+D*Radius,Centre+D*(Radius+.876),Centre+R*(Radius+.876),
+                        Tint(C,Intensity*1.34f),Tint(C,Intensity*.58f));
+        }
+    };
+    if(Fight.oni.act==Oboro::Windup)
+    {
+        FVector Centre(Boss.X,Boss.Y,2.35);
+        const bool bPeril=Fight.oni.variant==Oboro::BloodMoon;
+        float Width=bPeril?2*UE_PI:Fight.oni.variant==Oboro::Spear?1.16f:Fight.oni.variant==Oboro::HelmSplitter?1.88f:2.76f;
+        Ring(Centre,S[Stat::AttackReach]*100,Fight.oni.facing,Width,27.+48.*S[Stat::BossProgress],bPeril?Hot:Gold,.117f+.269f*S[Stat::BossProgress]);
+        if(bPeril)Ring(Centre,S[Stat::AttackReach]*100*(1.83-.83*S[Stat::BossProgress]),Fight.oni.facing,Width,11.,Hot,.28f);
+        Light(Boss+FVector(0,0,40),155,155,Hot,S[Stat::BossProgress]*.474f);
+    }
+    if(Messenger.glow>.02f)
+    {
+        const int32 Index=Oboro::SpiritStart;
+        FVector Soul=Joints[Index]->GetComponentLocation();
+        const bool bReturned=Fight.result>0&&Fight.endTime>1.956f;
+        Light(Soul,247,211,FColor(93,207,255),Messenger.glow*(bReturned?.118f:.227f));
+        if(Delta>.0005f&&!bReturned)
+            for(int32 I=0;I<3;++I)
+            {
+                bool bRelease=Messenger.phase>.713f;
+                Burst(Joints[Index+(bRelease?I*5+1:20+6*I)]->GetComponentLocation(),bRelease?4:1,FColor(119,232,255));
+            }
+        if(bReturned)
+        {
+            const bool bUntouched=Fight.you.hp>99.9f;
+            const float A=Ramp(Fight.endTime,2.05f,2.69f);
+            for(int32 I=0;I<(bUntouched?57:21);++I)
+            {
+                const float Phase=I*2.401f+.93f*Fight.endTime;
+                const float H=FMath::Fmod(43.f*Fight.endTime+93.871f*I,187.f);
+                const float Width=49.f+I*1.72f;
+                const FVector Mote=Soul+FVector(Width*FMath::Sin(Phase),Width*FMath::Cos(Phase),H-72);
+                const float Spark=A*FMath::Square(FMath::Sin(.0168f*H))*(.55f+.42f*FMath::Sin(5.2f*T+I));
+                Light(Mote,8,8,bUntouched&&I%3?Gold:Cold,Spark);
+                if(bUntouched&&I%7==0)Light(Mote,19,1.8,White,Spark);
+            }
+        }
+        float U=Fight.you.progress();
+        float Alpha=Ramp(U,.251f,.454f)*(1-Ramp(U,.53f,.887f));
+        if(Alpha>.001f)
+        {
+            const double Radius=23+461*Ramp(U,.286f,.799f);
+            const FVector Source(Hero.X,Hero.Y,3.5);
+            Ring(Source,Radius,T*.13,2*UE_PI,FMath::Min(43.,Radius*.24),Cold,.298f*Alpha);
+            Ring(Source,Radius*.738,-T*.12,2*UE_PI,8,Cold,.158f*Alpha);
+            for(int32 I=0;I<35;++I)
+            {
+                const double V=FMath::Square(FMath::Sin(I*3.878));
+                const double A=I*2.399+U*.27;
+                const FVector D(FMath::Cos(A),FMath::Sin(A),0);
+                const FVector P=Source+D*Radius*(.74+V*.36)+FVector(0,0,V*19.*Alpha);
+                const FVector Tail=P-D*(6.+V*24.)-FVector(0,0,V*4.);
+                const FVector Side(-D.Y*.73,D.X*.73,0);
+                Energy.Quad(P-Side,P+Side,Tail+Side*.24,Tail-Side*.24,Tint(White,Alpha*.71f),Tint(Cold,0));
+            }
+        }
+    }
+    // Ballistic droplets use the same timestamps as the disturbance in the mirror.
+    for(int32 K=0;K<5;++K)
+    {
+        const auto& V=Rain.rings[K];
+        const float Age=V.age;
+        if(Age>.585f)continue;
+        const float Power=K==4?1.66f:1.f;
+        for(int32 N=0;N<(K==4?47:14);++N)
+        {
+            const int32 J=N+K*47;
+            const float Angle=J*2.399f;
+            const float Speed=(.45f+.58f*FMath::Square(FMath::Cos(J*5.18f)))*Power;
+            const float Impulse=(.646f+.856f*FMath::Square(FMath::Sin(J*29.3f)))*Power;
+            const float H=.014f+Age*(Impulse-4.905f*Age);
+            if(H<.004f)continue;
+            const float Span=(.087f+Age*Speed)*Power;
+            const float A=FMath::Cos(Angle),B=FMath::Sin(Angle);
+            const FVector Center=World(V.x+Span*A,H,V.z+Span*B);
+            const FVector Velocity=World(A*Speed*Power,Impulse-9.81f*Age,B*Speed*Power);
+            const float Size=(.42f+.36f*FMath::Square(FMath::Cos(float(J))))*FMath::Min(1.f,H*39.f);
+            const FVector Side=FVector::CrossProduct(Velocity,Normal).GetSafeNormal()*Size;
+            const FVector Drop=Velocity*.006+Velocity.GetSafeNormal()*Size;
+            Energy.Quad(Center-Drop,Center+Side,Center+Drop,Center-Side,Tint(FColor(137,208,244),.39f),Tint(White,.263f));
+        }
+    }
+    const FVector Contact=World(Fight.contact.x,1.28,Fight.contact.z);
+    if(Flags&(Oboro::Hit|Oboro::Hurt|Oboro::Block|Oboro::Parry))
+    {
+        Flash=1;
+        Burst(Contact,(Flags&Oboro::Parry)?116:47,(Flags&Oboro::Parry)?Cold:(Flags&Oboro::Hurt)?Hot:Gold);
+    }
+    if(Flags&Oboro::Dodge)Burst({Hero.X,Hero.Y,19},17,Cold);
+    if(Flags&Oboro::Cast)Burst(Hero,74,Cold);
+    if(Flags&Oboro::Enrage)Burst(Boss,118,Hot);
+    if(Flags&Oboro::Finish)Burst(Contact,97,Gold);
+    if(Flags&Oboro::Sheathe)Burst(Joints[Oboro::Saya]->GetComponentLocation(),14,Cold);
+    if(S[Stat::Ash]>.11f&&S[Stat::Ash]<.97f&&Dt>0)
+    {
+        for(int32 I=0;I<3;++I)
+        {
+            FVector Point(Boss.X+Random.FRandRange(-37,37),Boss.Y+Random.FRandRange(-37,37),286.4-S[Stat::Ash]*320.4);
+            Burst(Point,1,I%2?Hot:Gold);
+        }
+    }
+    if(Fight.change>0)
+    {
+        float Wave=Ramp(Fight.change,.46f,1.73f);
+        FVector P(Boss.X,Boss.Y,3);
+        Ring(P,91+Wave*993,0,2*UE_PI,88,Hot,.423f*(1-Wave));
+        Light(Boss,429,352,Hot,.49f*FMath::Sin(Fight.change*UE_PI/Oboro::ChangeLength));
+        if(Dt>0&&Fight.change<1.787f)Burst(P+Random.VRand()*120.f,3,Gold);
+    }
+    Flash=FMath::Max(0.f,Flash-Dt*4.693f);
+    Light(Contact,194,193,Fight.parryFX>0?Cold:Gold,Flash);
+    Light(Contact,321,7,White,Flash*Flash);
+    for(int32 I=Embers.Num()-1;I>=0;--I)
+    {
+        FOboroSpark& Spark=Embers[I];
+        Spark.Age+=Dt*(.19f+.681f*Fight.slow);
+        const float U=Spark.Age;
+        if(U>Spark.Life){Embers.RemoveAtSwap(I,1,EAllowShrinking::No);continue;}
+        float Size=1-U/Spark.Life;
+        FVector Tip=Spark.Start+Spark.Velocity*U-FVector(0,0,659*U*U);
+        if(Tip.Z<0)continue;
+        FVector Tail=Tip-(Spark.Velocity-FVector(0,0,1318*U)).GetSafeNormal()*Spark.Length*Size;
+        FVector Side=FVector::CrossProduct(Tip-Tail,Normal).GetSafeNormal()*(1.45*Size+.044);
+        Energy.Quad(Tip-Side,Tip+Side,Tail+Side*.1,Tail-Side*.1,Tint(Spark.Color,Size),Tint(Spark.Color,.04f));
+        if(I%2==0)Light(Tip,21,21,Spark.Color,.423f*Size);
+    }
+    static const FVector2D Leaf[]={{-.04,0},{-.53,-.05},{-.36,.16},{-.813,.49},{-.337,.473},{-.141,.374},
+        {0,1.04},{.143,.377},{.348,.466},{.78,.481},{.34,.186},{.542,-.07},{.041,.012}};
+    constexpr int32 Points=UE_ARRAY_COUNT(Leaf);
+    const bool bBuildFan=Foliage.Capacity==0;
+    const bool bMoveLeaves=bBuildFan||Dt>0;
+    if(bMoveLeaves)Foliage.P.Reset(Fall.Num()*(Points+1));
+    if(bBuildFan)
+    {
+        Foliage.C.Reserve(Fall.Num()*(Points+1));
+        Foliage.UV.Reserve(Fall.Num()*(Points+1));
+        Foliage.Faces.Reserve(Fall.Num()*Points*3);
+    }
+    for(int32 I=0;I<Fall.Num();++I)
+    {
+        const auto& Item=Fall[I];
+        const float Rate=Item.Speed;
+        const double Z=FMath::Fmod(Item.Origin.Z+900.-FMath::Fmod(T*Rate*57.,900.),900.);
+        const double Y=FMath::Fmod(Item.Origin.Y+T*Rate*100.,2200.)-1100.;
+        FVector Base(Item.Origin.X+FMath::Sin(T*Rate*.68f+I)*95.,Y,Z);
+        if(Fight.rage)Base.Y+=164*FMath::Sin(T*2.+I*.69);
+        if(I%2==0)Light(Base+FVector(105,147,44),8,8,I%4?Cold:Gold,.557f);
+        if(!bMoveLeaves)continue;
+        const FRotationMatrix Rotation(FRotator(I*27+T*152*Rate,I*11+T*126.,I*197+T*101*Rate));
+        const FVector XAxis=Rotation.GetUnitAxis(EAxis::X)*Item.Scale,YAxis=Rotation.GetUnitAxis(EAxis::Y)*Item.Scale;
+        const int32 N=Foliage.P.Add(Base+YAxis*.24+FVector(0,0,1.07));
+        for(auto Pt:Leaf)Foliage.P.Add(Base+XAxis*Pt.X+YAxis*Pt.Y);
+        if(bBuildFan)
+        {
+            Foliage.C.Add(Item.Color);
+            Foliage.UV.Emplace(0,0);
+            for(int32 J=0;J<Points;++J)
+            {
+                Foliage.C.Add(Item.Color);
+                Foliage.UV.Add(Leaf[J]);
+                Foliage.Faces.Append({N,N+J+1,N+(J+1)%Points+1});
+            }
+        }
+    }
+    for(int32 I=0;I<12;++I)
+    {
+        FVector Mist(FMath::Cos(I*2.4)*893,FMath::Sin(I*2.4)*862+FMath::Sin(T*.18+I)*198,51+FMath::Sin(I+T*.24)*37);
+        Light(Mist,653,116,Fight.rage?FColor(236,75,28):FColor(66,142,208),.113f);
+    }
+    Energy.ApplyQuads(Sparks);
+    Glow.ApplyQuads(Blur);
+    if(bMoveLeaves)Foliage.Upload(Leaves);
+}

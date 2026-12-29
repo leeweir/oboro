@@ -1,0 +1,34 @@
+"""Check that the encoded movie retained the exact timing of the in-game cue sheet."""
+from pathlib import Path
+import csv, os, subprocess, sys
+import numpy as np
+import soundfile as sf
+root=Path(__file__).resolve().parents[2]
+os.chdir(root)
+film=Path(sys.argv[1] if len(sys.argv)>1 else 'Showcase/Oboro-UE.mp4')
+bin=os.environ.get('FFMPEG','.tools/ffmpeg' if Path('.tools/ffmpeg').exists() else 'ffmpeg')
+folder=Path('Saved/Film')
+rows=list(csv.reader((folder/'sound.csv').read_text().splitlines()))
+assert rows[-1][0]=='end'
+n,rate=map(int,rows[-1][1:])
+ff=[bin,'-v','error','-nostdin','-threads','6','-i',str(film)]
+proc=subprocess.run([*ff,'-vf','scale=16:9','-pix_fmt','gray','-fps_mode','passthrough','-f','rawvideo','-'],check=True,stdout=subprocess.PIPE)
+frames=np.frombuffer(proc.stdout,dtype=np.uint8).reshape((-1,9,16))
+assert len(frames)==n,(n,len(frames))
+assert frames.mean(axis=(1,2)).min()>5,'black frame'
+out=subprocess.check_output([*ff,'-map','0:a:0','-ac','2','-ar','48000','-f','f32le','-'])
+mix=np.frombuffer(out,dtype='<f4').reshape(-1,2)
+src,sr=sf.read(folder/'score.wav',always_2d=True)
+assert sr==48000
+assert abs(len(mix)-n*sr/rate)<1536
+assert np.isfinite(mix).all() and np.max(np.abs(mix))<1
+print('verified',len(frames),'video frames,',len(mix),'stereo samples, peak',round(np.abs(mix).max().item(),3))
+for r in rows:
+    if not(r[0]=='fx' and (r[2] in ('Unsheathe','Deflect') or r[2]=='Ring' and float(r[4])==.849)):continue
+    t=int(r[1])/rate
+    a,b=round(t*sr),round((t+.17)*sr)
+    x,y=mix[a:b].mean(axis=1),src[a:b].mean(axis=1)
+    corr=float(np.corrcoef(x,y)[0,1])
+    print(r[2],r[1],round(t,3),round(corr,4))
+    assert corr>.953
+

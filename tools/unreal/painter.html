@@ -1,0 +1,34 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="stylesheet" href="/web/hud.css">
+<style>
+html,body{background:transparent!important;overflow:hidden}
+body{--edge:0px;--top:0px}
+#hud{visibility:hidden}#page{width:2048px;height:2048px}
+.tile{position:absolute;display:grid;place-items:center;overflow:hidden;text-shadow:0 2px 5px #050715c9,0 0 9px #03071299}
+.tile .crest{width:126px}
+.tile .utils,.tile .keys,.tile .chapter,.tile .hint{position:static;inset:auto;gap:0;transform:none}
+.tile .keys button{--size:119px}
+.tile .keys #art{--size:126px}
+.tile .keys kbd{font-size:19px;min-width:34px;line-height:27px;margin-top:-16px}
+.tile .keys small{font-size:23px;margin-top:8px}
+.tile .keys.touch kbd{display:none}
+.tile .keys.touch button,.tile .keys.touch #art{--size:114px;margin:0}
+.tile .keys.touch small{margin:2px 0 -1px;font-size:26px;letter-spacing:1px;color:#ffedcf;text-shadow:0 1px 3px #000,0 2px 4px #000,1px 1px 5px #030716}
+.tile .unscathed{display:grid;place-content:center;text-align:center;text-shadow:none;color:#fff1c5;transform:rotate(8deg);width:91px;height:146px;background:#af2819;border:3px solid #d86548;outline:3px solid #ffd4a0;outline-offset:-8px;border-radius:14px 9px 13px 9px;font:700 55px/1.07 'Songti SC',serif}
+.tile .utils button{width:72px;height:72px;padding:16px}
+.tile .place span{font-size:65px}
+.tile .place em{width:39px;height:46px;font-size:27px}
+.tile .objective{font-size:24px;padding-left:6px}
+.tile .hint{gap:34px}
+.tile .hint span{font-size:26px}
+.tile .hint kbd{font-size:23px;line-height:39px;min-width:40px}
+.tile .hint svg{width:39px;height:46px}
+.tile .manual{width:592px;margin:0;gap:31px 58px}
+.tile .manual>div{font-size:25px}
+.tile #tip{font-size:21px;text-align:center}
+.tile #overture,.tile #redmoon,.tile #finale{opacity:1;position:relative;inset:auto;letter-spacing:.1em}
+.tile #overture small{font-size:22px}
+.tile #overture div,.tile #redmoon{font-size:126px}
+.tile #overture em,.tile #redmoon em{font-size:24px}
+.tile #finale{font-size:218px}
+.tile #skip{display:flex;position:static;font-size:24px}
+</style></head><body><div id="hud"></div><div id="page"></div></body></html>

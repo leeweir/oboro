@@ -1,0 +1,137 @@
+import {Stat,Action,Attack} from './schema.js'
+const svg=(data,view="0 0 64 64")=>'<svg aria-hidden="true" viewBox="'+view+'" fill="none" xmlns="http://www.w3.org/2000/svg">'+data+'</svg>'
+const glyph=(d)=>svg('<path d="'+d+'" fill="currentColor"/>')
+const stroke=(d)=>svg('<path d="'+d+'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>','0 0 24 24')
+const icons={
+  mask:svg(`<g stroke="#e6ba75" stroke-width=".8"><circle cx="32" cy="32" r="30"/><circle cx="32" cy="32" r="28.5" stroke-dasharray=" .8 2.6"/></g>
+    <path fill="#fff6d7" d="M11 10Q20 13 26 22Q32 18 38 22Q46 13 53 10L50 32Q55 40 43 45L34 55H30L21 45Q10 40 14 32Z"/>
+    <path fill="#af1d22" d="M14 15L24 24 19 27ZM50 15L40 24 45 27ZM32 21 29 26 32 33 35 26ZM14 36Q24 38 26 45L20 41 22 44 16 40ZM50 36Q40 38 38 45L44 41 42 44 48 40ZM24 26Q19 29 16 28L20 31ZM40 26Q45 29 48 28L44 31Z"/>
+    <path fill="#131523" d="M17 29Q21 32 25 32L30 39Q21 38 17 29M47 29Q43 32 39 32L34 39Q43 38 47 29M28 45L32 44 36 45 32 49Z"/>
+    <path d="m29 51 3-2 3 2" stroke="#601c12"/></svg>`),
+  attack:glyph('M12 47Q18 23 52 9Q28 25 20 41L43 24Q29 37 24 49ZM24 52Q38 34 56 27Q42 37 38 48L48 44Q41 53 34 55ZM10 38Q12 22 34 13Q18 24 10 38'),
+  guard:svg('<g stroke="currentColor" stroke-width="2.8" stroke-linejoin="round"><path d="M32 6Q40 14 52 15Q53 42 32 56Q11 42 12 15Q24 14 32 6Z"/><path d="M32 14V48Q46 36 46 21Z" fill="currentColor"/><path d="M25 21L18 23 21 32"/></g>'),
+  dash:glyph('M50 7L33 27 53 24 15 58 31 35 12 38ZM6 31 26 17 19 29ZM38 46 55 35 47 46Z'),
+  art:svg(`<path fill="currentColor" d="M44 6A26 26 0 1 0 58 40C46 60 16 50 16 29Q17 9 44 6Z"/>
+    <path d="M8 50Q39 12 61 8Q32 27 8 50ZM14 50Q32 32 47 27Q31 40 14 50ZM47 6L49 14L56 16L49 18L47 25L45 18L38 16L45 14Z" fill="currentColor"/>`),
+  camera:stroke('M3 6.5h4L9 4h6l2 2.5h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1M16.3 13a4.3 4.3 0 1 0-8.6 0 4.3 4.3 0 1 0 8.6 0'),
+  volume:stroke('M11 4 5 9H2v6h3l6 5zM15 8q4 4 0 8m3-11q7 7 0 14'),
+  silent:stroke('M11 4 5 9H2v6h3l6 5zM16 9l6 6m0-6-6 6'),
+  pause:svg('<path fill="currentColor" d="M19 13H27V51H19ZM37 13H45V51H37Z"/>'),
+  full:stroke('M4 9V4H9M15 4h5V9M20 15v5h-5M9 20H4v-5'),
+  mouse:svg('<rect x="16" y="5" width="32" height="53" rx="16" stroke="currentColor" stroke-width="3"/><path fill="currentColor" d="M16 26V22Q16 5 31 5V26Z"/>')
+}
+const moves=[['attack',1,'斩击','J'],['guard',4,'弹反','K'],['dash',2,'闪避','空格'],['art',8,'月影斩','Q']]
+const $=sel=>document.querySelector(sel)
+export function makeHUD(){
+  $('#hud').innerHTML=`
+  <div id="shade"></div><div id="wound"></div>
+  <section class="player"><div class="crest">${icons.mask}</div><div class="life">
+  <div class="who"><b>朔夜</b><span><strong id="hp-val">100</strong> / 100</span></div>
+  <div class="bar hp"><i></i></div><div class="bar energy"><i></i></div></div></section>
+  <section class="utils">
+  <button id="camera" aria-label="留影" title="留影 · C">${icons.camera}</button>
+  <button id="audio" aria-label="静音" title="静音">${icons.volume}</button>
+  <button id="full" aria-label="全屏" title="全屏">${icons.full}</button>
+  <button id="pause" aria-label="暂停" title="暂停 · Esc">${icons.pause}</button>
+  </section>
+  <div id="boss"><div id="title">赤鬼武者</div><div class="enemybar"><i></i></div><div class="lock"></div></div>
+  <div class="chapter"><div class="place"><em>壹</em><span>月影神社</span></div><div class="objective"><i></i><span>击败赤鬼武者</span></div></div>
+  <div class="keys">${moves.map(([id,v,label,key])=>`<button data-move="${v}" id="${id}" aria-label="${label}" title="${label} · ${key}"><div class="disc"><div class="cover"></div>${icons[id]}</div><kbd>${key}</kbd><small>${label}</small></button>`).join('')}</div>
+  <div class="hint"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 移动</span><span>${icons.mouse} 点击攻击</span></div>
+  <div id="warning"><b></b><i></i><span></span></div>
+  <div id="letter"></div><div id="overture"><div>胧月</div><em>壹</em><small>月 影 神 社</small></div>
+  <button id="skip" type="button">跳过 <span>›</span></button>
+  <div id="redmoon">血月<em>修罗</em></div><div id="finale">斩</div>
+  <div id="notice"></div><div id="chain"></div><div id="damage"></div><div id="stick"><i></i></div>
+  <div id="menu" hidden><div class="sheet">
+    <div class="intro">月 影 神 社</div>
+    <h1>胧月</h1><div class="subtitle"></div>
+    <div class="manual">
+      <div><span>移动</span>W A S D</div><div><span>连斩</span>左键 / J</div>
+      <div><span>闪避</span>空格 / Shift</div><div><span>弹反</span>右键 / K</div>
+      <div><span>月影斩</span>Q</div><div><span>暂停</span>Esc</div>
+    </div>
+    <div id="tip">金光亮起时弹反，遇到红色「危」字请闪避。<br>化解后立即斩击可追击。剑气蓄满可放月影斩。</div>
+    <div id="record"></div>
+    <div id="lesson" hidden></div>
+    <button id="resume">继续战斗</button><button id="reset">重新挑战</button>
+  </div></div>`
+  const elements={hp:$('.hp i'),energy:$('.energy i'),boss:$('#boss'),health:$('.enemybar i'),name:$('#title'),art:$('#art'),dash:$('#dash'),guard:$('#guard'),menu:$('#menu'),resume:$('#resume'),notice:$('#notice'),num:$('#hp-val'),chain:$('#chain'),damage:$('#damage'),wound:$('#wound'),audio:$('#audio')}
+  function menu(mode,stats){
+    const win=mode==='win',pause=mode==='pause'
+    $('.sheet h1').textContent=pause?'胧月':win?'胜利':'败北'
+    $('.sheet .subtitle').textContent=pause?'战 斗 暂 停':('用时 '+stats[Stat.Elapsed].toFixed(1)+' 秒  ·  最高 '+stats[Stat.BestCombo]+' 连击')
+    $('#record').textContent='弹反 '+stats[Stat.Parries]+' 次　 一闪 '+stats[Stat.Evades]+' 次　 受击 '+stats[Stat.HitsTaken]+' 次'
+    $('#record').hidden=pause
+    $('.sheet').classList.toggle('flawless',win&&stats[Stat.PlayerHP]>=99.99)
+    $('#lesson').hidden=win||pause
+    $('#lesson').textContent=stats[Stat.BossAttack]===Attack.BloodMoon?'红色「危」无法格挡，向侧面闪避':'等刀光贴近，再按下弹反'
+    $('#menu').classList.toggle('settle',!pause)
+    $('#resume').hidden=!pause
+    $('#menu').hidden=!mode
+  }
+  function sound(on){
+    elements.audio.innerHTML=on?icons.volume:icons.silent
+    elements.audio.title=on?'静音':'开启声音'
+    elements.audio.setAttribute('aria-label',elements.audio.title)
+  }
+  function flash(el,duration,float=false){
+    el.getAnimations().forEach(a=>a.cancel())
+    el.animate([{opacity:1,translate:'0 0'},{opacity:.95,offset:.47},{opacity:0,translate:float?'0 -50px':'0 -5px'}],{duration,easing:'ease-out'})
+  }
+  const txt=(node,text)=>{if(node.textContent!==String(text))node.textContent=text}
+  const warning=$('#warning'),caption=warning.querySelector('span'),signal=warning.querySelector('b')
+  const overture=$('#overture'),finale=$('#finale'),change=$('#redmoon'),hud=$('#hud'),skip=$('#skip')
+  const clamp=x=>Math.min(1,Math.max(x,0))
+  let pad=false
+  function controller(active){
+    pad=active
+    document.body.classList.toggle('pad',pad)
+    moves.forEach(([id,,,key],i)=>txt($('#'+id+' kbd'),pad?['X','LB','A','Y'][i]:key))
+  }
+  const touch=matchMedia('(pointer:coarse)').matches
+  const showPeril=s=>s[Stat.TimeToImpact]>0&&s[Stat.TimeToImpact]<.51
+  function sync(s,pos){
+    const e=elements, cue=s[Stat.Cues]
+    const film=(s[Stat.IntroTime]&&s[Stat.IntroTime]<4.08)||(s[Stat.ChangeTime]&&s[Stat.ChangeTime]<2.257)||s[Stat.Result]
+    hud.classList.toggle('film',!!film)
+    hud.classList.toggle('summoning',s[Stat.PlayerAction]===Action.Art&&s[Stat.Bars]>.17&&!showPeril(s))
+    hud.style.setProperty('--frame',s[Stat.Bars]*Math.min(innerHeight*.099,innerWidth*.073)+'px')
+    skip.hidden=!s[Stat.IntroTime]||s[Stat.IntroTime]>3.88
+    overture.style.opacity=clamp((s[Stat.IntroTime]-.728)*2.98)*clamp((3.74-s[Stat.IntroTime])*2.46)
+    change.style.opacity=clamp((s[Stat.ChangeTime]-.31)*2.36)*clamp((2.19-s[Stat.ChangeTime])*3.22)
+    finale.style.opacity=s[Stat.Result]===1?clamp((s[Stat.EndTime]-.143)*5.9)*clamp((1.588-s[Stat.EndTime])*1.81):0
+    const peril=s[Stat.BossAttack]===Attack.BloodMoon,show=!film&&s[Stat.TimeToImpact]>0&&s[Stat.TimeToImpact]<=(peril?1.25:.638)
+    warning.hidden=!show
+    if(show){
+      warning.classList.toggle('timed',!!s[Stat.ParryWindow])
+      warning.classList.toggle('peril',peril)
+      warning.style.setProperty('--time',clamp(1-s[Stat.TimeToImpact]/(peril?1.25:.638)))
+      txt(signal,peril?'危':'御')
+      txt(caption,peril?(pad?'A 闪避':touch?'闪避':'空格 闪避'):(pad?'LB 弹反':touch?'弹反':'K 弹反'))
+    }
+    txt(e.num,s[Stat.PlayerHP])
+    e.hp.style.transform='scaleX('+s[Stat.PlayerHP]/100+')'
+    e.energy.style.transform='scaleX('+s[Stat.Energy]/100+')'
+    e.boss.style.transform='translate(-50%,-100%) translate('+pos.x+'px,'+pos.y+'px)'
+    e.boss.hidden=!!s[Stat.Result]||pos.z>1||pos.y<12
+    e.health.style.transform='scaleX('+s[Stat.BossHP]/(s[Stat.BossMaxHP]||890)+')'
+    txt(e.name,s[Stat.Rage]?'赤鬼武者 · 修罗':'赤鬼武者')
+    e.name.classList.toggle('danger',s[Stat.BossAction]===Action.Windup)
+    e.art.classList.toggle('low',s[Stat.Focus]<100)
+    e.art.style.setProperty('--rest',(1-s[Stat.Focus]/100)*360+'deg')
+    e.dash.style.setProperty('--rest',Math.max(0,s[Stat.DashCooldown]/.54,1-s[Stat.Energy]/24)*360+'deg')
+    e.guard.style.setProperty('--rest',Math.max(0,s[Stat.GuardLock]/.43)*360+'deg')
+    document.body.classList.toggle('active',!!s[Stat.Started])
+    e.chain.hidden=s[Stat.Combo]<2
+    if(s[Stat.Combo]>1&&parseInt(e.chain.textContent)!==s[Stat.Combo])e.chain.innerHTML='<b>'+s[Stat.Combo]+'</b> 连击'
+    if(cue&2)flash(e.wound,360)
+    if(cue&4){
+      e.damage.style.left=(pos.x+49)+'px';e.damage.style.top=(pos.y+50)+'px'
+      e.damage.textContent=s[Stat.LastDamage];flash(e.damage,580,true)
+    }
+    let tip=cue&16?'完美弹反':cue&1024?'一闪':cue&2048?'反击':cue&8192?'破势':cue&32?'月影斩':''
+    if(tip){e.notice.textContent=tip;flash(e.notice,830)}
+  }
+  return {menu,sync,sound,controller}
+}

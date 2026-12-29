@@ -1,0 +1,74 @@
+"""Archive the editable project and authored inputs, excluding engine and local build folders."""
+import os, re
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
+
+root=Path(__file__).resolve().parents[2]
+os.chdir(root)
+selected=['Oboro.uproject','Source','Content/Oboro','Content/Stage','Art/Sculpt','Art/Mix','Art/Audio',
+          'Art/Library','Art/UI','Platforms/Wasm/Config','Config','tools','web','tests','Showcase/Blender',
+          'package.json','package-lock.json','index.html','vite.config.js','CREDITS.md','README.md','.gitignore',
+          '启动胧月-UE.command','启动胧月-网页直跑.command','启动轻量预览.command']
+for optional in ['QA.md','Showcase/UE/Prologue.png','Showcase/UE/Reunion.png',
+                 'Showcase/WebGPU/MoonShrine.jpg','Showcase/WebGPU/Arrival.jpg','Showcase/WebGPU/Victory.jpg',
+                 'Showcase/WebGPU/Defeat.jpg','Showcase/WebGPU/Touch.jpg','Showcase/WebGPU/TouchPhoto.png',
+                 'Showcase/WebGPU/Summon.jpg','Showcase/UE/FirstAsura.png','Showcase/UE/StreamVictory.jpg',
+                 'Showcase/WebGPU/RecordedVictory.jpg','Showcase/WebGPU/Parry.jpg','Showcase/WebGPU/Asura.jpg',
+                 'Showcase/WebGPU/BloodFox.jpg','Showcase/WebGPU/Sakuya.jpg','Showcase/WebGPU/PackagedVictory.jpg',
+                 'Showcase/WebGPU/PagesShrine.jpg','Showcase/WebGPU/PagesVictory.jpg','Showcase/WebGPU/UmamiGate.jpg',
+                 'Showcase/WebGPU/ReviewedVictory.jpg','Showcase/WebGPU/ReviewedDefeat.jpg',
+                 'Showcase/WebGPU/ReviewedPhoto.png','Showcase/UE/ReviewedStream.jpg']:
+    if Path(optional).is_file():selected.append(optional)
+files=set()
+for name in selected:
+    top=Path(name)
+    if not top.exists():raise FileNotFoundError(top)
+    for path in top.rglob('*') if top.is_dir() else (top,):
+        if any(p in {'node_modules','__pycache__','.DS_Store','Intermediate','DerivedDataCache'} for p in path.parts):continue
+        if not path.is_file() or path.is_symlink():continue
+        if path.suffix.lower() in {'.pyc','.blend1','.blend2','.log','.tmp'}:continue
+        assert not any(p.startswith('.') and p!='.gitignore' for p in path.parts),path
+        assert root in path.resolve().parents
+        files.add(path)
+prefix='Oboro/'
+dest=Path(os.environ.get('OBORO_SOURCE_ARCHIVE','Showcase/Oboro-Source.zip'))
+dest.parent.mkdir(parents=True,exist_ok=True)
+partial=dest.with_suffix('.tmp')
+with ZipFile(partial,'w',ZIP_DEFLATED,compresslevel=6) as z:
+    for path in sorted(files):
+        if path == Path('README.md'):
+            # Finished builds and films travel separately. Avoid broken links
+            # in this standalone copy of the editable project.
+            def packaged_link(match):
+                target = Path(match.group(2))
+                if target in files:
+                    return match.group()
+                return match.group(1) + '（单独提供 ' + target.name + '）'
+            guide=re.sub(r'\[([^\]]+)\]\((Showcase/[^)]+)\)',packaged_link,path.read_text(encoding='utf-8'))
+            z.writestr(prefix+path.as_posix(),guide)
+            continue
+        stored=path.suffix.lower() in {'.gz','.jpg','.woff2','.png','.blend'}
+        z.write(path,prefix+path.as_posix(),ZIP_STORED if stored else ZIP_DEFLATED)
+    z.writestr(prefix+'工程说明.txt','此包保留 UE 工程、Blender 场景、原始音轨、素材、生成脚本和测试。\n'
+        '解压后先阅读 README.md。首次使用 UE 5.9 请编译 OboroEditor 目标。\n'
+        '预编译的网页游戏与演示视频另行提供。此包不含引擎、Xcode、Blender、编译缓存或依赖目录。\n')
+with ZipFile(partial) as z:
+    assert z.testzip() is None
+    for name in ('Oboro.uproject','Content/Oboro/Maps/MoonShrine.umap','Art/Sculpt/Oboro.blend','web/duel.wasm',
+                 'Showcase/Blender/Oboro-0042.jpg','tools/stream/package-lock.json','tools/forge/atelier.py',
+                 'tools/forge/check_scene.py','tools/webgpu/outcome.mjs','tools/webgpu/record.mjs',
+                 'tools/webgpu/pages.py','tools/webgpu/pages-parts.js','tools/webgpu/pages-check.mjs',
+                 'tools/webgpu/pages-analytics.js','tools/webgpu/analytics-check.mjs',
+                 'tools/webgpu/control-check.mjs','tools/webgpu/upgrade-check.mjs','tools/webgpu/static_worker.py',
+                 'Source/Oboro/FrameStats.inl','web/schema.js','tools/frame-schema.mjs','tests/interfaces.test.mjs',
+                 'tests/invariants.cpp','tests/test_webgpu.py'):
+        assert z.getinfo(prefix+name).file_size > 0
+    for name in ['README.md','QA.md','CREDITS.md']:
+        if prefix+name not in z.namelist():
+            continue
+        for target in re.findall(r'\]\(([^)]+)\)',z.read(prefix+name).decode('utf-8')):
+            if '://' not in target and not target.startswith('#'):
+                assert prefix+target in z.namelist(), (name,target)
+    print(len(z.namelist()),'verified entries')
+partial.replace(dest)
+print(dest,dest.stat().st_size,'bytes')

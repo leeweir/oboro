@@ -1,0 +1,168 @@
+# 胧月 · 月影神社
+
+月下石庭，狐面武士朔夜对阵赤鬼武者。独立的第三人称单人动作短篇，包含开场、两阶段首领战、收刀演出和拍照模式。
+
+![Chrome 中的 UE 游戏实机画面](Showcase/WebGPU/MoonShrine.jpg)
+
+## 直接玩
+
+**[在线进入月影神社](https://leeweir.github.io/oboro/)**。建议使用支持 WebGPU 的桌面 Chrome。首次打开会自动刷新一次并下载约 150 MB，等「踏入神社」亮起后点进游戏。
+
+**从源码开始**　克隆 `git@github.com:leeweir/oboro.git` 即可取得 [UE 工程](Oboro.uproject)、[C++ 源码](Source/Oboro/Duel.h) 和四个 Blender 工程。可以直接打开[完整场景](Art/Sculpt/Oboro.blend)，也可以单独编辑[角色](Art/Sculpt/Warriors.blend)、[神社](Art/Sculpt/Sanctuary.blend)和[灵狐](Art/Sculpt/Spirit.blend)。构建步骤见下文。
+
+**已构建网页包的 Mac**　双击 [启动胧月-网页直跑.command](启动胧月-网页直跑.command)。本地服务器已经运行时，可以用 Chrome 打开 [月影神社](http://127.0.0.1:8900/)。金色圆环走完后，点「踏入神社」。首次载入时需要编译浏览器图形管线。建议接通电源并启用浏览器硬件加速。
+
+这个版本将 UE 5.9 编译成 WebAssembly，使用 WebGPU 在玩家浏览器中渲染。启动器只在 `127.0.0.1` 上提供静态文件，不需要启动 Unreal Editor。玩的时候请保留终端窗口，结束后按 Control + C 即可关闭服务。
+
+| 文件 | 用途 |
+| --- | --- |
+| `Oboro-WebGPU.zip` | 换一台电脑玩。完整解压，Mac 双击中文启动器，Windows 双击 `Play_Oboro.bat`。本地服务需要 Python 3.8+，游戏需要支持 WebGPU 的浏览器。 |
+| `Oboro-Browser.mp4` | 网页直跑版的实际画面与游戏声音，1080p，约 34 秒。自动按键打完一场无伤对决。 |
+| `Oboro-UE.mp4` · `Oboro-1080.mp4` | 1440p 和 1080p，同一场战斗。UE 以固定步长逐帧录制，每秒 60 帧，声音按游戏事件混合。 |
+| [UE 串流启动器](启动胧月-UE.command) | 备用入口。在 Mac 上运行 UE，通过本机 WebRTC 将画面送到 [浏览器](http://127.0.0.1:8808/)。 |
+| `胧月-离线预览.html` | 直接用桌面 Chrome 打开单个 HTML 文件，可断网运行。Three.js 负责渲染，共用 C++ 动作与战斗逻辑。 |
+| [UE 工程](Oboro.uproject) · [Blender 场景](Art/Sculpt/Oboro.blend) | 修改角色、场景、材质、镜头和战斗。运行 `npm run source:zip` 可另存为 `Oboro-Source.zip`。 |
+
+压缩包、离线预览和录像在本地 `Showcase/` 目录生成，单独分发。源码仓库保留可编辑源文件、素材、构建工具和实测截图。
+
+## 第一局
+
+可以先欣赏拔刀，或按回车直接进入庭院。站着不动时，赤鬼会等你先出手。
+
+1. 按 **Q** 召灵狐切入，按住 **J** 连斩。
+2. 金色「御」出现后，等刀光贴近再按 **K**。弹反成功，继续斩击可以追击。长按超过 0.29 秒后，每秒消耗 6 点精力，格挡受击另扣 24 点，重劈扣 34 点。精力耗尽时会放下刀，松开再按才能重新防御。持续按住不会重复触发弹反。
+3. 血月升起后，留意红色「危」。这招无法格挡，用方向键配合**空格**闪出横扫。反击和完美闪避都能积蓄月影斩。
+4. 满血通关会得到一枚「无伤」朱印。战败后可以根据提示练习最后一招。结算时按 **R** 再战。想拍照，可以在拔刀、召狐、变身或收刀时按 **C**。
+
+| 键位 | 操作 |
+| --- | --- |
+| W A S D 或方向键 | 移动，自动面向对手 |
+| J 或鼠标左键 | 斩击，按住自动衔接 |
+| K 或鼠标右键 | 瞬间弹反，按住防御 |
+| 空格或 Shift | 朝移动方向闪避 |
+| Q | 能量蓄满后释放月影斩 |
+| P / Esc | 暂停或继续 |
+| R | 暂停或结算时重新挑战 |
+| M / F | 静音或全屏 |
+| C | 冻结场面，进入或退出拍照 |
+| 1、2、3、0 | 拍照时依次选择朔夜、赤鬼、双方、原镜头 |
+| 拖动 / 滚轮 | 环绕 / 推拉 |
+| ← → / ↑ ↓ | 拍照时环绕 / 升降。可以长按连续调整。 |
+| H | 拍照时隐藏或恢复界面 |
+| V | UE 网页直跑版在拍照时自动隐藏界面并保存 PNG，其他时候保存当前画面。串流版可先按 H 隐藏界面再按 V。轻量版在拍照时按 S。 |
+
+手柄按 Xbox 布局使用左摇杆移动，X 斩击、LB 格挡与弹反、A 闪避、Y 月影斩。触屏横向使用左侧摇杆和右侧四键，拍照可单指拖动，双指缩放，隐藏界面后轻触画面恢复。手机端以设备的 WebGPU 和内存能力为准，测试覆盖情况见 [实测记录](QA.md)。
+
+## 查看与修改
+
+- 用 Blender 5.3 打开 [Oboro.blend](Art/Sculpt/Oboro.blend)。贴图已打包，时间轴共 934 帧，每秒 30 帧，包含 11 个标记。可在第 42、135、165、461、922 帧检查狐面、庭院、灵狐、修罗及结尾。角色、神社和灵狐也分别保存在同目录的 Warriors、Sanctuary、Spirit 文件中。
+- 在 Unreal Engine 5.9 中打开 [Oboro.uproject](Oboro.uproject)，默认地图是 [MoonShrine](Content/Oboro/Maps/MoonShrine.umap)。按 Play 进入实战。编辑时选中大纲中的「Oboro · Preview frame」，修改「Preview frame (30 fps)」后查看「Oboro · Director」相机。预览使用临时生成的场景，角色不需要逐个拖入地图。
+- `Source/Oboro/Duel.h` 以每秒 120 步处理连招、精力、受击停顿、格挡、变身和敌人决策。`Pose.h`、`Kinematics.h`、`Spirit.h` 驱动关节和镜头。`BladeHistory.h`、`RainTrace.h` 保存刀尖轨迹和水面接触。
+- 帧数据的字段名和次序见 `Source/Oboro/FrameStats.inl`。修改字段、关节或相关枚举后运行 `npm run wasm`，同步生成 `web/schema.js` 和 `web/duel.wasm`。布局版本不一致时轻量版会停止初始化。更新 Three.js 时请运行 `npm test` 和 `npm run playtest`，检查自定义着色器插入位置和实际渲染。
+- `tools/forge/` 中的 Blender 脚本生成可编辑模型和 `Content/Stage/` 中的网格数据。`tools/unreal/materials.py` 与 `OboroMesh.cpp` 将它们转为 UE 材质和静态网格。`Art/Mix/` 包含游戏实际使用的声音片段。
+- `tools/webgpu/` 提供 UE 网页入口、静态服务器、实机测试和归档。`tools/stream/` 提供本机串流。`web/` 是备用轻量渲染器，`tools/wasm.cpp` 只把共用 C++ 逻辑编译成小型 WebAssembly 模块。
+
+## 从源代码构建
+
+以下命令在项目根目录执行。编辑器自检默认使用英文环境，以避免引擎启动自检受系统语言影响。可设置 `OBORO_EDITOR_CULTURE=zh-Hans` 复核中文环境。这只对测试进程生效，游戏界面均为中文。此工程在 Apple Silicon Mac、完整 Xcode 与 Metal 工具链、Unreal Engine 5.9、Node.js 26 上完成构建。默认引擎目录为 `/Users/Shared/Epic Games/UE_5.9`，可设置 `UE_ROOT`。工程已包含导入后的资产与地图。
+
+```sh
+npm ci
+npm run ue:build
+bash tools/unreal/check_editor.sh
+npm run ue:review
+```
+
+**UE 网页直跑**需要在 Epic 安装选项中启用 Wasm 平台，并准备与引擎匹配的 Emscripten SDK。本机使用 6.0.10，启动脚本默认从 `.tools/emsdk` 载入，可用 `WASM_EMSDK_ROOT` 指定已有路径。官方启动验证脚本使用带 Playwright 的 Python 环境和本机 Chrome。
+
+```sh
+npm run ue:web
+npm run ue:verify
+npm run ue:zip
+npm run ue:serve
+```
+
+另开终端执行 `PLAY=1 npm run ue:webtest`。测试读取游戏画面中的预警条发出真实按键，结束后会比对胜败字形并检查是否成功重开，结果和各阶段画面保存在 `.tools/webgpu-local`。可追加 `FLAWLESS=1` 检查胜利时是否获得「无伤」印。使用 `HOLD=1` 仅按住攻击，检查战败与重开。触控模拟可使用 `MOBILE=1 TOUCH_CHECK=1 TIER=forward WIDTH=430 HEIGHT=900 npm run ue:webtest`。
+
+可以在本机启动服务后单独复测输入、静音和拍照。下面三条命令分别检查虚拟手柄与截图取消、静音打到结算再恢复，以及触屏旋转和延迟抓帧。`CHECK_THEME=1` 仅在本机使用，将游戏混音与 `Art/Mix/Resolve.wav` 对齐比对，报告只保留相似度。
+
+```sh
+node tools/webgpu/control-check.mjs
+HOLD=1 MUTE_FIGHT=1 CHECK_THEME=1 UE_EVENTS=1 npm run ue:webtest
+MOBILE=1 TOUCH_CHECK=1 TIER=forward WIDTH=390 HEIGHT=844 DPR=2 FINGER=95 PINCH=1 SLOW_SHOT=1 npm run ue:webtest
+```
+
+要录下浏览器里的完整一局，在支持 H.264 和 AAC 录制的 Chrome 上执行 `CAPTURE=1 WIDTH=1920 HEIGHT=1080 npm run ue:webtest`。游戏画布和游戏自己的音频会保存到 `.tools/webgpu-local/Oboro-Browser.mp4`，不会录制桌面或麦克风。
+
+**本机串流**使用 Node.js 和 Apple Silicon 上的 UE。每次只接入一个玩家。关闭标签页约 25 秒后释放游戏进程。本机信令端口为 8898，浏览器入口为 8808。可用 `USE_EDITOR=1` 临时改为开发模式。
+
+```sh
+npm ci --prefix tools/stream
+npm run ue:package
+npm run ue:play
+```
+
+另开终端执行 `npm run ue:test`，测试需要独占本机串流会话。
+
+**更新素材与录像**时，修改过的 Blender 工程和手工调整过的材质应先另存一份。下列生成脚本会重建同名的派生文件。
+
+- 检查四个 Blender 文件是否能独立打开、贴图是否内嵌、相机和灵狐出场时机是否正确，可运行 `blender --factory-startup --background --python-exit-code 1 --python tools/forge/check_scene.py`。Mac 上也可用 `/Applications/Blender.app/Contents/MacOS/Blender`。
+- 全量重新建模用 `npm run bake`，需要 Blender、Clang 与 wasm-ld。单独更新动作，可先执行 `npm run wasm`、`node tools/pose.mjs`，再让 Blender 在后台运行 `tools/forge/assemble.py`。
+- 模型更新后使用 `OBORO_REBAKE=1 npm run ue:import`。只改贴图或声音时用 `OBORO_REIMPORT=1 npm run ue:import`。导入会重建生成的材质。修改材质时请同步保存脚本与着色器源码。
+- 更新界面图集时先运行 `npm run dev`，再执行 `npm run draw:hud`、`npm run ue:build` 和 `OBORO_REIMPORT=T_Hud npm run ue:import`。
+- 需要创建缺失的地图时用 `npm run ue:level`，脚本会保留已经存在的地图。
+- 录像依赖 FFmpeg 和带有 NumPy、SoundFile 的 Python。执行 `WIDTH=2560 HEIGHT=1440 npm run ue:film`，再执行 `python3 tools/unreal/check_film.py` 检查完整帧数和音频时间点。
+- 轻量版使用 `npm run wasm`、`npm test`、`npm run build`、`npm run offline`、`node tools/offline-check.mjs`。开发服运行期间可以执行 `npm run playtest`、`node tools/photo-check.mjs`。执行 `npm run reel` 可重新录轻量版演示。
+
+## 网页部署
+
+[GitHub Pages 在线版](https://leeweir.github.io/oboro/)使用与本地版相同的 UE 5.9 Shipping 程序、场景和战斗内容。游戏按画质选择下载内容。首次打开会自动刷新一次以启用跨源隔离，下载约 150 MB。后续访问可以复用相同版本的缓存。请允许网站使用本地存储，并使用支持 WebGPU 的桌面 Chrome。
+
+### 更新 GitHub Pages
+
+网页来自 [leeweir.github.io 仓库的 public/oboro 目录](https://github.com/leeweir/leeweir.github.io/tree/master/public/oboro)。部署只需这个目录的静态内容。向 `leeweir/oboro` 的 `main` 分支提交源码不会触发线上发布。公开站点沿用原有 Umami 配置，埋点只在正式域名生效。
+
+重新生成上文的 UE 网页包后，在项目根目录执行以下命令。每次选择一个空的输出目录，避免混入旧文件。
+
+```sh
+python3 tools/webgpu/pages.py --out .tools/pages-next/oboro
+node tools/webgpu/pages-check.mjs .tools/pages-next/oboro
+TIER=forward node tools/webgpu/pages-check.mjs .tools/pages-next/oboro
+```
+
+生成器将程序与资源分片，按需压缩，核对每个分片和拼回后的原文件。默认从 `Build/Web/Wasm` 读取成品，也可用 `--stage` 指定其他构建目录。页面用游戏目录下的 Service Worker 启用跨源隔离、还原文件并响应 UE 的分段读取。检查脚本会在临时本地站点模拟下载失败与文件损坏，再用同一画质进入第二次，验证无需重新下载分片。
+
+执行 `python3 -m unittest discover -s tests -p 'test_*.py'` 检查引擎脚本补丁。将当前线上目录保留一份，用 `node tools/webgpu/upgrade-check.mjs 旧版目录 新版目录` 在同一浏览器中验证缓存升级。
+
+把输出目录中的文件连同 `pack/` 一起放到站点仓库的 `public/oboro/`，保证清单、脚本和分片版本一致。更新时暂留上个版本引用的分片，供尚未加载完的页面使用。发布前对照变更列表，确保只有游戏目录发生变化。原站的 GitHub Actions 会在 `master` 更新后构建并部署。部署完成后可执行公网对战测试。
+
+```sh
+GAME_URL=https://leeweir.github.io/oboro/ PLAY=1 PAGES_NETWORK=1 PAGES_WARM=1 READY_TIMEOUT=720000 OUT=.tools/pages-live npm run ue:webtest
+```
+
+### Umami 统计
+
+在[站点的 Umami 后台](https://cloud.umami.is/analytics/us/websites/b72a1b50-0b5a-4d61-a9f5-d3878d826048)选择 **Tag = oboro**。访问量、访客数和来源看概览，对局漏斗看事件。与博客共用同一统计站点，所有游戏事件都带 `oboro-` 前缀。路径统一为 `/oboro/`，不保留查询参数和锚点，外部来路只保留来源站点。
+
+| 统计项 | 触发条件 |
+| --- | --- |
+| 页面浏览 | 正式游戏页面开始加载。首次开启跨源隔离时的自动刷新不另计。 |
+| `oboro-ready` | 「踏入神社」可点击。 |
+| `oboro-enter` | 玩家实际进入游戏，启动封面收起。 |
+| `oboro-duel-start` | UE 确认玩家开始一场对战。开场动画和原地等待不计入。 |
+| `oboro-blood-moon` | 首领进入血月阶段。 |
+| `oboro-win`、`oboro-loss` | UE 确认该局胜利或战败，每局最多记录一个结果。 |
+| `oboro-restart` | 玩家在对战中或结算后重开。未开战时从菜单重置不计。 |
+| `oboro-load-failed` | 可交互之前出现终止错误页。关闭标签页、未触发错误页的网络中断不在此列。 |
+
+按次数计算胜率时，以胜利次数除以胜利与战败次数之和。重开后首次移动或出招会再计一次开战。开战次数可能高于进入游戏的次数。
+
+只有正式域名上的游戏入口会加载统计。脚本尊重浏览器的“请勿跟踪”、全局隐私控制和 Umami 本地停用标记。不上报具体按键、玩家 ID、截图或报错文本。浏览器拦截统计时可以照常游戏，对应访问和事件可能缺失。统计范围见 [Umami 跟踪配置](https://docs.umami.is/docs/tracker-configuration)和[事件接口](https://docs.umami.is/docs/tracker-functions)。
+
+`tools/webgpu/pages-analytics.js` 由 `pages.py` 嵌入发布入口。UE 通过 `oboro-duel` 通知页面阶段变化。下载包与开发服均不引入 Umami。常规浏览器回归默认在独立测试环境关闭统计。本地验证可先将 [Umami 官方脚本](https://cloud.umami.is/script.js)保存到 `.tools/umami-cloud.js`，再执行 `node tools/webgpu/analytics-check.mjs .tools/pages-next/oboro`。该测试会拦截所有浏览器请求，不向线上写入模拟事件。
+
+### 其他静态托管
+
+要放到能自定义响应头的静态站点，使用 `Build/Web/Wasm/` 的内容，保留文件名及相对路径。主站需提供 HTTPS、正确的 Wasm 类型、跨源隔离响应头和字节范围请求。直接双击 `index.html` 无法建立所需环境。Nginx、Apache 与 IIS 配置样例及文件清单位于 `Build/Web/Plan/`。调试符号放在 `Wasm-Debug`，请保留在构建机上。
+
+素材来源、字体与许可见 [CREDITS.md](CREDITS.md)。

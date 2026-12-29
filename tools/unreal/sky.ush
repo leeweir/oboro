@@ -1,0 +1,16 @@
+// CameraVectorWS points towards the viewer. Convert back to the painter's angular UVs.
+float3 d=normalize(float3(-ViewRay.y,-ViewRay.z,ViewRay.x));
+float2 uv=float2(atan2(d.x,-d.z)*.516+.493,asin(clamp(d.y,-1.,1.))*1.548+.416);
+float2 moon=(uv-float2(.67,.634))/float2(.0517,.155);
+float r=length(moon);
+float2 tc=float2(1.-abs(frac(uv.x*.5)*2.-1.),1.-saturate(uv.y));
+float3 c=Texture2DSample(Panorama,PanoramaSampler,tc).rgb;
+float l=dot(c,float3(.2126,.7152,.0722));
+float3 red=lerp(float3(.009,.011,.027),float3(.98,.189,.058),pow(max(.0001,l),.73));
+red+=float3(.673,.074,.011)*exp(-r*r*.37);
+float eclipse=1.-smoothstep(.89,1.01,length(moon+float2(-2.19+Phase*2.137,.022)));
+red=lerp(red,red*float3(.146,.15,.258),eclipse*(1.-smoothstep(.97,1.026,r)));
+red+=float3(2.4,.43,.068)*exp(-abs(r-.983)*26.);
+c=lerp(c,red,Phase);
+c=lerp(c,float3(.016,.048,.11),smoothstep(.93,1.29,uv.y));
+return c*1.168+float3(.001,.003,.006);
