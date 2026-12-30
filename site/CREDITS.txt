@@ -4,6 +4,8 @@
 
 ## 纹理与模型
 
+雪女「霜华」的脸和手使用 Blender Studio 与社区发布的 [Human Base Meshes](https://www.blender.org/download/demo-files/#assets)（CC0）作为起始拓扑，经过重新塑形和蒙皮。战斗动作在 Blender 中制作，UE 运行时叠加足底校正和发束、振袖、裙摆的动态解算。
+
 月夜天幕、积水石板、面具彩绘及披风纹样使用本项目生成的图像。以下基础资源来自 [Poly Haven](https://polyhaven.com/license)，采用 CC0 授权。太刀按握点重新调整比例，并增加护手与发光刃纹。岩石按场景重新摆放，织物、木材、金属等贴图参与游戏材质混合。
 
 | 资源 | 作者 |
