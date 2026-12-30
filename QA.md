@@ -53,6 +53,16 @@
 - `npm test` 通过 32 项，`python3 -m unittest discover -s tests` 通过 7 项。
 - `npm run ue:verify` 完成静态检查。打包检查识别出引擎自带字体的历史导入路径，没有项目工作目录泄漏。
 
+### GitHub Pages 上的实际运行
+
+[线上游戏](https://leeweir.github.io/oboro/) · [每日试炼界面](Showcase/V3/Challenge.jpg) · [线上结算和登榜入口](Showcase/V3/Pages.jpg) · [首次部署记录](https://github.com/leeweir/oboro/actions/runs/52680516518)
+
+- 对照 `web-build` 的 `967dac1` 验证线上首页、Service Worker、启动脚本、资源清单和五张图鉴，内容逐字节一致，首页包含一份原有的 Umami 标签。在线测试用独立浏览器禁用统计，不向正式榜单写入测试成绩。
+- Chrome 冷启动共读取 51 个游戏分块，HTTP 响应体合计 170,225,784 字节。网络传输有额外的 gzip 压缩，解码后与本机文件一致。本次网络条件下，首次到封面可点击用时 53.05 秒，刷新后为 2.80 秒，游戏分块请求为零。两次启动无 WebGPU 错误。
+- 在线选择鸦天狗，修罗难度。通过画面识别预警，完成 39.63 秒无伤胜局，弹反 3 次，一闪 7 次，最高 21 连击。采样值为 56 至 59 帧/秒。按键序列通过与全球榜相同的验证器复算。
+- 逐一打开上方六条回放链接，核对暂停、跳转、重播、退出和最终步数。首次打开后的五次切换均复用缓存。六次观看未生成战绩。
+- [全球榜页面](Showcase/V3/Board.jpg)请求当日试炼 `333079`。Worker 返回 200，页面正确显示空榜。首次验收脚本在 Service Worker 转交的响应里读不到跨域标头，现分别校验实际 JSON、界面行数和源站的 `Access-Control-Allow-Origin`。复测来源与 `https://leeweir.github.io` 一致，提交接口的 OPTIONS 预检返回 204。
+
 ---
 
 # 《胧月 贰 · 水月镜界》实测记录

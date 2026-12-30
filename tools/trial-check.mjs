@@ -18,14 +18,14 @@ const browser=await chromium.launch({executablePath:CHROME||'/Applications/Googl
 const desktop={width:1440,height:900},phone={width:844,height:390}
 const p=await browser.newPage({viewport:MOBILE?phone:desktop,deviceScaleFactor:1,offline,hasTouch:!!MOBILE,acceptDownloads:true})
 p.setDefaultTimeout(17000)
-const messages=[],ranks=[],errors=[],boards=[]
+const messages=[],ranks=[],errors=[],boardReplies=[],boards=[]
 p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.stack?.slice(0,500))})
 p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')messages.push(m.text().slice(0,200))})
 p.on('request',r=>{if(offline&&r.url().startsWith('http'))errors.push('unexpected network request');if(r.url().includes('oboro-ranks.'))ranks.push([r.method(),r.url()])})
 p.on('response',r=>{
   if(r.status()>=400)console.log('HTTP',r.status(),r.url().slice(0,128))
   if(r.url().startsWith('https://oboro-ranks.leeweir.workers.dev/v1/board/')&&r.request().method()==='GET')
-    boards.push([r.status(),r.headers()['access-control-allow-origin']])
+    boardReplies.push(r)
 })
 await p.addInitScript(()=>{
   try{localStorage.setItem('umami.disabled','1')}catch{}
@@ -101,9 +101,26 @@ async function panels(){
   await tap('daily-board')
   if(official){
     await select('#scores').getByText('正在读取全球榜…').waitFor({state:'hidden'})
-    assert.deepEqual(boards,[[200,url.origin]],'live board CORS response')
+    assert.equal(boardReplies.length,1,'one board request per click')
+    const [reply]=boardReplies
+    assert.equal(reply.status(),200)
+    const {day,code,rows:players}=await reply.json()
+    assert.equal(code,codec.daily(day))
+    assert(reply.url().endsWith('/'+code))
     const table=select('#scores')
-    assert(await table.locator('.row').count()||await table.getByText('这组试炼尚无人登榜').count(),await table.innerText())
+    assert.equal(await table.locator('.row:not(.labels)').count(),players.length)
+    if(!players.length)assert(await table.getByText('这组试炼尚无人登榜').isVisible(),await table.innerText())
+    // A response returned via the isolation service worker can have its
+    // CORS headers filtered. Check the endpoint separately in that case.
+    let allowed=await reply.headerValue('access-control-allow-origin')
+    if(!allowed){
+      const probe=await p.request.get(reply.url(),{headers:{Origin:url.origin},maxRedirects:0,timeout:15000})
+      assert.equal(probe.status(),200)
+      allowed=probe.headers()['access-control-allow-origin']
+      await probe.dispose()
+    }
+    assert.equal(allowed,url.origin,'live board CORS origin')
+    boards.push({status:reply.status(),allowed,code,count:players.length,viaWorker:reply.fromServiceWorker()})
   }
   await shot('04-board')
   await tap('local')
