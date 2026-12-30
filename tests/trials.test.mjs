@@ -88,3 +88,26 @@ test('ranking verifies wins, isolates boards, suppresses duplicate runs and upgr
   assert.equal((await request('runs',fast.bytes)).status,429)
   db.close()
 })
+
+test('published browser recordings remain playable against the local simulation and referee',async()=>{
+  const {createMatch}=await import('../web/core.js')
+  const {Stat}=await import('../web/schema.js')
+  const g=await createMatch(readFileSync('web/duel.wasm'))
+  const report=readFileSync('QA.md','utf8')
+  const recordings=[['Akaki',4,1],['Tengu',5,1],['Yuki',6,1],['Raijin',7,1],
+    ['DailyLoss',daily(20817),-1],['DailyWin',daily(20817),1]]
+  for(const [boss,code,result] of recordings){
+    const bytes=readFileSync('Showcase/V3/'+boss+'.oboro')
+    const run=decode(bytes),verified=judge(bytes)
+    assert(report.includes('https://leeweir.github.io/oboro/#r='+toText(bytes)+')'),boss)
+    assert.equal(run.code,code)
+    assert.equal(verified?.result,result)
+    assert.equal(verified.ticks,run.ticks)
+    g.configure(run.code);g.startAt(run.clock,run.opening)
+    let at=0
+    for(const input of run.controls)assert.equal(g.control(input),++at===run.ticks?2:1,boss+' at step '+at)
+    g.sample()
+    for(const [key,field] of Object.entries({result:Stat.Result,hits:Stat.HitsTaken,parries:Stat.Parries,best:Stat.BestCombo,evades:Stat.Evades}))
+      assert.equal(g.stats[field],verified[key],boss+' '+key)
+  }
+})

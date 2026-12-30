@@ -1,3 +1,60 @@
+# 《胧月 叁 · 修罗试炼》实测记录
+
+2026 年 12 月 30 日，在 Apple Silicon Mac 上用 UE 5.9、Blender 5.3.1 和桌面 Chrome 测试。这里区分 UE 原生固定输入、浏览器读画面按键、纯战斗模拟三种结果。测试使用自动操作，未进行真人难度标定或实体手机兼容性普查。
+
+[在线挑战](https://leeweir.github.io/oboro/) · [角色图鉴](Showcase/V3/Roster.jpg) · [构建与操作说明](README.md)
+
+## 3.0 修罗试炼，包含 2.5 百鬼夜行
+
+### 实战和回放
+
+下面的回放是网页端从画面识别攻击预警、实际发送按键后，从游戏内导出的输入记录。打开链接后点「踏入神社」观看。回放不生成战绩，也不会申请登榜。
+
+| 对手 | 分享回放 | 用时 | 弹反 | 一闪 | 受击 | 最高连击 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 赤鬼武者 | [观看](https://leeweir.github.io/oboro/#r=T0IDAQQAAAD__78-JxYBAAGIAgUIASGEAQEIAAEhIwEBhQELBbwBAQGFAQgFmQEBCQABIYYCAQGJAgQJBwEBhQEJBcsBAQGJAgQJ2wEBAYkCBQnbAQEBiQIECR8BAYUBCAWuAQEBiQIGCaABAQFDCgPxAQEBhQEIBS8BCAABIa4BAQGJAgYJgwEBCgABISIBAYUBCQXzAQEBQwoD0QEBAYkCBQk-AQGFAQkFLgEJAAEhVwEBiQIGCZUBAQGFAQgFOwEBiQIGCdgBAQGJAgUJ2wEBAYkCBQlRAQGFAQgFMAEVgIgIAcKICAqCiAg2gIgIASHPAQEBiQIHCYYBAQkAASEjAQGFAQkFqwEBCQABIT0BAYkCBAmDAQEBhQEKBTABAYUBCAUtAReA-AcBwvgHC4L4BzSA-AcBIWYBAYkCBgnKAQEhAAEhDQG2AQA) · [下载](Showcase/V3/Akaki.oboro) | 00 分 47.25 秒 | 8 | 4 | 0 | 27 |
+| 鸦天狗 | [观看](https://leeweir.github.io/oboro/#r=T0IDAQUAAADLzMw-HREBAAGIAgYIASGCAQELAAEhIQEBhQELBWEBF4CICAHCiAgLgogINICICAEhAwEBiQIECdoBAQGJAgYJJAEBhQEJBVUBCgABIUgBAYkCBgnZAQEBhQEKBdMBAQGJAgYJOwEBhQEJBUoBCQABISEBAYUBCgXrAQEBiQIGCVkBGID4BwHC-AcKgvgHM4D4BwEhKAEBiQIFCS4BFoCICAHCiAgKgogINoCICAEhUQEBiQIFCYoBAQGFAQsFRQEBiQIFCbIBAQcAASElAQGFAQkFyQEBAYkCBgkYAQFDCgO4AQEBiQIFCQMBAYUBCgXBAQEXgPgHAcL4BwqC-AczgPgHAwABIWcBAgAWgIgIAcKICAiCiAg1gIgIASFJAQkAASFOAQGJAgYJuAEBAUMKA-0BAQGJAggJBAEhAAEhDQG2AQA) · [下载](Showcase/V3/Tengu.oboro) | 00 分 36.50 秒 | 4 | 7 | 0 | 24 |
+| 雪女 | [观看](https://leeweir.github.io/oboro/#r=T0IDAQYAAAC7u7s-YBoBAAGIAgYIASGFAQEIAAEhIgEBhQELBWABF4CICAHCiAgLgogIHICICAEhHAEBiQIGCT0BF4D4BwHC-AcKgvgHHoD4BwEhWgEBiQIGCaUBAQGFAQsFgQIBAYkCBgkvAQGFAQoFLQEBhQEIBWoBAYkCBQmFAQEJAAEhJQEBhQEIBeIBAQGFAQoFwAEBF4CICAHCiAgJgogIHoCICAEhZAEWgPgHAcL4BwqC-AcegPgHASEVAQGJAgYJiwEBF4CICAHCiAgKgogIHYCICAEhDwEBiQIFCasBARaA-AcBwvgHCoL4Bx-A-AcBIVoBF4CICAHCiAgKgogIHICICAEhLQEBiQIFCQIBGYD4BwHC-AcIgvgHH4D4BwEhlgEBAYkCBwlBAQGFAQkFjAEBAYkCBgk9AQGFAQoFhQEBF4CICAHCiAgIgogIIICICAEhWgECABeA-AcBwvgHCoL4Bx6A-AcBIQYBAYkCBgklARiAiAgBwogICIKICB2AiAgBIXQBAYkCBQmdAQEJAAEhIQEBhQEKBd8BAQGJAgYJCgEBQwsDnQEBGYD4BwHC-AcIgvgHHoD4BwEhbAEWgIgIAcKICAuCiAgcgIgIASERAQGJAgYJQAEWgPgHAcL4BwqC-AcdgPgHASEbAQkAASEjAQGFAQkFgAEBCQABIVUBAYkCBgmoAQEBhQEJBS0BAYUBCgWvAQECABaAiAgBwogICoKICB2AiAgBIV4BF4D4BwHC-AcKgvgHHYD4BwEhFQEBiQIGCTkBGICICAHCiAgJgogIHYCICAEhGwEJAAEhIQEBhQELBaoBAQGFAQoFLgEBhQEIBTABBwABIXgBIwABIQwBtwEA) · [下载](Showcase/V3/Yuki.oboro) | 00 分 56.26 秒 | 4 | 15 | 4 | 15 |
+| 雷公 | [观看](https://leeweir.github.io/oboro/#r=T0IDAQcAAAD__78-ohcBAAGIAgUIASGEAQEJAAEhIQEBhQEKBb0BAQGJAgIJAY0BAw0FBZoBAQoAASGHAgEBiQIFCQwBAcOA8A8Kg4DwD8MBAQGJAgYJtwEBAUMJA_UBAQGJAgYJSAEBhQEIBT8BCQABISMBAYUBCAUzAQkAASGsAQEBiQIHCQYBAYUBCwUuAQGFAQgFjQEBAYkCBgnbAQEBiQIFCWcBAcOA8A8Lg4DwD2cBAYkCBgkrAQHDgPAPCoOA8A-hAQEBiQIECVIBAYUBCwV8AQGJAgYJgwEBCQABISUBAYUBCgX1AQEBiQIBCQFLBAsGA9EBAQGJAgMJIwEBhQEIBbABAQGJAgQJYQEDgYDwDwHDgPAPCoOA8A9oAQGJAgYJZwEBw4DwDwqDgPAPQAEBhQELBdkBAQGFAQoFbgEKAAEhbwEBiQIGCasBAQFDCwPzAQEBhQEJBdgBAQGJAgYJCQEBw4DwDwmDgPAPwgEBAcOA8A8Ig4DwD3wBIAABIQ8BtAEA) · [下载](Showcase/V3/Raijin.oboro) | 00 分 50.41 秒 | 3 | 8 | 3 | 21 |
+
+**同一场每日试炼，换个时机闪避**
+
+2026 年 12 月 30 日的雷公带有「枯泉」，精力恢复减慢。看[第一局的败北回放](https://leeweir.github.io/oboro/#r=T0IDARcVBQBDRMQ-_xH_AAGIAgYIASGDAQEKAAEhIgEBhQEJBbwBAQGNAwYNBAXWAQEBiQIGCTcBAcOA8A8Kg4DwD5MBAQGJAgYJ2wEBAYkCBQkHAQFDCQN6AQgAASFJAQGJAgYJ0wEBAYUBCgXQAQEBiQIHCQsBAYUBCgXDAQEBiQIGCR8BAcOA8A8Kg4DwD0IBCQABISMBAYUBCgWNAgEBiQIFCQFLAQsIA3oBCQABIUwBAYkCBgnWAQEBiQIGCdgBAQHDgPAPCoOA8A-dAQEBw4DwDwmDgPAPgQIBAYkCBwmDAQEHAAEhJAEBhQEJBbkBAQGFAQsFLAEJAAEh0wEBAYkCBQmEAQEBhQEJBU0BAYkCBwnJAQEBw4DwDwmDgPAPFwE)，第 5 秒第一次抢先闪避，雷环抵达时已过无敌时段。第 16 秒召唤灵狐时又撞上雷环，38.39 秒败北。[第二局的无伤回放](https://leeweir.github.io/oboro/#r=T0IDARcVBQDLzMw-mhYBAAGIAgYIASGCAQEJAAEhJAEBhQEKBbsBAQGJAgIJAY0BAw0HBZgBAQkAASGjAgEBw4DwDwqDgPAPpAIBAUMIA2IBAYkCBAmFAQEJAAEhIQEBhQELBfUBAQGJAgYJAYUBCQUtAQkAASGYAQEBiQIGCdYBAQGJAgYJvAIBAcOA8A8Kg4DwD5gBAQKBgPAPAcOA8A8Ig4DwD6MCAQGFAQoFTQEBiQIGCZ4BAQoAASEhAQGFAQoF2gEBAYkCBgkZAQFDCgO0AQEBiQIECTwBAYUBCAXyAQEBw4DwDwqDgPAPxgEBAcOA8A8Lg4DwD6kCAQGFAQsFKwEKAAEhuwEBAYkCBgkwAQGFAQgFagEJAAEhJgEBhQEJBdMBAQGJAgYJEgEBhQEKBeoBAQHDgPAPCIOA8A9JASEAASENAbYBAA)改成等雷环接近再迎面闪，连续两环之间留住召唤。[结算](Showcase/V3/Daily.jpg)用时 48.21 秒，弹反 4 次，一闪 7 次，最高 40 连击。两局使用同一份正式包，改动仅在按键测试脚本。
+
+[下载败局](Showcase/V3/DailyLoss.oboro) · [下载胜局](Showcase/V3/DailyWin.oboro)
+
+### 固定输入和难度
+
+- UE 原生按固定输入在修罗难度挑战赤鬼、鸦天狗、雪女、雷公，四局胜利。重演时间分别为 48.37、38.45、47.41、44.33 秒。固定输入直接读模拟状态，反应时间比浏览器读画面更稳定。
+- `node tools/input-bench.mjs` 在 12 组对手和难度组合中测试持续斩击，全部落败。为同一个读招脚本加入 125 毫秒固定输入延迟后，四场修罗通关，四场无间败北。这组结果只能比较当前策略对输入时机的敏感度。
+- 运行 `npm test` 验证 12 种固定组合、连续 8 天的每日挑战和失败回放。验证器重演并校验胜败、用时、弹反、受击和连击。覆盖非法按键、截断、错报胜负、重复登榜和跨日提交。每日测试还检查北京时间零点和 16 天组合轮换。
+
+### 模型、动作与镜头
+
+- 重新打开 8 个 Blender 工程并核对贴图和层级。神社总场景包含 846 个对象、662 个网格、32 份内嵌资源和 19 个时间轴标记。新角色另存为独立工程，鸦天狗、雪女、雷公分别有 105、118、85 个网格对象。角色图鉴采用同一模型的正交渲染，五张三视图已检查本地路径元数据。另附[三份站姿和武器拆件图](Art/Sculpt/README.md)，渲染时校验各栏不越界、不重叠。
+- [动作测试](tests/motion.cpp)在每秒 120 步下运行三段各 12 秒的固定输入。与 2.0 的 `657ce1a` 相比，步行时靠近地面的鞋底水平速度中位数从 2.065 米/秒降至 0.001 米/秒以下。25 次斩击、闪避和格挡状态切换时，刀尖单步位移中位数从 2.402 米降至 0.060 米，最大值从 3.216 米降至 0.205 米。该指标不包含挥刀途中的正常高速位移。
+- 逐帧检查俯冲、冻结和雷环时发现，贴墙召灵曾让相机穿过树干与低垂树冠。调整后沿边界取 48 个方向、5 种攻击角度、61 个时间点和 4 种画幅检查最终机位。手动拍照保留自由镜头。
+
+### 榜单与隐私
+
+- `tools/webgpu/rank-check.mjs` 在独立浏览器用实际网页启动器、Worker 处理函数和临时 SQLite 表验证。取消时零请求，模拟限流后保留本机记录，主动重试才写入一行，再次看榜不会重复提交。
+- 正式 Worker 与 D1 在游戏专用环境完成四位对手和当日挑战的提交、查询与复算测试。使用专属测试代号，完成后仅清理测试记录。正式比赛只在玩家确认提交后发送操作序列。服务器复算能校验输入和结果，无法证明操作由真人完成。
+- 共享链接中的回放内容位于网址片段。首次打开时 UE 为跨源隔离刷新页面，等游戏接手回放后再清理片段。两套渲染入口均不为观看者生成新战绩。原 Umami 网站和标签不变，测试统计采用禁用或本地拦截。
+
+### 打包与浏览器
+
+- 用已提交的引擎输入在干净目录构建 UE 5.9 Shipping 包，在本机以 `/oboro/` 路径服务发布文件。常规桌面 1440 × 900 冷启动读 51 个游戏分块，共 173,391,400 字节。赤鬼和鸦天狗两场重新加载均未再下载游戏分块，分别用 1.48、1.53 秒返回可点击封面。此处不计页面、图鉴和统计脚本，公网加载时间取决于网络和 GPU。
+- 桌面 Chrome 中，四局修罗实战的定时采样范围为 50 至 56 帧/秒。检查了从封面到开战、阶段转换、终结、结算和再战的游戏事件。四次浏览器实战均无 WebGPU 报错。[鸦天狗无伤结算](Showcase/V3/Flawless.jpg) · [雪女图鉴](Showcase/V3/Study.jpg)
+- 前向渲染模拟触屏从 390 × 844 旋转到 844 × 390，像素比 2，首次读取 49 个游戏分块，共 166,799,175 字节。验证了双向旋转、选人、图鉴、蓄力松刀，以及延长抓图耗时后的无界面截图。模拟手柄也通过摇杆死区、居合、拍照、静音和恢复测试。
+- 两档渲染分别模拟 503 和损坏的下载，重试成功，再次访问复用全部游戏分块。同一浏览器保留 2.0 的缓存与 Service Worker 升级到 3.0，能开战、截屏并载入新脚本。
+- 触控模拟下的[赤鬼胜局](Showcase/V3/Touch.jpg)计时 49.05 秒，弹反 8 次，一闪 7 次，受击 1 次，最高 21 连击。另一场只按住斩击的桌面前向渲染对局在 11.55 秒失败。败北时解除静音，八段音频都匹配结算曲 `Resolve`，相关值为 0.997 至 0.999。
+- 用 Mac 原生 Shipping 包通过 WebRTC 实战挑战鸦天狗。浏览器接收的 H.264 视频分辨率为 1920 × 1080，本次共解码 3,490 帧，报告零丢帧。[串流结算](Showcase/V3/Stream.jpg)用时 37.9 秒，受击为零。确认了暂停、拍照和结算界面不会误开全屏。
+- 在无网络的 Chrome 中直接打开轻量预览 HTML，验证手柄、键盘、拍照方向与 PNG 下载。网页直跑版另测一次全新浏览器打开分享链接，以及本机败局导入、拖动、重播和退出。
+- `npm test` 通过 32 项，`python3 -m unittest discover -s tests` 通过 7 项。
+- `npm run ue:verify` 完成静态检查。打包检查识别出引擎自带字体的历史导入路径，没有项目工作目录泄漏。
+
+---
+
 # 《胧月 贰 · 水月镜界》实测记录
 
 2026 年 12 月 29 日。Apple M5 Pro，24 GB，macOS 27.3。引擎为 Unreal Engine 5.9.0，构建使用 Xcode 27.3、Metal、Emscripten 6.0.10、Node.js 26.15.1。浏览器使用本机 Chrome 159.0.8154.113，在 Playwright 控制下以 Metal 后端运行。本地验收后另行发布到 GitHub Pages，以下分开记录。

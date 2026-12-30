@@ -70,14 +70,25 @@ with ZipFile(partial) as z:
                  'Art/Audio/Kagami.wav','Art/Mix/Mirror.wav','Art/Mix/Chime.wav',
                  'Source/Oboro/Ruins.h','Source/Oboro/Framing.h','Source/Oboro/OboroRealm.cpp',
                  'tools/duel-vision.mjs','tools/rehearsal.mjs','tools/forge/ruins.py','tools/forge/cover.py',
-                 'web/realm.js','tools/mirror-check.mjs','tools/webgpu/touch-duel.mjs','Showcase/V2/Shrine.jpg'):
+                 'web/realm.js','tools/mirror-check.mjs','tools/webgpu/touch-duel.mjs','Showcase/V2/Shrine.jpg',
+                 'Source/Oboro/Trial.h','Source/Oboro/OboroTrials.cpp','Source/Oboro/Footwork.h',
+                 'tools/forge/night.py','tools/forge/turnaround.py','tools/forge/study.py','Art/Sculpt/README.md',
+                 'web/trials/hub.js','web/trials/session.js','web/trials/record.js',
+                 'worker/index.js','worker/referee.cpp','worker/referee.wasm','worker/schema.sql',
+                 'tests/trials.test.mjs','tools/trial-check.mjs','tools/webgpu/rank-check.mjs',
+                 *(f'Art/Sculpt/{key}.blend' for key in ('Warriors','Spirit','Sanctuary','Tengu','Yuki','Raijin')),
+                 *(f'Content/Oboro/Sculpts/DA_{key}.uasset' for key in ('Tengu','Yuki','Raijin')),
+                 *(f'Content/Stage/{key}.meshbin.gz' for key in ('Tengu','Yuki','Raijin')),
+                 *(f'Showcase/V3/{key}-study.jpg' for key in ('Tengu','Yuki','Raijin')),
+                 *(f'Showcase/V3/{key}-views.jpg' for key in ('Tengu','Yuki','Raijin','Akaki','Sakuya')),
+                 *(f'Showcase/V3/{key}.oboro' for key in ('Tengu','Yuki','Raijin','Akaki','DailyWin','DailyLoss'))):
         assert z.getinfo(prefix+name).file_size > 0
     for name in ['README.md','QA.md','CREDITS.md']:
         if prefix+name not in z.namelist():
             continue
         for target in re.findall(r'\]\(([^)]+)\)',z.read(prefix+name).decode('utf-8')):
             if '://' not in target and not target.startswith('#'):
-                assert prefix+target in z.namelist(), (name,target)
+                assert prefix+target.split('#',1)[0] in z.namelist(), (name,target)
     print(len(z.namelist()),'verified entries')
 partial.replace(dest)
 print(dest,dest.stat().st_size,'bytes')

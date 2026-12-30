@@ -2,13 +2,13 @@
 
 夜雨落在神社的石庭。你是戴狐面的剑客朔夜。四位守门人，四种杀招。看清落点，留好最后一刀。
 
-**[进入游戏](https://leeweir.github.io/oboro/)**　[查看实测记录](QA.md)　[打开 UE 工程](Oboro.uproject)
+**[进入游戏](https://leeweir.github.io/oboro/)**　[观看四场实战回放](QA.md#实战和回放)　[实测记录](QA.md)　[打开 UE 工程](Oboro.uproject)
 
 ![百鬼夜行，四位守门人](Showcase/V3/Roster.jpg)
 
 ## 百鬼夜行 · 2.5
 
-封面点「百鬼夜行」或按 **B**，左右选人，上下切换难度，按回车挑战。对局中先暂停再换人。点「角色图鉴」或在选将页按 **I**，左右翻页，数字 1 至 4 切换正面、侧面、背面和三视图。图鉴使用可编辑角色模型的正交渲染。
+封面点「百鬼夜行」或按 **B**，左右选人，上下切换难度，按回车挑战。对局中先暂停再换人。点「角色图鉴」或在选将页按 **I**，左右翻页，数字 1 至 4 切换正面、侧面、背面和三视图。图鉴使用可编辑角色模型的正交渲染。[建模指南](Art/Sculpt/README.md)提供了三位新角色的中立站姿、武器拆件图和三视图生图提示词。
 
 | 对手 | 应对 | Blender 原件 | 三视图 |
 | --- | --- | --- | --- |
@@ -37,7 +37,7 @@
 
 **从源码开始**　克隆 `git@github.com:leeweir/oboro.git` 即可取得 [UE 工程](Oboro.uproject)、[C++ 源码](Source/Oboro/Duel.h) 和八个 Blender 工程。可以直接打开[完整场景](Art/Sculpt/Oboro.blend)，也可以单独编辑[角色](Art/Sculpt/Warriors.blend)、[神社](Art/Sculpt/Sanctuary.blend)、[灵狐](Art/Sculpt/Spirit.blend)和[镜界遗构](Art/Sculpt/Ruins.blend)。构建步骤见下文。
 
-**已构建网页包的 Mac**　双击 [启动胧月-网页直跑.command](启动胧月-网页直跑.command)。本地服务器已经运行时，可以用 Chrome 打开 [月影神社](http://127.0.0.1:8900/)。金色圆环走完后，点「踏入神社」。首次载入时需要编译浏览器图形管线。建议接通电源并启用浏览器硬件加速。
+**已构建网页包的 Mac**　双击 [启动胧月-网页直跑.command](启动胧月-网页直跑.command)。本地服务器已经运行时，可以用 Chrome 打开 [修罗试炼](http://127.0.0.1:8900/)。金色圆环走完后，点「踏入神社」。首次载入时需要编译浏览器图形管线。建议接通电源并启用浏览器硬件加速。
 
 这个版本将 UE 5.9 编译成 WebAssembly，使用 WebGPU 在玩家浏览器中渲染。启动器只在 `127.0.0.1` 上提供静态文件，不需要启动 Unreal Editor。玩的时候请保留终端窗口，结束后按 Control + C 即可关闭服务。
 
@@ -143,7 +143,7 @@ npm run ue:package
 npm run ue:play
 ```
 
-另开终端执行 `npm run ue:test`，测试需要独占本机串流会话。
+另开终端执行 `npm run ue:test`，测试需要独占本机串流会话。也可用 `TRIAL=5 npm run ue:test` 通过真实按键切换至修罗难度的鸦天狗。普通挑战编号按行旅、修罗、无间分成三组，依次为 0 至 3、4 至 7、8 至 11，每组依次对应赤鬼、鸦天狗、雪女和雷公。
 
 **更新素材与录像**时，修改过的 Blender 工程和手工调整过的材质应先另存一份。下列生成脚本会重建同名的派生文件。
 
@@ -163,6 +163,7 @@ OBORO_FILM_SLOT=5 OBORO_MOVIE=.tools/tengu.mp4 FRAMES=2150 npm run ue:film -- -O
 OBORO_FILM_SLOT=6 OBORO_MOVIE=.tools/yuki.mp4 FRAMES=2050 npm run ue:film -- -OboroTrial=6
 OBORO_FILM_SLOT=7 OBORO_MOVIE=.tools/raijin.mp4 FRAMES=3225 npm run ue:film -- -OboroTrial=7
 python3 tools/unreal/trials_film.py
+python3 tools/unreal/check_film.py Showcase/Oboro-UE-V3.mp4
 ```
 
 ## 全球榜的运行与更新

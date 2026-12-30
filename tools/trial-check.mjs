@@ -1,6 +1,6 @@
 // Chrome, production assets, UI events only. No gameplay debugging hooks.
 import {chromium} from 'playwright-core'
-import {mkdirSync,writeFileSync} from 'node:fs'
+import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 import {capture} from './verify-bench.mjs'
 import {records} from '../web/trials/record.js'
@@ -10,18 +10,23 @@ const url=new URL(GAME_URL)
 const offline=url.protocol==='file:'
 const official=url.origin==='https://leeweir.github.io'&&url.pathname.startsWith('/oboro/')
 if(!UE)url.searchParams.set('quick','1')
-const example=await capture(7)
+const example=process.env.REPLAY_FILE?{bytes:new Uint8Array(readFileSync(process.env.REPLAY_FILE))}:await capture(7)
+const expected=codec.decode(example.bytes)
 if(LINK)url.hash='#r='+codec.toText(example.bytes)
 mkdirSync(OUT,{recursive:true})
 const browser=await chromium.launch({executablePath:CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true,args:['--use-angle=metal','--disable-background-timer-throttling','--disable-renderer-backgrounding','--mute-audio']})
 const desktop={width:1440,height:900},phone={width:844,height:390}
 const p=await browser.newPage({viewport:MOBILE?phone:desktop,deviceScaleFactor:1,offline,hasTouch:!!MOBILE,acceptDownloads:true})
 p.setDefaultTimeout(17000)
-const messages=[],ranks=[],errors=[]
+const messages=[],ranks=[],errors=[],boards=[]
 p.on('pageerror',e=>{errors.push(e.message);console.log('ERROR',e.stack?.slice(0,500))})
 p.on('console',m=>{if(m.type()==='error'||m.type()==='warning')messages.push(m.text().slice(0,200))})
 p.on('request',r=>{if(offline&&r.url().startsWith('http'))errors.push('unexpected network request');if(r.url().includes('oboro-ranks.'))ranks.push([r.method(),r.url()])})
-p.on('response',r=>{if(r.status()>=400)console.log('HTTP',r.status(),r.url().slice(0,128))})
+p.on('response',r=>{
+  if(r.status()>=400)console.log('HTTP',r.status(),r.url().slice(0,128))
+  if(r.url().startsWith('https://oboro-ranks.leeweir.workers.dev/v1/board/')&&r.request().method()==='GET')
+    boards.push([r.status(),r.headers()['access-control-allow-origin']])
+})
 await p.addInitScript(()=>{
   try{localStorage.setItem('umami.disabled','1')}catch{}
   window.moments=[]
@@ -94,7 +99,12 @@ async function panels(){
   await tap('daily')
   await shot('03-daily')
   await tap('daily-board')
-  if(official)await select('#scores').getByText('正在读取全球榜…').waitFor({state:'hidden'})
+  if(official){
+    await select('#scores').getByText('正在读取全球榜…').waitFor({state:'hidden'})
+    assert.deepEqual(boards,[[200,url.origin]],'live board CORS response')
+    const table=select('#scores')
+    assert(await table.locator('.row').count()||await table.getByText('这组试炼尚无人登榜').count(),await table.innerText())
+  }
   await shot('04-board')
   await tap('local')
   await tap('reels')
@@ -142,6 +152,7 @@ async function replay(n){
   const box=await range.boundingBox()
   await p.mouse.click(box.x+box.width-9,box.y+box.height/2)
   await p.waitForFunction(()=>document.querySelector('#oboro-trials').shadowRoot.querySelector('[data-act=freeze]').textContent==='重播',null,{timeout:33000})
+  if(n==='Shared'||n==='Import')assert.equal(Number(await range.getAttribute('max')),expected.ticks-1)
   await shot('12-reached'+n)
   await tap('freeze')
   await p.waitForTimeout(700)
@@ -207,6 +218,6 @@ try{
   await shot('failure',0).catch(()=>{})
   throw e
 }finally{
-  writeFileSync(OUT+'/result.json',JSON.stringify({ranks,messages,errors},null,2))
+  writeFileSync(OUT+'/result.json',JSON.stringify({ranks,boards,messages,errors},null,2))
   await browser.close()
 }

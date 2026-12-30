@@ -2,17 +2,21 @@
 // A test never pokes memory or calls gameplay functions in either UE build.
 export async function watchBattle(page,{stream=false,play=true,keys,clock,fingers,lord=0}){
   const input=fingers||page.keyboard
-  let turns=0,busy=false,finalAt=0
+  let turns=0,busy=false,finalAt=0,reserveUntil=0
   const wait=n=>page.waitForTimeout(n)
   const tap=(key,ms=86)=>input.press(key,{delay:ms})
   await page.exposeFunction('answer',async(k,line)=>{
-    if(busy||finalAt)return
     const at=clock()
+    // Summoning the fox locks the sword arm for nearly a second. Keep the
+    // dodge available through a visible thunder warning and its follow-up.
+    if(k==='thunder'){reserveUntil=at+1.66;return}
+    if(busy||finalAt)return
     console.log('cue',k,at,line)
     keys.push({at,k,line})
     busy=true
     try{
       if(k==='surge'){
+        reserveUntil=at+1.91
         await input.down('w')
         await tap('Space')
         await input.up('w')
@@ -45,7 +49,7 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock,finger
     const width=244
     copy.width=width;copy.height=32
     const ctx=copy.getContext('2d',{willReadFrequently:true})
-    let t=performance.now(),n=0,locked=0,total=0,echoUntil=0,finishing=false,still=0
+    let t=performance.now(),n=0,locked=0,total=0,echoUntil=0,finishing=false,still=0,nextWarning=0
     const view=now=>{
       v.requestVideoFrameCallback(view)
       n++;window.totalFrames=++total
@@ -77,7 +81,12 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock,finger
       }
       const red=r>cnt*103&&r>g*1.9+cnt*9
       window.meterPeak=Math.max(window.meterPeak||0,peak)
-      if(lord===3&&jade>13&&jade<=41){
+      if(lord===3&&jade>41&&now>nextWarning){
+        nextWarning=now+970
+        window.answer('thunder',jade)
+      }
+      // Leave a little travel time for the wave to meet the forward roll.
+      if(lord===3&&jade>13&&jade<=33){
         locked=now+620;echoUntil=locked
         window.answer('surge',jade)
       }else if(lord!==3&&aqua>67&&now>echoUntil){
@@ -115,7 +124,7 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock,finger
     v.requestVideoFrameCallback(view)
     if(!stream)return v.play()
   },{play,stream,touch:!!fingers,lord})
-  return {free:()=>!busy&&!finalAt&&clock()-(keys.at(-1)?.at??0)>.57,
+  return {free:()=>!busy&&!finalAt&&clock()>=reserveUntil&&clock()-(keys.at(-1)?.at??0)>.57,
     finished:()=>!!finalAt&&Date.now()-finalAt>6570,cut:()=>!!finalAt}
 }
 

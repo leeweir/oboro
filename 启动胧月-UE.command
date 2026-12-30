@@ -7,7 +7,7 @@ if active; then
     open "$URL"
     exit
 fi
-echo "胧月 · 水月镜界"
+echo "胧月 · 修罗试炼"
 echo "本机浏览器将自动打开，游戏时请保留此窗口。按 Control + C 退出。"
 bash tools/unreal/stream.sh &
 pid=$!

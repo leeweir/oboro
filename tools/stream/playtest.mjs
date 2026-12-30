@@ -5,6 +5,8 @@ import {hudChecks} from '../hud-check.mjs'
 import {watchBattle} from '../duel-vision.mjs'
 import assert from 'node:assert/strict'
 import {mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs'
+const trial=Number(process.env.TRIAL||4)
+assert(Number.isInteger(trial)&&trial>=0&&trial<12,'Native stream trials are numbered from 0 to 11')
 const browser=await chromium.launch({executablePath:process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
   headless:true,args:['--use-angle=metal','--disable-background-timer-throttling','--disable-renderer-backgrounding']})
 const W=+(process.env.W||1440),H=+(process.env.H||900),out=process.env.OUT||'.tools/stream-test'
@@ -59,6 +61,12 @@ try{
   await shot('03-Oni',747)
   await shot('04-Shrine',2220)
   console.log(await report())
+  if(trial!==4&&!process.env.REPLAY){
+    for(let i=0;i<((trial>>2)+2)%3;i++){await key('Tab');await wait(354)}
+    await key('Digit'+(1+(trial&3)),87)
+    await shot('04-Selected',1990)
+    await shot('04-Trial',2600)
+  }
   if(!process.env.REPLAY){
     await key('p');await shot('05-Pause',345)
     await hud.hidden('stream pause')
@@ -76,7 +84,7 @@ try{
     await key('p');await wait(288);await key('r');await wait(313)
     if(process.env.QUICK){await key('q');await shot('08-Soul',408);await shot('09-Return',1092)}
     else{
-      const test=await watchBattle(p,{stream:true,play:!process.env.HOLD,keys:record.keys,clock:elapsed})
+      const test=await watchBattle(p,{stream:true,play:!process.env.HOLD,keys:record.keys,clock:elapsed,lord:trial&3})
       if(!process.env.HOLD)await key('q')
       await p.keyboard.down('j')
       const start=Date.now()
