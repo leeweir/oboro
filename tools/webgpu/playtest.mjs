@@ -50,7 +50,7 @@ if(process.env.SLOW_SHOT)await p.addInitScript(()=>{
 const published = url.origin==='https://leeweir.github.io' && url.pathname.startsWith('/oboro/')
 const liveStats=published&&process.env.LIVE_UMAMI==='1'
 if(published&&!liveStats)await p.addInitScript(()=>{try{localStorage.setItem('umami.disabled','1')}catch{}})
-const observeDuel=liveStats||process.env.UE_EVENTS==='1'
+const observeDuel=touchFight||liveStats||process.env.UE_EVENTS==='1'
 if(observeDuel)await p.addInitScript(()=>{
     window.gameMilestones=[]
     window.addEventListener('oboro-duel',({detail})=>window.gameMilestones.push(detail))

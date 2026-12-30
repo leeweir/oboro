@@ -45,16 +45,23 @@ export async function touchDuel(page,{report,shot,clock,lord=0}){
     const test=await watchBattle(page,{keys:report.keys,clock,fingers,lord})
     await fingers.press('q')
     await fingers.down('j')
+    const ending=page.locator('#oboro-trials #dock.end')
     for(let i=0;i<120&&!test.finished();i++){
         await wait(930)
+        // A tap already in flight after a sidestep can confirm the cut before
+        // the red prompt is visible for two sampled frames. Trust the actual
+        // result screen and require both UE events, even for that short prompt.
+        if(await ending.isVisible())break
         if(i%3===0)await shot('Fight-'+i)
         // The entire surface confirms the last cut on mobile. Once the
         // reflection appears, reserve taps for the indicated attacks.
         if(test.free()&&i%2===1&&!report.keys.some(k=>k.k==='sidestep'))await fingers.press('q')
     }
     await fingers.up()
+    await ending.waitFor({state:'visible',timeout:8000})
     await shot('Result',471)
-    assert(test.finished(),'missing manual final cut in touch combat')
+    const events=await page.evaluate(()=>window.gameMilestones.filter(e=>['finisher','win','loss'].includes(e)))
+    assert.deepEqual(events,['finisher','win'],'touch combat must land the final cut and win')
     await page.touchscreen.tap(width*.5,py(h*.5+110*q))
     await shot('Restart',690)
     await cdp.detach()
