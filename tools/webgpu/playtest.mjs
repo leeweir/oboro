@@ -309,17 +309,19 @@ try{
             await photoButton(0)
             await shot('15-HUD',289)
             assert.equal(await p.evaluate(()=>document.body.dataset.photo),'0','did not return from camera')
-            // Yuki opens with a spear warning which replaces the draw meter.
-            // Pin her with the fox first, then charge while that meter is visible.
-            const snow=(trial&3)===2
-            if(snow){
+            // Tengu and Yuki can thrust during the first hold. A hit interrupts
+            // iaido and the spear warning replaces the meter. Bind them first.
+            const earlyThrust=(trial&3)===1||(trial&3)===2
+            if(earlyThrust){
                 const start=clock()
                 await tap(98,273)
                 await wait(Math.max(0,1140-(clock()-start)*1000))
             }
             const draw={x:(W-354*q)*width/W,y:(H-228*q)*height/H,id:0}
             await cdpt.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[draw]})
-            report.chargeSamples=await sampleDrawBar(p,true,snow?730:855)
+            // Allow for the end of the fox attack and its hit stop before the
+            // 644 ms charge. Check the same full-width meter and release on all bosses.
+            report.chargeSamples=await sampleDrawBar(p,true,earlyThrust?960:855)
             report.charged=Math.max(...report.chargeSamples)
             await shot('15-Iaido')
             await cdpt.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
