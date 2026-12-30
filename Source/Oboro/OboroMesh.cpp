@@ -1,4 +1,5 @@
 #include "OboroMode.h"
+#include "OboroFrostPlayer.h"
 #include "OboroSpace.h"
 #include "ProceduralMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -56,12 +57,24 @@ bool AOboroDuel::EquipLord(int32 LordID)
     if(Dressed==LordID)return true;
     static const TCHAR* Names[]={TEXT("Warriors"),TEXT("Tengu"),TEXT("Yuki"),TEXT("Raijin")};
     if(LordID<0||LordID>=4)return false;
-    if(Costumes[LordID].IsEmpty()&&!LoadSculpt(Names[LordID]))return false;
+    if(LordID==Oboro::Yuki&&!Frost)
+    {
+        auto* Rig=NewObject<UOboroFrostPlayer>(this);
+        if(Rig->AttachToDuel(GetRootComponent()))Frost=Rig;
+        else Rig->DestroyComponent();
+    }
+    const bool bFrost=LordID==Oboro::Yuki&&Frost;
+    if(!bFrost&&Costumes[LordID].IsEmpty()&&!LoadSculpt(Names[LordID]))return false;
+    if(Frost)
+    {
+        Frost->SetHiddenInGame(!bFrost);
+        Frost->ResetPose();
+    }
     // Ancestor visibility changes with ash and limb animation. Keep costumes
     // on a separate flag so reviving a bone cannot reveal the previous lord.
     for(int32 K=0;K<4;++K)
         for(auto& Piece:Costumes[K])
-            if(Piece.IsValid())Piece->SetHiddenInGame(K!=LordID);
+            if(Piece.IsValid())Piece->SetHiddenInGame(bFrost||K!=LordID);
     Dressed=LordID;
     return true;
 }

@@ -121,7 +121,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
   const equipment=[
     '鬼面　·　大太刀　·　修罗轮',
     '乌金面　·　羽扇　·　薙刀',
-    '霜花冠　·　冰轮　·　双扇',
+    studies?.[2]?.equipment||'霜花冠　·　冰轮　·　双扇',
     '金睛　·　连鼓　·　双槌',
     '狐面　·　斗笠　·　太刀'
   ]

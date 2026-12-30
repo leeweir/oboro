@@ -12,6 +12,6 @@ public class Oboro : ModuleRules
         if (Target.Platform == UnrealTargetPlatform.Mac)
             PrivateDependencyModuleNames.AddRange(new[] { "PixelStreaming2", "PixelStreaming2Core" });
         if (Target.bBuildEditor)
-            PrivateDependencyModuleNames.AddRange(new[] { "ImageCore", "AssetRegistry", "MeshDescription", "StaticMeshDescription" });
+            PrivateDependencyModuleNames.AddRange(new[] { "ImageCore", "AssetRegistry", "MeshDescription", "StaticMeshDescription", "SkeletalMeshDescription", "AnimationCore" });
     }
 }

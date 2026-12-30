@@ -7,6 +7,14 @@ os.chdir(root)
 slot = int(os.environ.get("OBORO_FILM_SLOT",0))
 frames = Path(f"Saved/Film-{slot}" if slot>0 else "Saved/Film")
 prefix = frames / "score"
+# An inspection reel can cut between synchronized viewpoints of the same run.
+images = Path(os.environ.get("OBORO_FILM_SOURCE", frames))
+width = int(os.environ.get("OBORO_FILM_WIDTH", "0"))
+scale = (f"w={width}:h=-2:flags=lanczos:" if width else "") + "in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709"
+quality = str(int(os.environ.get("OBORO_FILM_CRF", "16")))
+limit = int(os.environ.get("OBORO_FILM_MBPS", "0"))
+vbv = ["-maxrate", f"{limit}M", "-bufsize", f"{limit * 2}M"] if limit else []
+title = os.environ.get("OBORO_FILM_TITLE", "胧月 叁 · 修罗试炼 | Unreal Engine 5.9")
 ffmpeg = os.environ.get("FFMPEG", ".tools/ffmpeg" if Path(".tools/ffmpeg").exists() else shutil.which("ffmpeg"))
 if not ffmpeg:
     raise RuntimeError("Install FFmpeg or set FFMPEG")
@@ -16,7 +24,7 @@ count, rate = map(int, rows[-1][1:])
 assert count > 0 and rate > 0
 data = dict(seconds=count / rate, count=count, rate=rate, clips=[], quiet=[], dips=[], score=[])
 for i in range(count):
-    shot = frames / f"{i:05d}.jpg"
+    shot = images / f"{i:05d}.jpg"
     assert shot.exists() and shot.stat().st_size > 0, shot
 for kind, index, name, *values in rows[:-1]:
     t = int(index) / rate
@@ -38,10 +46,10 @@ subprocess.run([sys.executable,"tools/score.py",str(prefix)], check=True)
 out = Path(os.environ.get("OBORO_MOVIE", "Showcase/Oboro-UE.mp4"))
 out.parent.mkdir(exist_ok=True, parents=True)
 subprocess.run([ffmpeg, "-hide_banner", "-loglevel","warning","-nostdin", "-y",
-    "-framerate", str(rate), "-i", str(frames / "%05d.jpg"), "-i", str(prefix.with_suffix(".wav")),
-    "-frames:v", str(count), "-vf","scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p",
-    "-c:v", "libx264", "-preset","fast","-crf","16","-threads","9",
+    "-framerate", str(rate), "-i", str(images / "%05d.jpg"), "-i", str(prefix.with_suffix(".wav")),
+    "-frames:v", str(count), "-vf",f"scale={scale},format=yuv420p",
+    "-c:v", "libx264", "-preset","fast","-crf",quality,*vbv,"-threads","9",
     "-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709",
     "-c:a","aac","-b:a","256k","-movflags","+faststart",
-    "-metadata","title=胧月 叁 · 修罗试炼 | Unreal Engine 5.9","-metadata","comment=Unreal Engine game viewport · fixed-step rehearsal", str(out)], check=True)
+    "-metadata","title="+title,"-metadata","comment=Unreal Engine game viewport · fixed-step rehearsal", str(out)], check=True)
 print(out.resolve())

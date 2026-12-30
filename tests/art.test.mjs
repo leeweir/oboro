@@ -189,3 +189,23 @@ test('the five public orthographic plates have valid cuts and contain no local f
     }
   }
 })
+
+test('UE Frostbride ships complete native motion and both illustrated selection assets',()=>{
+  const dir='Content/Oboro/Frost/'
+  for(const key of ['DA_Frost','SK_Frostbride','SKEL_Frost','T_Asanoha','T_Plum',
+      ...'Arrival Vigil Glide Crescent Return Whitefall Eclipse Needle Snow_R Snow_L Whiteout Thaw Stagger_R Stagger_L Kneel Ascend Mirror Fallen Triumph'.split(' ').map(key=>'A_Frost_'+key),
+      ...'Damask Eyes Glacier Obi Porcelain Rime Silver Skin Tress'.split(' ').map(key=>'M_Frost_'+key)]){
+    const data=readFileSync(dir+key+'.uasset')
+    assert.equal(data.readUInt32LE(0),0x9e2a83c1,key)
+  }
+  for(const [file,w,h] of [['Frost.jpg',600,750],['Frost-views.jpg',3*896,1120]]){
+    const data=readFileSync('Art/UI/Trials/'+file)
+    assert.equal(data.readUInt16BE(0),0xffd8)
+    assert(!data.includes('Blender:File:')&&!data.includes('/Users/')&&!data.includes('/home/'),file)
+    // Baseline or progressive JPEG, SOF defines the plate rather than its thumbnail.
+    let offset=2
+    while(offset<data.length-10&&![0xffc0,0xffc2].includes(data.readUInt16BE(offset)))
+      offset+=data.readUInt16BE(offset+2)+2
+    assert.deepEqual([data.readUInt16BE(offset+7),data.readUInt16BE(offset+5)],[w,h],file)
+  }
+})

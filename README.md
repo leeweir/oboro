@@ -4,22 +4,26 @@
 
 **[进入游戏](https://leeweir.github.io/oboro/)**　[观看四场实战回放](QA.md#实战和回放)　[实测记录](QA.md)　[打开 UE 工程](Oboro.uproject)
 
-![百鬼夜行，四位守门人](Showcase/V3/Roster.jpg)
+![雪女霜华，UE 双扇换手](Showcase/Yuki-Combat/Yuki-UE-Fans.jpg)
+
+**雪女 · 霜华**　打开游戏按 **B**，选择第三位守门人「雪女」，再点「挑战雪女」。右鬓的残面、腰间的双铃和两柄冰扇都已入场。按 **C** 定格，按 **2** 对焦雪女。想直接看一局，可以在「回放录」导入[这场修罗试炼](Showcase/Yuki-Combat/Yuki-Web.oboro)。
+
+[角色与动作工程](Art/Studies/Yuki-Combat/README.md)　·　[化境时的发束和振袖](Showcase/Yuki-Combat/Yuki-UE-Silk.jpg)　·　[三视图](Art/UI/Trials/Frost-views.jpg)
 
 ## 百鬼夜行 · 2.5
 
-封面点「百鬼夜行」或按 **B**，左右选人，上下切换难度，按回车挑战。对局中先暂停再换人。点「角色图鉴」或在选将页按 **I**，左右翻页，数字 1 至 4 切换正面、侧面、背面和三视图。图鉴使用可编辑角色模型的正交渲染。[建模指南](Art/Sculpt/README.md)提供了三位新角色的中立站姿、武器拆件图和三视图生图提示词。
+封面点「百鬼夜行」或按 **B**，左右选人，上下切换难度，按回车挑战。对局中先暂停再换人。点「角色图鉴」或在选将页按 **I**，左右翻页，数字 1 至 4 切换正面、侧面、背面和三视图。图鉴使用可编辑模型的 Blender 渲染。[建模指南](Art/Sculpt/README.md)保留旧版造型与武器拆件。UE 雪女的新版模型和素材来源见[霜华造型说明](Art/Studies/Yuki-02/README.md)。
 
 | 对手 | 应对 | Blender 原件 | 三视图 |
 | --- | --- | --- | --- |
 | 赤鬼武者 | 弹反断臂，镜界里横移避开两次残影。 | [武士与赤鬼](Art/Sculpt/Warriors.blend) | [赤鬼](Showcase/V3/Akaki-views.jpg) · [朔夜](Showcase/V3/Sakuya-views.jpg) |
 | 鸦天狗 | 刀路锁定后横移，避开俯冲。第二阶段还有一次折返。 | [鸦天狗](Art/Sculpt/Tengu.blend) | [四翼与羽扇](Showcase/V3/Tengu-views.jpg) |
-| 雪女 | 冰花记住你刚才的位置。沿圆阵切线移动，第二阶段提防三连冰刺。 | [雪女](Art/Sculpt/Yuki.blend) | [双扇与冰轮](Showcase/V3/Yuki-views.jpg) |
+| 雪女 | 冰花记住你刚才的位置。沿圆阵切线移动，第二阶段提防三连冰刺。 | [霜华](Art/Studies/Yuki-02/Yuki-Frostbride.blend) · [动作](Art/Studies/Yuki-Combat/Yuki-Combat.blend) | [双扇与冰轮](Art/UI/Trials/Frost-views.jpg) |
 | 雷公 | 雷环将触脚时迎着它向前闪避。第二阶段留精力穿第二道雷环。 | [雷公](Art/Sculpt/Raijin.blend) | [七鼓与双槌](Showcase/V3/Raijin-views.jpg) |
 
 | 风葬 · 鸦天狗 | 霜华 · 雪女 | 万钧 · 雷公 |
 | --- | --- | --- |
-| ![UE 实机，鸦天狗](Showcase/V3/Tengu.jpg) | ![UE 实机，雪女](Showcase/V3/Yuki.jpg) | ![UE 实机，雷公](Showcase/V3/Raijin.jpg) |
+| ![UE 实机，鸦天狗](Showcase/V3/Tengu.jpg) | ![UE 实机，雪女](Showcase/Yuki-Combat/Yuki-UE-Intro.jpg) | ![UE 实机，雷公](Showcase/V3/Raijin.jpg) |
 
 ## 修罗试炼 · 3.0
 
@@ -29,13 +33,13 @@
 - **全球榜**　只在正式 Pages 入口开放。通关后点「登全球榜」，或从「回放录」选择「登榜」，确认后才会提交。按用时短、受击少、弹反多排序，每个代号在同组只留最佳，展示前 20 名。服务不可用时可以继续玩，稍后从回放录重试。
 - **回放录**　保留最近十场胜负。单场录制上限八分钟，存储紧张时优先保留成绩和新回放。空格暂停，左右键跳转五秒，支持拖动、半速和两倍速。按 Esc 退出。分享会复制带回放的链接，过长或剪贴板不可用时保存为 `.oboro`，对方可在回放录导入。观看不会写入榜单。
 
-![UE 网页实战，冰阵](Showcase/V3/Frost.jpg)
+![UE 实战，落冰](Showcase/Yuki-Combat/Yuki-UE-Ice.jpg)
 
 ## 直接玩
 
 建议使用支持 WebGPU 的桌面 Chrome。首次打开会自动刷新一次并下载约 174 MB，等「踏入神社」亮起后点进游戏。
 
-**从源码开始**　克隆 `git@github.com:leeweir/oboro.git` 即可取得 [UE 工程](Oboro.uproject)、[C++ 源码](Source/Oboro/Duel.h) 和八个 Blender 工程。可以直接打开[完整场景](Art/Sculpt/Oboro.blend)，也可以单独编辑[角色](Art/Sculpt/Warriors.blend)、[神社](Art/Sculpt/Sanctuary.blend)、[灵狐](Art/Sculpt/Spirit.blend)和[镜界遗构](Art/Sculpt/Ruins.blend)。构建步骤见下文。
+**从源码开始**　克隆 `git@github.com:leeweir/oboro.git` 即可取得 [UE 工程](Oboro.uproject)、[C++ 源码](Source/Oboro/Duel.h) 和可编辑的 Blender 工程。可以直接打开[完整场景](Art/Sculpt/Oboro.blend)，也可以单独编辑[角色](Art/Sculpt/Warriors.blend)、[神社](Art/Sculpt/Sanctuary.blend)、[灵狐](Art/Sculpt/Spirit.blend)和[镜界遗构](Art/Sculpt/Ruins.blend)。构建步骤见下文。
 
 **已构建网页包的 Mac**　双击 [启动胧月-网页直跑.command](启动胧月-网页直跑.command)。本地服务器已经运行时，可以用 Chrome 打开 [修罗试炼](http://127.0.0.1:8900/)。金色圆环走完后，点「踏入神社」。首次载入时需要编译浏览器图形管线。建议接通电源并启用浏览器硬件加速。
 

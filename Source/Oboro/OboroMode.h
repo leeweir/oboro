@@ -14,6 +14,7 @@
 #include "OboroSoundState.h"
 #include "OboroMode.generated.h"
 
+class UOboroFrostPlayer;
 class UCameraComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
@@ -80,6 +81,9 @@ public:
     bool bPlayback = false;
     bool bTrialHold = false;
     int32 ExpectedResult = 0;
+#if WITH_EDITOR
+    int32 FrostLens=0;
+#endif
     bool bFinishWindow() const { return Fight.result && Fight.endTime > Oboro::endingLength(Fight.result); }
     FVector2D StickOffset = FVector2D::ZeroVector;
     int32 TouchButtons=0;
@@ -104,6 +108,7 @@ private:
     UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Haze;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Air;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Floor;
+    UPROPERTY() TObjectPtr<UOboroFrostPlayer> Frost;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Joints;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Ghost;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Relics;
@@ -153,6 +158,12 @@ private:
     void EndFilm();
     void FilmFrame(int32 Width,int32 Height,const TArray<FColor>& Pixels);
     FString CueSheet,FilmDirectory;
+    bool bFrostCheck=false;
+    TArray<float> FrostReport;
+    FVector PortraitBase=FVector::ZeroVector;
+    float PortraitYaw=0;
+    bool bPortraitReady=false;
+    void ReviewLens(float Dt,FVector& CameraPos,FRotator& CameraAngle,float& Field,float& Focus);
     int32 FilmIndex=0,FilmLength=3480,ReviewWarmup=16;
     FDelegateHandle CaptureBinding;
 #endif

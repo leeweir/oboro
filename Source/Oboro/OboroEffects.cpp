@@ -1,4 +1,5 @@
 #include "OboroMode.h"
+#include "OboroFrostPlayer.h"
 #include "OboroSpace.h"
 #include "ProceduralMeshComponent.h"
 #include "Camera/CameraComponent.h"
@@ -109,6 +110,81 @@ void AOboroDuel::Atmosphere(float Dt)
     }
     for(int32 K=0;K<2;++K)
     {
+        if(K&&Frost&&Fight.trial.boss==Oboro::Yuki)
+        {
+            // Follow the actual fan pivots. Never leave a katana trail in empty air.
+            const auto& A=Fight.oni;
+            const bool bSpell=Fight.casting(),bUnblockable=A.variant==Oboro::BloodMoon;
+            const float Reveal=1-S[Stat::Ash];
+            const float Warning=(bSpell||A.act==Oboro::Windup)?A.progress():0;
+            const FVector Cue=Frost->LightPoint(Fight);
+            const FColor Ice(140,228,255);
+            if(Warning>0)
+            {
+                Light(Cue,124,124,bSpell?Ice:bUnblockable?Hot:Gold,.51f*Warning*Reveal);
+                Light(Cue,208,6,White,.83f*S[Stat::ParryWindow]);
+                Light(Cue,43,76,White,.87f*S[Stat::ParryWindow]);
+            }
+            for(int32 Side=0;Side<2;++Side)
+            {
+                const FVector Tip=Frost->FanTip(Side!=0);
+                Light(Tip,37,37,Cold,(.19f+.37f*Warning)*Reveal);
+                const auto& Trail=Frost->Sweep[Side];
+                for(int32 J=1;J<Trail.Num();++J)
+                {
+                    const auto& Old=Trail[J];
+                    const auto& New=Trail[J-1];
+                    if(Old.Stroke!=New.Stroke||FVector::DistSquared(Old.Tip,New.Tip)>112.*112.)continue;
+                    // Smooth only long gaps between actual recorded tips. Break
+                    // the strip across a cut, a new gesture, or a teleport.
+                    const auto Neighbour=[&](int32 N,const FFrostTrace& V)->const FFrostTrace&
+                    {
+                        return Trail.IsValidIndex(N)&&Trail[N].Stroke==V.Stroke&&
+                            FVector::DistSquared(Trail[N].Tip,V.Tip)<112.*112.?Trail[N]:V;
+                    };
+                    const auto& Prev=Neighbour(J+1,Old);
+                    const auto& Next=Neighbour(J-2,New);
+                    const int32 Steps=FMath::Clamp(FMath::CeilToInt(FVector::Dist(Old.Tip,New.Tip)/12.),1,5);
+                    FVector Base=Old.Base,Edge=Old.Tip;
+                    for(int32 I=1;I<=Steps;++I)
+                    {
+                        const double U=double(I)/Steps;
+                        auto Point=[&](FVector FFrostTrace::* Part)
+                        {
+                            if(I==Steps)return New.*Part;
+                            return FMath::CubicInterp(Old.*Part,(New.*Part-Prev.*Part)*.5,
+                                New.*Part,(Next.*Part-Old.*Part)*.5,U);
+                        };
+                        const FVector Pivot=Point(&FFrostTrace::Base),End=Point(&FFrostTrace::Tip);
+                        const float Age=T-FMath::Lerp(Old.Time,New.Time,float(U)-.5f/Steps);
+                        const float Alpha=Reveal*(1-Oboro::ease(Age/.19f));
+                        auto Stroke=[&](double From,double To,FColor Dye,float Inner,float Outer)
+                        {
+                            Energy.Quad(FMath::Lerp(Base,Edge,From),FMath::Lerp(Pivot,End,From),
+                                FMath::Lerp(Pivot,End,To),FMath::Lerp(Base,Edge,To),
+                                Tint(Dye,Alpha*Inner),Tint(Dye,Alpha*Outer));
+                        };
+                        Stroke(.08,.71,Cold,0,.159f);
+                        Stroke(.71,.952,Ice,.159f,.51f);
+                        Stroke(.952,.98,White,.81f,.96f);
+                        Stroke(.98,1.06,Cold,.64f,0);
+                        Stroke(.49,.504,White,.5f,.04f);
+                        Stroke(.786,.803,Ice,.32f,.05f);
+                        Base=Pivot;Edge=End;
+                    }
+                }
+            }
+            // Bright tips of individual pins in the floating moon, in its rotating frame.
+            const FTransform Moon=Frost->GetBoneTransform(Frost->GetBoneIndex(TEXT("moon")));
+            for(int32 I=0;I<6;++I)
+            {
+                const double Theta=I*UE_DOUBLE_PI/3.;
+                const FVector Gem=Moon.TransformPosition(FVector(-4.73*FMath::Sin(Theta),-24.*FMath::Sin(Theta),24.*FMath::Cos(Theta)));
+                const float Gleam=.5f+.5f*FMath::Cos(T*3.6f-I*1.047f);
+                Light(Gem,24,24,Ice,(.114f+.217f*Gleam+.152f*Warning)*Reveal);
+            }
+            continue;
+        }
         const FTransform Sword=Joints[Oboro::BoneCount*K+Oboro::Katana]->GetComponentTransform();
         const float Reveal=K?1-S[Stat::Ash]:S[Stat::BladeReveal];
         const FVector End=Sword.TransformPosition(World(K?1.467:1.319*Reveal,.041,0));

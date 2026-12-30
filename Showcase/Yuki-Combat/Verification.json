@@ -1,0 +1,590 @@
+{
+  "rig": {
+    "actions": 19,
+    "bones": 134,
+    "meshes": 18,
+    "triangles": 257463,
+    "vertices": 152291,
+    "transforms_checked": 15008,
+    "max_position_error_mm": 0.0037866900609992557,
+    "min_abs_quaternion_dot": 0.9999994039535522,
+    "roundtrip": {
+      "clips": 19,
+      "frames": 2176,
+      "transforms": 291584,
+      "max_delta_mm": 0.004084071144461632,
+      "min_abs_dot": 0.9999997019767761
+    }
+  },
+  "ue_animation_sequences": [
+    "Arrival",
+    "Ascend",
+    "Crescent",
+    "Eclipse",
+    "Fallen",
+    "Glide",
+    "Kneel",
+    "Mirror",
+    "Needle",
+    "Return",
+    "Snow_L",
+    "Snow_R",
+    "Stagger_L",
+    "Stagger_R",
+    "Thaw",
+    "Triumph",
+    "Vigil",
+    "Whitefall",
+    "Whiteout"
+  ],
+  "matching_camera_frames": [
+    299,
+    299,
+    1578,
+    1578,
+    1578
+  ],
+  "native": {
+    "asura": {
+      "frames": 3432,
+      "result": 1,
+      "samples": 522662712,
+      "freeze_frames": 218,
+      "max_frozen_delta_cm": 0.0,
+      "max_frozen_quaternion_delta": 0.0,
+      "lowest_vertex_cm": {
+        "other": 0.505,
+        "hair": 44.201,
+        "train": 1.51,
+        "sleeve_R": 0.411,
+        "sleeve_L": 0.989,
+        "bells": 17.632,
+        "fan_R": 30.632,
+        "fan_L": 26.314,
+        "feet": 0.042
+      },
+      "secondary_motion": {
+        "locks0": {
+          "driver": "head",
+          "rms_cm": 14.998
+        },
+        "locks1": {
+          "driver": "head",
+          "rms_cm": 14.372
+        },
+        "locks2": {
+          "driver": "head",
+          "rms_cm": 14.24
+        },
+        "ponytail": {
+          "driver": "head",
+          "rms_cm": 16.486
+        },
+        "wisps": {
+          "driver": "head",
+          "rms_cm": 20.986
+        },
+        "tassel": {
+          "driver": "head",
+          "rms_cm": 0.926
+        },
+        "sleeve_L": {
+          "driver": "lowerarm_L",
+          "rms_cm": 50.51
+        },
+        "temple_L": {
+          "driver": "head",
+          "rms_cm": 6.113
+        },
+        "tie_L": {
+          "driver": "spine",
+          "rms_cm": 7.347
+        },
+        "sleeve_R": {
+          "driver": "lowerarm_R",
+          "rms_cm": 35.557
+        },
+        "temple_R": {
+          "driver": "head",
+          "rms_cm": 6.687
+        },
+        "tie_R": {
+          "driver": "spine",
+          "rms_cm": 5.228
+        },
+        "hem0": {
+          "driver": "pelvis",
+          "rms_cm": 21.587
+        },
+        "hem1": {
+          "driver": "pelvis",
+          "rms_cm": 19.67
+        },
+        "hem2": {
+          "driver": "pelvis",
+          "rms_cm": 16.494
+        },
+        "hem3": {
+          "driver": "pelvis",
+          "rms_cm": 14.779
+        },
+        "hem4": {
+          "driver": "pelvis",
+          "rms_cm": 15.263
+        },
+        "hem5": {
+          "driver": "pelvis",
+          "rms_cm": 17.249
+        },
+        "hem6": {
+          "driver": "pelvis",
+          "rms_cm": 19.593
+        },
+        "hem7": {
+          "driver": "pelvis",
+          "rms_cm": 21.7
+        }
+      }
+    },
+    "asura_hold": {
+      "frames": 1080,
+      "result": -1,
+      "samples": 164474280,
+      "freeze_frames": 72,
+      "max_frozen_delta_cm": 0.0,
+      "max_frozen_quaternion_delta": 0.0,
+      "lowest_vertex_cm": {
+        "other": 6.16,
+        "hair": 54.937,
+        "train": 1.71,
+        "sleeve_R": 7.311,
+        "sleeve_L": 15.332,
+        "bells": 54.118,
+        "fan_R": 41.555,
+        "fan_L": 62.72,
+        "feet": 0.042
+      },
+      "secondary_motion": {
+        "locks0": {
+          "driver": "head",
+          "rms_cm": 14.608
+        },
+        "locks1": {
+          "driver": "head",
+          "rms_cm": 14.154
+        },
+        "locks2": {
+          "driver": "head",
+          "rms_cm": 13.848
+        },
+        "ponytail": {
+          "driver": "head",
+          "rms_cm": 15.748
+        },
+        "wisps": {
+          "driver": "head",
+          "rms_cm": 20.301
+        },
+        "tassel": {
+          "driver": "head",
+          "rms_cm": 0.804
+        },
+        "sleeve_L": {
+          "driver": "lowerarm_L",
+          "rms_cm": 46.968
+        },
+        "temple_L": {
+          "driver": "head",
+          "rms_cm": 4.975
+        },
+        "tie_L": {
+          "driver": "spine",
+          "rms_cm": 5.642
+        },
+        "sleeve_R": {
+          "driver": "lowerarm_R",
+          "rms_cm": 37.481
+        },
+        "temple_R": {
+          "driver": "head",
+          "rms_cm": 5.311
+        },
+        "tie_R": {
+          "driver": "spine",
+          "rms_cm": 4.159
+        },
+        "hem0": {
+          "driver": "pelvis",
+          "rms_cm": 10.401
+        },
+        "hem1": {
+          "driver": "pelvis",
+          "rms_cm": 10.272
+        },
+        "hem2": {
+          "driver": "pelvis",
+          "rms_cm": 9.875
+        },
+        "hem3": {
+          "driver": "pelvis",
+          "rms_cm": 10.714
+        },
+        "hem4": {
+          "driver": "pelvis",
+          "rms_cm": 10.978
+        },
+        "hem5": {
+          "driver": "pelvis",
+          "rms_cm": 10.428
+        },
+        "hem6": {
+          "driver": "pelvis",
+          "rms_cm": 10.096
+        },
+        "hem7": {
+          "driver": "pelvis",
+          "rms_cm": 9.965
+        }
+      }
+    },
+    "pilgrim": {
+      "frames": 4200,
+      "result": 1,
+      "samples": 639622200,
+      "freeze_frames": 901,
+      "max_frozen_delta_cm": 0.0,
+      "max_frozen_quaternion_delta": 0.0,
+      "lowest_vertex_cm": {
+        "other": 0.505,
+        "hair": 46.269,
+        "train": 1.513,
+        "sleeve_R": 0.374,
+        "sleeve_L": 1.048,
+        "bells": 17.593,
+        "fan_R": 30.625,
+        "fan_L": 26.314,
+        "feet": 0.042
+      },
+      "secondary_motion": {
+        "locks0": {
+          "driver": "head",
+          "rms_cm": 14.529
+        },
+        "locks1": {
+          "driver": "head",
+          "rms_cm": 13.938
+        },
+        "locks2": {
+          "driver": "head",
+          "rms_cm": 13.914
+        },
+        "ponytail": {
+          "driver": "head",
+          "rms_cm": 16.255
+        },
+        "wisps": {
+          "driver": "head",
+          "rms_cm": 21.01
+        },
+        "tassel": {
+          "driver": "head",
+          "rms_cm": 0.84
+        },
+        "sleeve_L": {
+          "driver": "lowerarm_L",
+          "rms_cm": 55.428
+        },
+        "temple_L": {
+          "driver": "head",
+          "rms_cm": 5.614
+        },
+        "tie_L": {
+          "driver": "spine",
+          "rms_cm": 8.674
+        },
+        "sleeve_R": {
+          "driver": "lowerarm_R",
+          "rms_cm": 39.865
+        },
+        "temple_R": {
+          "driver": "head",
+          "rms_cm": 6.828
+        },
+        "tie_R": {
+          "driver": "spine",
+          "rms_cm": 6.148
+        },
+        "hem0": {
+          "driver": "pelvis",
+          "rms_cm": 29.548
+        },
+        "hem1": {
+          "driver": "pelvis",
+          "rms_cm": 25.277
+        },
+        "hem2": {
+          "driver": "pelvis",
+          "rms_cm": 19.699
+        },
+        "hem3": {
+          "driver": "pelvis",
+          "rms_cm": 15.577
+        },
+        "hem4": {
+          "driver": "pelvis",
+          "rms_cm": 17.169
+        },
+        "hem5": {
+          "driver": "pelvis",
+          "rms_cm": 22.008
+        },
+        "hem6": {
+          "driver": "pelvis",
+          "rms_cm": 26.956
+        },
+        "hem7": {
+          "driver": "pelvis",
+          "rms_cm": 30.181
+        }
+      }
+    },
+    "abyss": {
+      "frames": 4200,
+      "result": 1,
+      "samples": 639622200,
+      "freeze_frames": 1027,
+      "max_frozen_delta_cm": 0.0,
+      "max_frozen_quaternion_delta": 0.0,
+      "lowest_vertex_cm": {
+        "other": 0.505,
+        "hair": 44.91,
+        "train": 1.511,
+        "sleeve_R": 0.365,
+        "sleeve_L": 0.999,
+        "bells": 17.62,
+        "fan_R": 30.625,
+        "fan_L": 26.314,
+        "feet": 0.042
+      },
+      "secondary_motion": {
+        "locks0": {
+          "driver": "head",
+          "rms_cm": 14.452
+        },
+        "locks1": {
+          "driver": "head",
+          "rms_cm": 14.058
+        },
+        "locks2": {
+          "driver": "head",
+          "rms_cm": 13.851
+        },
+        "ponytail": {
+          "driver": "head",
+          "rms_cm": 15.984
+        },
+        "wisps": {
+          "driver": "head",
+          "rms_cm": 20.755
+        },
+        "tassel": {
+          "driver": "head",
+          "rms_cm": 0.825
+        },
+        "sleeve_L": {
+          "driver": "lowerarm_L",
+          "rms_cm": 55.985
+        },
+        "temple_L": {
+          "driver": "head",
+          "rms_cm": 5.555
+        },
+        "tie_L": {
+          "driver": "spine",
+          "rms_cm": 8.706
+        },
+        "sleeve_R": {
+          "driver": "lowerarm_R",
+          "rms_cm": 41.503
+        },
+        "temple_R": {
+          "driver": "head",
+          "rms_cm": 6.67
+        },
+        "tie_R": {
+          "driver": "spine",
+          "rms_cm": 6.185
+        },
+        "hem0": {
+          "driver": "pelvis",
+          "rms_cm": 30.559
+        },
+        "hem1": {
+          "driver": "pelvis",
+          "rms_cm": 25.84
+        },
+        "hem2": {
+          "driver": "pelvis",
+          "rms_cm": 19.881
+        },
+        "hem3": {
+          "driver": "pelvis",
+          "rms_cm": 15.841
+        },
+        "hem4": {
+          "driver": "pelvis",
+          "rms_cm": 17.462
+        },
+        "hem5": {
+          "driver": "pelvis",
+          "rms_cm": 22.571
+        },
+        "hem6": {
+          "driver": "pelvis",
+          "rms_cm": 27.905
+        },
+        "hem7": {
+          "driver": "pelvis",
+          "rms_cm": 31.366
+        }
+      }
+    }
+  },
+  "units": "centimetres in pre-scale component space. Secondary motion is relative to the named driver.",
+  "local_chrome": {
+    "chrome": "159.0.8154.113",
+    "resolution": [
+      1600,
+      900
+    ],
+    "replay": {
+      "code": 6,
+      "ticks": 5738,
+      "result": 1,
+      "parries": 4,
+      "hits": 0,
+      "best": 14,
+      "evades": 14,
+      "draws": 0
+    },
+    "signals": [
+      "restart",
+      "start",
+      "blood-moon",
+      "finisher",
+      "win",
+      "restart"
+    ],
+    "errors": 0,
+    "warnings": 0,
+    "fps_samples": [
+      60,
+      60,
+      60,
+      60,
+      60,
+      57,
+      57,
+      58,
+      58,
+      58,
+      58,
+      57,
+      58,
+      58,
+      58,
+      57,
+      57,
+      59,
+      58
+    ]
+  },
+  "chrome_emulated_touch": {
+    "chrome": "159.0.8154.113",
+    "resolution": [
+      1370,
+      790
+    ],
+    "replay": {
+      "code": 6,
+      "ticks": 7026,
+      "result": 1,
+      "parries": 7,
+      "hits": 1,
+      "best": 16,
+      "evades": 18,
+      "draws": 0
+    },
+    "signals": [
+      "restart",
+      "start",
+      "blood-moon",
+      "finisher",
+      "win",
+      "restart"
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  "ue_to_blender": {
+    "220": {
+      "frames": 3432,
+      "transforms": 459888,
+      "max_position_error_mm": 0.006167331581189739,
+      "min_abs_quaternion_dot": 0.9999998373702131
+    },
+    "226": {
+      "frames": 1080,
+      "transforms": 144720,
+      "max_position_error_mm": 0.004862829385106475,
+      "min_abs_quaternion_dot": 0.9999998030693662
+    }
+  },
+  "screening": [
+    {
+      "file": "Yuki-UE-Motion.mp4",
+      "size": "1920x1080",
+      "frames": 1578,
+      "seconds": 26.3,
+      "fps": 60,
+      "stereo_aac_dbfs": -17.1,
+      "black_intervals": []
+    },
+    {
+      "file": "Yuki-UE-Gameplay.mp4",
+      "size": "1920x1080",
+      "frames": 3432,
+      "seconds": 57.2,
+      "fps": 60,
+      "stereo_aac_dbfs": -16.8,
+      "black_intervals": []
+    },
+    {
+      "file": "Yuki-UE-Reversal.mp4",
+      "size": "1920x1080",
+      "frames": 1080,
+      "seconds": 18.0,
+      "fps": 60,
+      "stereo_aac_dbfs": -16.8,
+      "black_intervals": []
+    },
+    {
+      "file": "Yuki-WebGPU.mp4",
+      "size": "1600x900",
+      "frames": 3420,
+      "seconds": 59.45,
+      "fps": "variable",
+      "stereo_aac_dbfs": -23.2,
+      "black_intervals": []
+    }
+  ],
+  "silk_half_speed": {
+    "file": "Yuki-UE-Silk.mp4",
+    "size": "1920x1080",
+    "frames": 362,
+    "seconds": 12.067,
+    "fps": 30,
+    "stereo_aac_dbfs": null,
+    "black_intervals": []
+  }
+}

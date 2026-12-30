@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>霜华 · 战斗试映 | 胧月</title>
+<style>
+@font-face{font-family:Brush;src:url(../../web/brush.woff2) format('woff2');font-display:swap}
+:root{--fg:#f0ede6;--soft:#b1bac4;--muted:#97a4b1;--ink:#0a0f15;--line:#2b343f;--hot:#fac5a7;--ice:#a9dcf7;--song:'Songti SC','STSong','Noto Serif CJK SC',serif;--mono:'SFMono-Regular',Menlo,Consolas,monospace;--g:clamp(20px,4vw,80px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--fg);font:15px/1.6 'PingFang SC',system-ui,sans-serif;letter-spacing:.04em}
+a,button{color:inherit;font:inherit;cursor:pointer;letter-spacing:inherit;text-decoration:none}
+button{padding:0;border:0;background:none;white-space:nowrap}
+a:hover,button:hover{color:var(--hot)}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-offset:4px}
+button:disabled{opacity:.4;cursor:default}
+[hidden]{display:none!important}
+header,main,footer{width:min(calc(100% - var(--g) * 2),1780px);margin:auto}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;column-gap:24px;border-bottom:1px solid var(--line);height:78px}
+.brand,.brand a,nav,.transport,.speeds,.switch,footer,.bottom{display:flex;align-items:center}
+.brand{gap:19px;white-space:nowrap}
+.brand strong{font:33px/1 Brush,var(--song);letter-spacing:.08em}
+.brand span{font-size:13px;color:var(--soft);letter-spacing:.19em;border-left:1px solid #444c54;padding-left:19px}
+nav{align-self:stretch;gap:clamp(24px,3.3vw,63px)}
+nav button{height:100%;font-size:15px;letter-spacing:.1em;color:var(--soft);position:relative}
+nav button[aria-pressed=true]{color:#ffe7d5}
+nav button[aria-pressed=true]::after{content:'';position:absolute;left:0;right:1px;height:2px;bottom:-1px;background:#e19170}
+header a{justify-self:end;font-size:13px;color:#d3d7da}
+.out::after{content:'↗';color:var(--hot);margin-left:9px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(243px,19vw,348px);gap:clamp(29px,4vw,78px);min-height:calc(100dvh - 152px);padding:clamp(27px,4.5vh,88px) 0;align-items:center}
+article{min-width:0}
+.screen{aspect-ratio:16/9;width:100%;background:#050709;position:relative;isolation:isolate;overflow:hidden}
+video{width:100%;height:100%;display:block}
+#curtain{position:absolute;inset:0;cursor:pointer;width:100%;height:100%;display:grid;place-items:center;background:linear-gradient(0deg,#02050980,transparent 38%)}
+#curtain svg{width:clamp(60px,5.35vw,88px);position:absolute;bottom:6.6%;left:4.5%;color:#fff2df;overflow:visible;transition:transform .23s}
+#curtain:hover svg{transform:scale(1.075)}
+#curtain b{text-align:left;position:absolute;bottom:calc(6.6% + clamp(30px,2.675vw,44px));left:calc(4.5% + clamp(75px,6.7vw,108px));transform:translateY(50%);font:500 clamp(19px,1.56vw,28px)/1.5 var(--song);letter-spacing:.15em;color:white;text-shadow:0 1px 7px #000}
+#curtain small{display:block;font:12px/1.5 var(--mono);letter-spacing:.09em;color:#fff2df;margin-top:4px}
+#missing{position:absolute;inset:0;padding:24px;display:grid;place-items:center;background:#0e131c}
+.transport{min-height:69px;gap:18px;border-bottom:1px solid var(--line);color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+.transport button{min-width:28px;min-height:36px;display:grid;place-items:center}
+.transport svg{height:18px;width:20px}
+#time{font:12px/1 var(--mono);color:var(--soft);margin-left:-7px;min-width:46px}
+.speeds{gap:16px}
+.speeds button{font-family:var(--mono);font-size:13px;letter-spacing:0}
+.speeds button[aria-pressed=true]{color:var(--hot)}
+.steps{display:flex;gap:2px;align-items:center}
+.switch{margin-left:auto;border-left:1px solid var(--line);padding-left:21px;gap:20px}
+.switch #swap{display:flex;align-items:center;gap:9px}
+.switch #swap svg{height:16px}
+.bottom{justify-content:space-between;gap:20px;font-size:12px;color:var(--muted);padding:15px 0 0}
+#source{color:#d6d5d1;white-space:nowrap}
+#source:hover{color:var(--hot)}
+aside h1,aside p,aside h2{margin:0}
+aside h1{font:normal clamp(63px,5.75vw,104px)/1.23 var(--song);display:flex;align-items:center;gap:15px;letter-spacing:.1em;margin:0 0 5px -.04em}
+aside h1 small{font:16px/1.1 var(--song);writing-mode:vertical-rl;letter-spacing:.2em;padding:6px 5px 3px;color:#ee9c84;border:1px solid #b45c50;border-radius:3px}
+#legend{color:var(--ice);font-size:12px;letter-spacing:.135em}
+#note{font-size:14px;color:#bec4cb;line-height:1.96;letter-spacing:.055em;min-height:6em;margin-top:15px;text-wrap:pretty}
+aside h2{font-size:12px;font-weight:400;letter-spacing:.17em;color:var(--muted);margin:clamp(21px,4vh,52px) 0 12px}
+aside h2{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#loop{display:flex;align-items:center;gap:6px;font:12px/1.3 'PingFang SC',system-ui,sans-serif;letter-spacing:.05em;padding:6px;margin:-6px -6px -6px 0;color:#adbdcd}
+#loop svg{width:16px;height:16px}
+#loop:is(:hover,[aria-pressed=true]){color:var(--hot)}
+#chapters{border-bottom:1px solid var(--line)}
+#chapters button{display:grid;grid-template-columns:48px auto 1fr;align-items:center;text-align:left;width:100%;min-height:clamp(45px,5.7vh,68px);border-top:1px solid var(--line);color:#c7cdd3;font-size:14px}
+#chapters span{font:12px/1 var(--mono);letter-spacing:.02em;color:#8b9aaa}
+#chapters button::after{content:'›';justify-self:end;display:block;padding:0 6px;font:23px/1 var(--song);color:#626e7a}
+#chapters button:is(:hover,[aria-current=true]),#chapters button[aria-current=true] span{color:var(--hot)}
+#chapters button[aria-current=true]::after{content:'◆';font-size:9px;color:var(--hot)}
+footer{justify-content:space-between;border-top:1px solid var(--line);min-height:74px;color:#9eabb8;font-size:12px;gap:18px}
+footer a{color:#d3d8dd}
+footer div{display:flex;gap:24px;flex-wrap:wrap}
+@media(min-width:1250px) and (min-aspect-ratio:16/9){main{grid-template-columns:minmax(0,min(70vw,119dvh)) clamp(237px,19vw,348px);justify-content:center;padding:24px 0}aside h1{font-size:68px}aside h2{margin:18px 0 8px}#note{margin-top:10px;font-size:13px}}
+@media(max-width:1130px){header{column-gap:13px}nav{gap:21px}.brand span{display:none}.transport{gap:12px}.speeds{gap:10px}.switch{padding-left:12px;gap:12px}.bottom{font-size:11px}#note{font-size:13px}}
+@media(max-width:930px){header{height:68px}nav button{font-size:14px}main{display:block;padding-top:23px;min-height:auto}aside{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,1fr);column-gap:9vw;margin-top:26px}aside h2{margin-top:9px}#note{font-size:14px}.brand strong{font-size:28px}footer div{gap:15px}}
+@media(max-width:680px){:root{--g:17px}header{height:auto;grid-template-columns:1fr auto;grid-template-rows:58px 46px}.brand span{display:block;padding-left:11px}.brand{gap:12px}header a{font-size:12px}nav{grid-row:2;grid-column:1/-1;gap:8px;justify-content:space-between}nav button{font-size:13px}main{padding:15px 0 27px}.screen{width:calc(100% + 2 * var(--g));margin:0 calc(0px - var(--g))}.transport{min-height:57px;gap:7px}.transport button{min-width:25px}.speeds{gap:11px}.speeds button{font-size:12px}.switch{gap:0}.switch #swap{font-size:12px}.switch #swap svg{display:none}#time{margin-left:0;min-width:40px;font-size:11px}.bottom{padding-top:11px}.bottom #hint{display:none}.bottom #source{margin-left:auto}aside{display:block;margin-top:16px}aside h1{font-size:60px}#note{min-height:0;margin-top:10px}aside h2{margin:22px 0 12px}footer{flex-direction:column;align-items:flex-start;padding:18px 0;gap:10px}footer div{gap:16px}#curtain svg{width:51px}#curtain b{left:calc(4.5% + 62px);bottom:calc(6.6% + 25px);font-size:17px}#curtain small{font-size:10px;margin-top:2px}}
+@media(max-width:389px){.switch{padding-left:8px}#time{display:none}.speeds{gap:8px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<body>
+<header>
+  <div class="brand"><strong>胧月</strong><span>实机试映</span></div>
+  <nav aria-label="选择影片">
+    <button aria-pressed="true">近景跟拍</button>
+    <button aria-pressed="false">玩家视角</button>
+    <button aria-pressed="false">雪女取胜</button>
+    <button aria-pressed="false">网页实录</button>
+  </nav>
+  <a href="../Yuki-02/index.html" class="out">回看定妆</a>
+</header>
+<main>
+  <article>
+    <div class="screen">
+      <video preload="metadata" playsinline controls src="Yuki-UE-Motion.mp4" poster="Yuki-UE-Close.jpg" aria-label="雪女多机位近景"></video>
+      <video preload="metadata" playsinline controls src="Yuki-UE-Gameplay.mp4" poster="Yuki-UE-Intro.jpg" aria-label="修罗试炼完整对局" hidden></video>
+      <video preload="metadata" playsinline controls src="Yuki-UE-Reversal.mp4" poster="Yuki-UE-Blade.jpg" aria-label="雪女取胜与合扇" hidden></video>
+      <video preload="metadata" playsinline controls src="Yuki-WebGPU.mp4" poster="Yuki-Web.jpg" aria-label="浏览器实机录屏" hidden></video>
+      <button id="curtain" aria-label="播放">
+        <svg viewBox="0 0 80 80" fill="none" aria-hidden="true">
+          <circle cx="40" cy="40" r="37" fill="#101622" fill-opacity=".54" stroke="currentColor"/>
+          <path d="M33 26 55 40 33 54Z" fill="currentColor"/>
+        </svg>
+        <b><span id="caption">近景跟拍</span><small id="duration">00:26</small></b>
+      </button>
+      <div id="missing" role="alert" hidden>影片暂时无法播放。请确认视频与本页在同一目录，也可以用下方链接直接打开。</div>
+    </div>
+    <div class="transport" aria-label="播放控制">
+      <button id="play" aria-label="播放" title="播放或暂停（空格）">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path id="mark" d="M4 1 19 10 4 19Z"/></svg>
+      </button>
+      <div class="steps">
+        <button id="prev" aria-label="上一帧" title="上一帧（←）"><svg viewBox="0 0 20 20"><path d="M4 3V17M16 3 6 10 16 17Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+        <button id="next" aria-label="下一帧" title="下一帧（→）"><svg viewBox="0 0 20 20"><path d="M16 3V17M4 3 14 10 4 17Z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+      </div>
+      <output id="time" aria-live="off">0001</output>
+      <div class="speeds" aria-label="播放速度">
+        <button data-rate=".25">¼×</button><button data-rate=".5">½×</button><button data-rate="1" aria-pressed="true">1×</button><button data-rate="1.5">1.5×</button>
+      </div>
+      <div class="switch"><button id="swap" title="在同一帧切换视角（Tab 键旁的 Q 键）">
+        <svg viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 5H19L15 1M21 13H3L7 17"/></svg><span>同帧切换</span>
+      </button></div>
+    </div>
+    <div class="bottom"><span id="hint">空格播放或暂停　← → 逐帧　Q 切换同一时刻的视角</span><a id="source" class="out" href="Yuki-UE-Motion.mp4">打开视频</a></div>
+  </article>
+  <aside>
+    <div>
+      <h1>霜华<small>雪女</small></h1>
+      <p id="legend"></p>
+      <p id="note"></p>
+    </div>
+    <div>
+      <h2>跳到动作<button id="loop" aria-pressed="false" title="循环当前段落（L）"><svg viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="1.8" fill="none"><path d="m15 2 4 4-4 4M3 12V9a3 3 0 0 1 3-3h13M9 22l-4-4 4-4m12-2v3a3 3 0 0 1-3 3H5"/></svg><span>循环这招</span></button></h2>
+      <div id="chapters"></div>
+    </div>
+  </aside>
+</main>
+<footer>
+  <div><a href="Yuki-UE-Close.jpg">面部特写</a><a href="Yuki-UE-Fans.jpg">双扇</a><a href="Yuki-UE-Hair.jpg">束发</a><a href="Yuki-UE-Winter.jpg">化境</a><a href="Yuki-UE-Silk.mp4" title="两侧同步慢放，12 秒，无声">衣发慢放</a></div>
+  <div><a class="out" href="Yuki-UE-Poses.blend" title="在 Blender 中切换两场对局，按视频帧号查看实机动作">实机姿态</a><a class="out" href="../../Art/Studies/Yuki-Combat/Yuki-Combat.blend" title="19 条可编辑的 Blender 动作">Blender 动作库</a><a href="Yuki-Web.oboro" download>下载回放</a></div>
+</footer>
+<script>
+const movies=[
+ {format:'UE 5.9　·　1080p　·　60 fps',note:'留意收腕后袖口的回摆。按 L 循环这一招，按 Q 切换到玩家视角。下方「实机姿态」可在 Blender 里按帧号查看。',marks:[[0,'回身开扇'],[4.88,'合扇突进'],[7.87,'换手落冰'],[11.65,'突刺与闪身'],[19.8,'腾身起霜'],[22.45,'三连冰阵']]},
+ {format:'UE 5.9　·　1080p　·　60 fps',note:'玩家视角完整保留入场、战斗和结算。跟拍与这场对局使用相同输入，镜头之外的动作也会继续。',marks:[[0,'神社对峙'],[7.87,'横移避冰'],[15.68,'迎扇弹反'],[19.8,'霜华化境'],[32.56,'再临冰阵'],[49.7,'终结与归鞘']]},
+ {format:'UE 5.9　·　1080p　·　60 fps',note:'另一场对局里，朔夜持续挥刀。雪女有机会打完整套双扇连招，最后合扇垂腕。',marks:[[0,'举扇'],[5.03,'突进'],[7.38,'双重冰阵'],[10.78,'当头劈落'],[13.67,'反手回斩'],[15.25,'合扇收势']]},
+ {format:'Chrome　·　UE WebGPU　·　900p',note:'本机 Chrome 直接录下游戏画布和声音。这是单独打的一局，保留浏览器实际播放节奏。下方可下载同局输入回放。',marks:[[0,'入场'],[4.8,'首次交锋'],[7.22,'横移避冰'],[13.75,'唤狐斩击'],[17.1,'迎扇弹反'],[50.81,'终结']]}
+]
+const get=id=>document.getElementById(id)
+const vids=[...document.querySelectorAll('video')]
+const tabs=[...document.querySelectorAll('nav button')]
+const rates=[...document.querySelectorAll('[data-rate]')]
+const stages=get('chapters'), start=get('curtain'), swap=get('swap')
+const mmss=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
+let selected=0,v=vids[0],rate=1,lastIndex=-1,unstarted=true,segment=null
+function loopChapter(i){
+  const marks=movies[selected].marks
+  segment=i<0?null:[marks[i][0],marks[i+1]?.[0]??v.duration]
+  get('loop').setAttribute('aria-pressed',!!segment)
+  get('loop').querySelector('span').textContent=segment?'退出循环':'循环这招'
+}
+function loopFrame(){
+  if(!segment||v.paused||v.seeking)return
+  if(v.currentTime>=segment[1]-.001)v.currentTime=segment[0]
+}
+function reveal(){
+  start.hidden=true;v.controls=true;unstarted=false
+}
+function update(){
+  const t=v.currentTime||0
+  get('time').textContent=selected===3?mmss(t):String(Math.floor(Math.min(t,(v.duration||120)-.0002)*60+.00001)+1).padStart(4,'0')
+  get('time').title=selected===3?'时间':'帧号'
+  swap.disabled=t>=26.3||v.ended
+  get('mark').setAttribute('d',v.paused?'M4 1 19 10 4 19Z':'M4 2H8V18H4ZM12 2H16V18H12Z')
+  get('play').setAttribute('aria-label',v.paused?'播放':'暂停')
+  get('missing').hidden=!v.error
+  if(v.duration)get('duration').textContent=mmss(v.duration)
+  const index=movies[selected].marks.findLastIndex(([a])=>t+.00005>=a)
+  if(index!==lastIndex){
+    lastIndex=index
+    Array.from(stages.children).forEach((b,i)=>b.setAttribute('aria-current',i===index))
+  }
+}
+function run(){
+  const movie=v
+  reveal()
+  movie.play().catch(err=>{
+    if(v===movie&&err.name!=='AbortError'){get('missing').hidden=false}
+  })
+}
+function toggle(){if(v.paused)run();else v.pause()}
+function at(t){
+  reveal()
+  v.currentTime=Math.max(0,Math.min(t,(v.duration||120)-.0002))
+  update()
+}
+function step(direction){
+  v.pause()
+  const now=Math.min(v.currentTime,(v.duration||120)-.0002)
+  let to=selected===3?now+direction*.1:(Math.floor(now*60+.00001)+direction+.1)/60
+  if(segment){
+    if(to>=segment[1])to=segment[0]
+    else if(to<segment[0])to=segment[1]-(selected===3 ? .1 : 1/60)
+  }
+  at(to)
+}
+function select(i,first=false){
+  if(!first&&i===selected)return
+  const same=selected<2&&i<2&&v.currentTime<26.3&&!v.ended&&!unstarted
+  if(!same||(segment&&i===0&&segment[1]>(vids[0].duration||26.3)))loopChapter(-1)
+  const to=same?v.currentTime:0, playing=!v.paused, muted=v.muted, volume=v.volume
+  v.pause()
+  selected=i;v=vids[i];lastIndex=-1
+  vids.forEach(el=>el.hidden=el!==v)
+  tabs.forEach((el,k)=>el.setAttribute('aria-pressed',i===k))
+  get('caption').textContent=tabs[i].textContent
+  get('legend').textContent=movies[i].format
+  get('note').textContent=movies[i].note
+  get('source').href=v.src
+  get('hint').textContent=i<2?'空格播放或暂停　← → 逐帧　Q 切换同一时刻的视角':i===2?'空格播放或暂停　← → 逐帧查看扇刃与袖口':'空格播放或暂停　← → 每次移动 0.1 秒'
+  swap.parentElement.hidden=i>1
+  for(const [key,label] of [['prev','上一帧'],['next','下一帧']]){
+    const text=i===3?(key==='prev'?'后退':'前进')+' 0.1 秒':label
+    get(key).title=text;get(key).setAttribute('aria-label',text)
+  }
+  v.muted=muted;v.volume=volume;v.playbackRate=rate
+  unstarted=!same;start.hidden=same;v.controls=same
+  start.style.background='linear-gradient(0deg,#02050980,transparent 38%),url("'+v.poster+'") center/cover'
+  if(same||v.currentTime!==0)v.currentTime=to
+  stages.replaceChildren()
+  for(const [k,[t,label]] of movies[i].marks.entries()){
+    const btn=document.createElement('button'),time=document.createElement('span')
+    time.textContent=mmss(t)
+    btn.append(time,label);btn.addEventListener('click',()=>{if(segment)loopChapter(k);at(t);run()})
+    stages.append(btn)
+  }
+  update()
+  if(playing)run()
+}
+for(const el of vids)if(el.requestVideoFrameCallback){
+  const frame=(_,info)=>{
+    if(el===v)loopFrame()
+    if(el===v&&!v.paused&&selected!==3)get('time').textContent=String(Math.round(info.mediaTime*60)+1).padStart(4,'0')
+    el.requestVideoFrameCallback(frame)
+  }
+  el.requestVideoFrameCallback(frame)
+}
+for(const el of vids)for(const event of ['timeupdate','play','pause','seeked','loadedmetadata','error','ended']){
+  el.addEventListener(event,()=>{
+    if(el!==v)return
+    if(event==='play')reveal()
+    if(segment){
+      if(event==='seeked'&&(v.currentTime+.001<segment[0]||v.currentTime>segment[1]+.1))loopChapter(-1)
+      if(event==='timeupdate')loopFrame()
+      if(event==='ended'&&v.ended){at(segment[0]);run()}
+    }
+    update()
+  })
+}
+tabs.forEach((el,i)=>el.addEventListener('click',()=>select(i)))
+for(const b of rates)b.onclick=()=>{
+  rate=+b.dataset.rate
+  for(const el of rates)el.setAttribute('aria-pressed',b===el)
+  v.playbackRate=rate
+}
+get('loop').onclick=()=>{
+  if(segment){loopChapter(-1);return}
+  if(v.ended)at(0)
+  loopChapter(Math.max(0,lastIndex))
+  if(v.paused){at(segment[0]);run()}
+}
+swap.onclick=()=>{if(selected<2&&v.currentTime<26.3)select(1-selected)}
+get('prev').onclick=()=>step(-1)
+get('next').onclick=()=>step(1)
+get('play').onclick=start.onclick=toggle
+// Pointer clicks should leave Space available to control playback. Preserve
+// button focus for Tab navigation and activation from the keyboard.
+addEventListener('click',e=>{
+  const b=e.target.closest?.('button')
+  if(e.detail>0&&b===document.activeElement)b.blur()
+})
+addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.code==='Space'){
+    if(e.target.matches('button,a,video'))return
+    e.preventDefault()
+    if(!e.repeat)toggle()
+  }else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    e.preventDefault();step(e.key==='ArrowRight'?1:-1)
+  }else if(e.code==='KeyL'&&!e.repeat)get('loop').click()
+  else if(e.code==='KeyQ'&&selected<2&&!swap.disabled&&!e.repeat)swap.click()
+},true)
+select(0,true)
+</script>
+</body></html>

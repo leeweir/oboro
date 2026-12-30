@@ -26,6 +26,9 @@ __pycache__/
 *.pyc
 /Showcase/*.zip
 /Showcase/*.mp4
+/Showcase/Yuki-02/*.mp4
+/Showcase/Yuki-Combat/*.mp4
+/Showcase/Yuki-Combat/Yuki-UE-Poses.blend
 /Showcase/*.html
 /Showcase/SHA256SUMS.txt
 /Showcase/*.tmp

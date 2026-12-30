@@ -1,4 +1,5 @@
 #include "OboroMode.h"
+#include "OboroFrostPlayer.h"
 #include "OboroSpace.h"
 #include "Framing.h"
 #include "ProceduralMeshComponent.h"
@@ -218,6 +219,8 @@ void AOboroDuel::Dress(float Dt)
         if(K==Oboro::BoneCount)Position.Z*=1.17;
         Joints[K]->SetRelativeLocationAndRotation(Position,Turn(J.rx,J.ry,J.rz));
     }
+    const bool bFrost=Frost&&Fight.trial.boss==Oboro::Yuki;
+    if(bFrost)Frost->Follow(Fight,S[Stat::Ash]);
     USceneComponent* Disc=Joints[Oboro::BoneCount+Oboro::Aureole];
     USceneComponent* Demon=Joints[Oboro::BoneCount];
     if(Demon->IsVisible()!=(S[Stat::Ash]<.998f))Demon->SetVisibility(S[Stat::Ash]<.998f,true);
@@ -315,7 +318,7 @@ void AOboroDuel::Dress(float Dt)
         USceneComponent* Sword=Joints[K*Oboro::BoneCount+Oboro::Katana];
         const float Exposed=K?1-S[Stat::Ash]:S[Stat::BladeReveal];
         const float Shine=S[Stat::IntroTime]?Ramp(S[Stat::Clock],1.1f,1.4f):1.f;
-        Torches[K]->SetWorldLocation(Sword->GetComponentTransform().TransformPosition(World((K?1.389:1.295)*Exposed,0,0)));
+        Torches[K]->SetWorldLocation(K&&bFrost?Frost->LightPoint(Fight):Sword->GetComponentTransform().TransformPosition(World((K?1.389:1.295)*Exposed,0,0)));
         Torches[K]->SetIntensity(K?(2.55f+8.66f*Charge)*Exposed:(.42f+1.066f*Shine+6.32f*Art)*Exposed);
     }
     Floor->SetVectorParameterValue(TEXT("Player"),Vec(Joints[0]->GetComponentLocation(),.01));
@@ -336,7 +339,11 @@ void AOboroDuel::Dress(float Dt)
     Floor->SetVectorParameterValue(TEXT("Action"),FLinearColor(.022f+.44f*Art,.078f+.349f*Charge,0));
     static const FName Foot[4]={TEXT("Foot0"),TEXT("Foot1"),TEXT("Foot2"),TEXT("Foot3")};
     for(int32 I=0;I<4;++I)
-        Floor->SetVectorParameterValue(Foot[I],I>=2&&S[Stat::Ash]>.88f?FLinearColor(0,99,0):Vec(Joints[Oboro::BoneCount*(I>>1)+Oboro::LFoot+(I%2)]->GetComponentLocation(),.01));
+    {
+        const FVector Sole=I>=2&&bFrost?Frost->Point(I==2?TEXT("foot_L"):TEXT("foot_R")):
+            Joints[Oboro::BoneCount*(I>>1)+Oboro::LFoot+(I%2)]->GetComponentLocation();
+        Floor->SetVectorParameterValue(Foot[I],I>=2&&S[Stat::Ash]>.88f?FLinearColor(0,99,0):Vec(Sole,.01));
+    }
     static const FName Ripples[5]={TEXT("Step0"),TEXT("Step1"),TEXT("Step2"),TEXT("Step3"),TEXT("Wave")};
     for(int32 I=0;I<5;++I)
     {
@@ -351,24 +358,39 @@ void AOboroDuel::View(float Dt)
     int32 X=0,Y=0;
     if(APlayerController* PC=Cast<APlayerController>(GetController()))PC->GetViewportSize(X,Y);
     const float Aspect=(X>0&&Y>0)?float(X)/Y:1.6f;
-    const auto Shot=Oboro::Framing::fit(S,bPhoto?0.f:Aspect);
-    const float VFoV=Shot.vertical;
-    const float Range=FMath::Tan(FMath::DegreesToRadians(VFoV*.5f));
-    const float HFoV=FMath::RadiansToDegrees(2.f*FMath::Atan(Aspect*Range));
+    auto Shot=Oboro::Framing::fit(S,bPhoto?0.f:Aspect);
+    if(!bPhoto&&Frost&&Fight.trial.boss==Oboro::Yuki&&Fight.cinematic&&Fight.clock>=1.65f&&Fight.clock<2.81f)
+    {
+        const float Reveal=Ramp(Fight.clock,1.65f,2.81f);
+        Shot.back+=.47f-.184f*Reveal;
+        Shot.side+=.084f;
+        Shot.vertical+=2.8f;
+    }
+    float VFoV=Shot.vertical;
+    float Focus=(S[Stat::FocusDistance]+Shot.back)*100.f;
     if(Fight.cues&(Oboro::Hurt|Oboro::Parry|Oboro::Hit))Recoil=(Fight.cues&(Oboro::Hurt|Oboro::Parry))?7.46f:4.13f;
     Recoil=bPhoto?0.f:FMath::Max(0.f,Recoil-41.f*Dt);
     FRotator Angle=Turn(-S[Stat::CameraPitch],-S[Stat::CameraYaw],Random.FRandRange(-.00037f,.00037f)*Recoil);
-    FRotationMatrix Camera(Angle);
+    const FRotationMatrix Primary(Angle);
     FVector C=World(S[Stat::CameraX],S[Stat::CameraY],S[Stat::CameraZ])+Random.VRand()*Recoil*.627;
-    C-=Camera.GetUnitAxis(EAxis::X)*double(Shot.back*100);
-    C+=Camera.GetUnitAxis(EAxis::Y)*double(Shot.side*100);
+    C-=Primary.GetUnitAxis(EAxis::X)*double(Shot.back*100);
+    C+=Primary.GetUnitAxis(EAxis::Y)*double(Shot.side*100);
+#if WITH_EDITOR
+    if(FrostLens>0&&Frost&&bFilm)ReviewLens(Dt,C,Angle,VFoV,Focus);
+#endif
+    const FRotationMatrix Camera(Angle);
+    const float Range=FMath::Tan(FMath::DegreesToRadians(VFoV*.5f));
+    const float HFoV=FMath::RadiansToDegrees(2.f*FMath::Atan(Aspect*Range));
     Lens->SetWorldLocationAndRotation(C,Angle);
     Lens->SetFieldOfView(HFoV);
     Lens->SetAspectRatio(Aspect);
     Sky->SetWorldLocation(C);
     auto& PP=Lens->PostProcessSettings;
-    PP.DepthOfFieldFocalDistance=(S[Stat::FocusDistance]+Shot.back)*100.f;
+    PP.DepthOfFieldFocalDistance=Focus;
     PP.DepthOfFieldFstop=FMath::Lerp(16.f,1.627f,S[Stat::Bars]);
+#if WITH_EDITOR
+    if(FrostLens>0)PP.DepthOfFieldFstop=FrostLens==2?1.8f:2.8f;
+#endif
     PP.BloomIntensity=.438f+.194f*S[Stat::ParryFlash]+.041f*S[Stat::Eclipse];
     const float Ink=S[Stat::Monochrome];
     const float Slice=Fight.finalTime>0?Ramp(Fight.finalTime,.59f,.64f)*(1-Ramp(Fight.finalTime,.642f,.868f)):0;

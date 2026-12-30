@@ -246,7 +246,7 @@ try{
     await shot('05-Shrine',2305)
     report.initial=await readState()
     if(touchFight){
-        await touchDuel(p,{report,shot,clock})
+        await touchDuel(p,{report,shot,clock,lord:trial&3})
     }else if(MOBILE){
         const [W,H]=report.initial.resolution
         const {width,height}=p.viewportSize()
@@ -309,9 +309,17 @@ try{
             await photoButton(0)
             await shot('15-HUD',289)
             assert.equal(await p.evaluate(()=>document.body.dataset.photo),'0','did not return from camera')
+            // Yuki opens with a spear warning which replaces the draw meter.
+            // Pin her with the fox first, then charge while that meter is visible.
+            const snow=(trial&3)===2
+            if(snow){
+                const start=clock()
+                await tap(98,273)
+                await wait(Math.max(0,1140-(clock()-start)*1000))
+            }
             const draw={x:(W-354*q)*width/W,y:(H-228*q)*height/H,id:0}
             await cdpt.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[draw]})
-            await shot('15-Iaido',855)
+            await shot('15-Iaido',snow?730:855)
             report.charged=await readDrawBar(p,true)
             await cdpt.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
             await shot('15-Release',229)

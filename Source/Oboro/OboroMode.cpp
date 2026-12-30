@@ -1,4 +1,5 @@
 #include "OboroMode.h"
+#include "OboroFrostPlayer.h"
 #include "OboroLayout.h"
 #include "OboroSpace.h"
 #include "AudioDevice.h"
@@ -120,6 +121,8 @@ void AOboroDuel::EndPlay(const EEndPlayReason::Type Reason)
 }
 FVector AOboroDuel::LabelPosition() const
 {
+    if(Frost&&Fight.trial.boss==Oboro::Yuki)
+        return Frost->GetComponentLocation()+FVector(0,0,258);
     return Joints.IsValidIndex(Oboro::BoneCount)?
         Joints[Oboro::BoneCount]->GetComponentLocation()+FVector(0,0,152):FVector::ZeroVector;
 }
@@ -129,6 +132,7 @@ void AOboroDuel::RestartMatch()
     if(!bPlayback)MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'restart'}));});
 #endif
     Fight=Oboro::Match(Fight.trial);Fight.cinematic=false;
+    if(Frost)Frost->ResetPose();
     Cursor=0;Screen=-1;
     if(!bScrubbing)Tape.Reset();
     Remainder=Recoil=Flash=ReplayLock=0;

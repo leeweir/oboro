@@ -20,6 +20,9 @@ void AOboroCanvas::DrawHUD()
     AOboroDuel* Duel=Cast<AOboroDuel>(GetOwningPawn());
     if(Duel)Duel->bToolbarVisible=false;
     if(!Canvas||!Duel||!Atlas)return;
+#if WITH_EDITOR
+    if(Duel->FrostLens>0)return;
+#endif
     namespace UI=OboroUI;
     using OboroSpace::Ramp;
     const float* S=Duel->Sample.stats;
@@ -207,7 +210,16 @@ void AOboroCanvas::DrawHUD()
     }
     if(S[Stat::IntroTime]>.0f&&S[Stat::IntroTime]<4.078f)
     {
-        Paint(UI::Brand,{W*.174f,H*.432f},.677f,Ramp(S[Stat::IntroTime],.728f,1.063f)*(1-Ramp(S[Stat::IntroTime],3.341f,3.74f)));
+        const float T=S[Stat::IntroTime];
+        const bool bFrost=Lord==Oboro::Yuki;
+        const float Mask=bFrost?1-Ramp(T,1.444f,1.638f):1-Ramp(T,3.341f,3.74f);
+        Paint(UI::Brand,{W*.174f,H*.432f},.677f,Ramp(T,.728f,1.063f)*Mask);
+        if(bFrost&&T>1.65f&&T<2.81f&&W>H)
+        {
+            const float Alpha=Ramp(T,1.721f,1.975f)*(1-Ramp(T,2.543f,2.79f));
+            Paint(Names[Lord],{W*.823f,H*.423f-27*Q},.571f,Alpha,Gold);
+            Paint(Arts[Lord],{W*.823f,H*.423f+24*Q},1.19f,Alpha);
+        }
         if(S[Stat::IntroTime]<3.88f)Paint(UI::Skip,{W-78*Q,H-28*Q},.585f);
         return;
     }
