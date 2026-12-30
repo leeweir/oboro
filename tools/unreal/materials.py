@@ -225,6 +225,7 @@ for d in json.loads((stage/'Materials.json').read_text())['materials']:
     if d['id']<17:surface(d,True)
 # Use depth-writing coverage instead of stacking dozens of additive layers.
 g=Graph('M_Reflection',unlit=True)
+prop(g.asset,'used_with_skeletal_mesh',True)
 prop(g.asset,'blend_mode',ue.BlendMode.BLEND_MASKED)
 pos=g.make('WorldPosition')
 age=g.scalar('Age')

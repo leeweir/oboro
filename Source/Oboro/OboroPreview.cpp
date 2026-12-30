@@ -71,7 +71,7 @@ void AOboroPreview::SyncPreview()
         D.Rehearse(Step,Held,X,Y);
         D.Fight.step(Step,X,Y,D.Queued,Held);
         D.Queued=0;
-        D.History.record(D.Fight);D.Rain.record(D.Fight);
+        D.TracePose();
         D.Fight.cues=0;
     }
     D.Sample.build(D.Fight);D.Dress(0);D.View(0);D.Atmosphere(0);

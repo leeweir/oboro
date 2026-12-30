@@ -1,4 +1,5 @@
 #include "OboroMode.h"
+#include "OboroGuardian.h"
 #include "OboroSpace.h"
 #include "Camera/CameraComponent.h"
 
@@ -59,7 +60,7 @@ void AOboroDuel::Refraction(float Dt)
     if(Fight.you.act==Oboro::Prepare)
     {
         const float Power=S[Stat::Charge];
-        const FVector Hilt=Joints[Oboro::Saya]->GetComponentLocation();
+        const FVector Hilt=Swordsman->Point(Oboro::Ward::Edge_L);
         const FVector Centre=Hilt-Z*6.;
         Bloom(Centre,117,62,Ice,Power*.53f);
         Bloom(Centre,39+Power*98,Power> .98f?5:2,Cloud,Power);
@@ -110,20 +111,20 @@ void AOboroDuel::Refraction(float Dt)
     const int32 Arm=Fight.activeArm();
     if(Arm>=0)
     {
-        const FVector Source=Joints[Oboro::BoneCount+Oboro::HighLeftBlade+3*Arm]->GetComponentLocation();
+        const FVector Source=Guardians[Oboro::Akaki]->Point(Oboro::Ward::Fist0+3*(Arm^1));
         const float Level=.28f+.61f*S[Stat::BossProgress];
         Bloom(Source,103,86,Sun,Level);
         Bloom(Source,98,6,Cloud,Level*.71f);
     }
     if((Events&Oboro::Sever)&&Fight.lastArm>=0)
     {
-        const auto P=Joints[Oboro::BoneCount+Oboro::HighLeftFore+3*Fight.lastArm]->GetComponentLocation();
+        const auto P=Guardians[Oboro::Akaki]->Point(Oboro::Ward::Hinge0+3*(Fight.lastArm^1));
         Burst(P,71,Fire);
     }
     if(Fight.lastArm>=0&&Fight.severAge<.547f)
     {
         const float Age=Fight.severAge;
-        const auto At=Joints[Oboro::BoneCount+Oboro::HighLeftBlade+3*Fight.lastArm]->GetComponentLocation();
+        const auto At=Guardians[Oboro::Akaki]->Point(Oboro::Ward::Fist0+3*(Fight.lastArm^1));
         for(int32 N=0;N<20;++N)
         {
             const double A=N*2.399;
@@ -174,7 +175,7 @@ void AOboroDuel::Refraction(float Dt)
         const FVector Edge(0,0,108);
         Beam(A+Edge,B+Edge,FVector(0,0,1.26),Cloud,Impact,Impact);
         Beam(A+Edge,B+Edge,FVector(0,0,17),Ice,.15f*Impact,.27f*Impact);
-        const FVector Body=Ghost[0]->GetComponentLocation();
+        const FVector Body=Shade?Shade->Point(Oboro::Ward::Hips):Boss;
         Bloom(Body,252,198,Ice,Signal*.374f);
         if(Events&Oboro::EchoStrike)Burst(At+Edge,52,Ice);
     }

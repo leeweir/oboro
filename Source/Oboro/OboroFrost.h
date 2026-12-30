@@ -31,4 +31,8 @@ public:
 
     UFUNCTION(BlueprintCallable,Category="Frost",meta=(DevelopmentOnly))
     static UOboroFrost* BakeFrost(bool bMotionOnly=false);
+
+    /** Editor-only FSK1 import for the four procedurally animated combatants. */
+    UFUNCTION(BlueprintCallable,Category="Oboro",meta=(DevelopmentOnly))
+    static USkeletalMesh* BakeGuardian(const FString& Role);
 };

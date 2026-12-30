@@ -8,7 +8,7 @@ import {referee} from '../../worker/judge.js'
 import {arm,take} from './record.mjs'
 import {checkRun} from './outcome.mjs'
 import {hudChecks} from '../hud-check.mjs'
-import {watchBattle,readDrawBar} from '../duel-vision.mjs'
+import {watchBattle,readDrawBar,sampleDrawBar} from '../duel-vision.mjs'
 import {touchDuel} from './touch-duel.mjs'
 import {checkPostcard} from './postcard-check.mjs'
 
@@ -319,8 +319,9 @@ try{
             }
             const draw={x:(W-354*q)*width/W,y:(H-228*q)*height/H,id:0}
             await cdpt.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[draw]})
-            await shot('15-Iaido',snow?730:855)
-            report.charged=await readDrawBar(p,true)
+            report.chargeSamples=await sampleDrawBar(p,true,snow?730:855)
+            report.charged=Math.max(...report.chargeSamples)
+            await shot('15-Iaido')
             await cdpt.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
             await shot('15-Release',229)
             report.released=await readDrawBar(p,true)

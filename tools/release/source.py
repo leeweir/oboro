@@ -6,6 +6,10 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 root=Path(__file__).resolve().parents[2]
 os.chdir(root)
 selected=['Oboro.uproject','Source','Content/Oboro','Content/Stage','Art/Sculpt','Art/Mix','Art/Audio',
+          'Art/Studies/Guardians-02','Art/Studies/Guardians-Combat','Art/Studies/Yuki-02','Art/Studies/Yuki-Combat',
+          'Art/Concepts/Guardians-02','Art/Concepts/Sakuya-02','Art/Concepts/Yuki-02/README.md',
+          *Path('Art/Concepts/Yuki-02').glob('*.png'),'output/pdf/Oboro-Comparison.pdf',
+          'Showcase/Guardians-02','Showcase/Guardians-Combat','Showcase/Yuki-02','Showcase/Yuki-Combat',
           'Art/Library','Art/UI','Platforms/Wasm/Config','Config','tools','web','tests','Showcase/Blender','Showcase/V2','Showcase/V3',
           'worker/cloudflare.config.ts','worker/index.js','worker/judge.js','worker/leaderboard.js',
           'worker/package.json','worker/package-lock.json','worker/referee.cpp','worker/referee.wasm','worker/schema.sql',
@@ -29,7 +33,8 @@ for name in selected:
     for path in top.rglob('*') if top.is_dir() else (top,):
         if any(p in {'node_modules','__pycache__','.DS_Store','Intermediate','DerivedDataCache'} for p in path.parts):continue
         if not path.is_file() or path.is_symlink():continue
-        if path.suffix.lower() in {'.pyc','.blend1','.blend2','.log','.tmp'}:continue
+        if path.suffix.lower() in {'.pyc','.blend1','.blend2','.log','.tmp','.mp4','.zip'}:continue
+        if top.parts[0]=='Showcase' and path.suffix.lower()=='.blend':continue
         assert not any(p.startswith('.') and p not in {'.gitignore','.gitattributes','.github','.githooks'}
                        for p in path.parts),path
         assert root in path.resolve().parents
@@ -64,6 +69,12 @@ with ZipFile(partial) as z:
                  'tools/webgpu/pages.py','tools/webgpu/pages-parts.js','tools/webgpu/pages-check.mjs',
                  'tools/webgpu/pages-analytics.js','tools/webgpu/analytics-check.mjs',
                  'tools/webgpu/control-check.mjs','tools/webgpu/upgrade-check.mjs','tools/webgpu/static_worker.py',
+                 'Source/Oboro/GuardianMotion.h','Source/Oboro/GuardianBind.inl',
+                 'tools/forge/armory/forge.sh','tools/forge/armory/wardrobe.py','tools/unreal/guardians.py',
+                 *(f'Content/Oboro/Guardians/SK_{key}.uasset' for key in ('Sakuya','Akaki','Tengu','Raijin')),
+                 *(f'Art/Studies/Guardians-Combat/{key}-Combat.blend' for key in ('Sakuya','Akaki','Tengu','Raijin')),
+                 *(f'Art/Studies/Guardians-02/{key}/{key}-{outfit}.blend' for key in ('Sakuya','Akaki','Tengu','Raijin')
+                   for outfit in ('Atelier','Duel','Relics')),
                  'Source/Oboro/FrameStats.inl','web/schema.js','tools/frame-schema.mjs','tests/interfaces.test.mjs',
                  'tests/invariants.cpp','tests/test_webgpu.py','Art/Sculpt/Ruins.blend',
                  'Content/Oboro/Sculpts/DA_Ruins.uasset','Content/Stage/Ruins.meshbin.gz',

@@ -4,7 +4,11 @@
 
 **[进入游戏](https://leeweir.github.io/oboro/)**　[观看四场实战回放](QA.md#实战和回放)　[实测记录](QA.md)　[打开 UE 工程](Oboro.uproject)
 
-![雪女霜华，UE 双扇换手](Showcase/Yuki-Combat/Yuki-UE-Fans.jpg)
+![朔夜在雨夜拔刀，UE 实机](Showcase/Guardians-Combat/Sakuya.png)
+
+**朔夜与守门人**　点「踏入神社」看朔夜拔刀。按 **B** 可换对手，按 **I** 翻看模型的正面、侧面、背面。战斗中按 **C** 定格，按 **1** 看朔夜，按 **2** 看对手。试试在赤鬼变身时转到他身后看四臂举起兵器，或者在鸦天狗俯冲前查看四翼的折叠。
+
+[战斗骨架与 47 段动作](Art/Studies/Guardians-Combat/README.md)　·　[四人造型工程](Art/Studies/Guardians-02/README.md)　·　[原画与模型对照册](output/pdf/Oboro-Comparison.pdf)　·　[赤鬼展开修罗轮](Showcase/Guardians-Combat/Akaki.png)
 
 **雪女 · 霜华**　打开游戏按 **B**，选择第三位守门人「雪女」，再点「挑战雪女」。右鬓的残面、腰间的双铃和两柄冰扇都已入场。按 **C** 定格，按 **2** 对焦雪女。想直接看一局，可以在「回放录」导入[这场修罗试炼](Showcase/Yuki-Combat/Yuki-Web.oboro)。
 
@@ -16,14 +20,14 @@
 
 | 对手 | 应对 | Blender 原件 | 三视图 |
 | --- | --- | --- | --- |
-| 赤鬼武者 | 弹反断臂，镜界里横移避开两次残影。 | [武士与赤鬼](Art/Sculpt/Warriors.blend) | [赤鬼](Showcase/V3/Akaki-views.jpg) · [朔夜](Showcase/V3/Sakuya-views.jpg) |
-| 鸦天狗 | 刀路锁定后横移，避开俯冲。第二阶段还有一次折返。 | [鸦天狗](Art/Sculpt/Tengu.blend) | [四翼与羽扇](Showcase/V3/Tengu-views.jpg) |
+| 赤鬼武者 | 弹反断臂，镜界里横移避开两次残影。 | [赤鬼](Art/Studies/Guardians-Combat/Akaki-Combat.blend) · [朔夜](Art/Studies/Guardians-Combat/Sakuya-Combat.blend) | [赤鬼](Art/UI/Trials/Guardians/Akaki-views.jpg) · [朔夜](Art/UI/Trials/Guardians/Sakuya-views.jpg) |
+| 鸦天狗 | 刀路锁定后横移，避开俯冲。第二阶段还有一次折返。 | [鸦天狗](Art/Studies/Guardians-Combat/Tengu-Combat.blend) | [四翼与羽扇](Art/UI/Trials/Guardians/Tengu-views.jpg) |
 | 雪女 | 冰花记住你刚才的位置。沿圆阵切线移动，第二阶段提防三连冰刺。 | [霜华](Art/Studies/Yuki-02/Yuki-Frostbride.blend) · [动作](Art/Studies/Yuki-Combat/Yuki-Combat.blend) | [双扇与冰轮](Art/UI/Trials/Frost-views.jpg) |
-| 雷公 | 雷环将触脚时迎着它向前闪避。第二阶段留精力穿第二道雷环。 | [雷公](Art/Sculpt/Raijin.blend) | [七鼓与双槌](Showcase/V3/Raijin-views.jpg) |
+| 雷公 | 雷环将触脚时迎着它向前闪避。第二阶段留精力穿第二道雷环。 | [雷公](Art/Studies/Guardians-Combat/Raijin-Combat.blend) | [七鼓与双槌](Art/UI/Trials/Guardians/Raijin-views.jpg) |
 
 | 风葬 · 鸦天狗 | 霜华 · 雪女 | 万钧 · 雷公 |
 | --- | --- | --- |
-| ![UE 实机，鸦天狗](Showcase/V3/Tengu.jpg) | ![UE 实机，雪女](Showcase/Yuki-Combat/Yuki-UE-Intro.jpg) | ![UE 实机，雷公](Showcase/V3/Raijin.jpg) |
+| ![UE 实机，鸦天狗](Showcase/Guardians-Combat/Tengu.png) | ![UE 实机，雪女](Showcase/Guardians-Combat/Frost.png) | ![UE 实机，雷公](Showcase/Guardians-Combat/Raijin.png) |
 
 ## 修罗试炼 · 3.0
 
@@ -100,7 +104,8 @@
 
 ## 查看与修改
 
-- 用 Blender 5.3 打开 [Oboro.blend](Art/Sculpt/Oboro.blend)。贴图已打包，赤鬼对决时间轴共 1717 帧，每秒 30 帧，包含 19 个标记。其他三位对手各有独立的模型、武器、关节层级和演示动画。
+- UE 网页版、原生版和串流版使用[新版角色](Art/Studies/Guardians-Combat/README.md)和[雪女](Art/Studies/Yuki-Combat/README.md)。`GuardianMotion.h` 负责握柄、足底校正以及发束、披风、羽翼和雷鼓的跟随。使用 `bash tools/forge/armory/forge.sh` 重建四份战斗工程，再执行 `npm run ue:build` 和 `bash tools/unreal/guardians.sh` 导入。已提交的 UE 网格可以直接使用。
+- 独立的轻量版仍用原有模型。用 Blender 5.3 打开 [Oboro.blend](Art/Sculpt/Oboro.blend)。贴图已打包，赤鬼对决时间轴共 1717 帧，每秒 30 帧，包含 19 个标记。其他三位对手各有独立的模型、武器、关节层级和演示动画。
 - 在 Unreal Engine 5.9 中打开 [Oboro.uproject](Oboro.uproject)，默认地图是 [MoonShrine](Content/Oboro/Maps/MoonShrine.umap)。按 Play 进入实战。原生游戏中，待战、暂停和结算时可用数字 1 至 4 换人，Tab 切换难度。榜单、每日试炼、图鉴和回放在 UE 网页直跑版和轻量版中提供。编辑时选中大纲中的「Oboro · Preview frame」，修改「Preview frame (30 fps)」后查看「Oboro · Director」相机。预览使用临时生成的场景，角色不需要逐个拖入地图。
 - `Source/Oboro/Duel.h` 以每秒 120 步处理连招、精力、受击停顿、格挡、变身和敌人决策。`Pose.h`、`Kinematics.h`、`Spirit.h` 驱动关节和镜头。`BladeHistory.h`、`RainTrace.h` 保存刀尖轨迹和水面接触。`Ruins.h` 驱动石灯、断片和倒悬神社，`Framing.h` 为窄屏调整镜头。
 - 帧数据的字段名和次序见 `Source/Oboro/FrameStats.inl`。修改字段、关节或相关枚举后运行 `npm run wasm`，同步生成 `web/schema.js`、`web/duel.wasm` 与 `worker/referee.wasm`。布局版本不一致时轻量版会停止初始化。更新 Three.js 时请运行 `npm test` 和 `npm run playtest`，检查自定义着色器插入位置和实际渲染。

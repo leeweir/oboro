@@ -1,4 +1,5 @@
 #include "OboroMode.h"
+#include "OboroGuardian.h"
 #include "OboroFrostPlayer.h"
 #include "OboroSpace.h"
 #include "Framing.h"
@@ -38,15 +39,15 @@ void AOboroDuel::SetupStage()
 {
     using namespace OboroSpace;
     USceneComponent* Anchor=GetRootComponent();
-    for(int32 I=0;I<2*Oboro::BoneCount;++I)
+    // Retain the two origin anchors for the floor and realm. All body
+    // joints now live inside PoseableMesh; the fox keeps its own rig.
+    Joints.SetNum(Oboro::SpiritStart);
+    for(int32 I=0;I<2;++I)
     {
-        int32 J=I%Oboro::BoneCount,Base=Oboro::Parent[J];
-        USceneComponent* Pivot=NewObject<USceneComponent>(this);
+        auto* Pivot=NewObject<USceneComponent>(this);
         Pivot->SetMobility(EComponentMobility::Movable);
-        Pivot->SetupAttachment(Base<0?Anchor:Joints[I-J+Base].Get());
-        Pivot->RegisterComponent();
-        if(I==Oboro::BoneCount)Pivot->SetRelativeScale3D(FVector(1.17));
-        Joints.Add(Pivot);
+        Pivot->SetupAttachment(Anchor);Pivot->RegisterComponent();
+        Joints[I*Oboro::BoneCount]=Pivot;
     }
     for(int32 K=0;K<Oboro::SpiritBones;++K)
     {
@@ -56,15 +57,6 @@ void AOboroDuel::SetupStage()
         Pivot->SetupAttachment(ParentIndex<0?Anchor:Joints[Oboro::SpiritStart+ParentIndex].Get());
         Pivot->RegisterComponent();Joints.Add(Pivot);
     }
-    for(int32 K=0;K<Oboro::Aureole;++K)
-    {
-        auto* Pivot=NewObject<USceneComponent>(this);
-        Pivot->SetMobility(EComponentMobility::Movable);
-        const int32 Base=Oboro::Parent[K];
-        Pivot->SetupAttachment(Base<0?Anchor:Ghost[Base].Get());
-        if(!K)Pivot->SetRelativeScale3D(FVector(1.17));
-        Pivot->RegisterComponent();Ghost.Add(Pivot);
-    }
     for(int32 K=0;K<Oboro::RuinCount;++K)
     {
         auto* Pivot=NewObject<USceneComponent>(this);
@@ -73,9 +65,15 @@ void AOboroDuel::SetupStage()
     }
     Glass=Surface(TEXT("M_Reflection"));
     Surfaces.SetNum(80);
-    if(!LoadSculpt(TEXT("Warriors"))||!EquipLord(Fight.trial.boss)||!LoadSculpt(TEXT("Sanctuary"))||!LoadSculpt(TEXT("Spirit"))||!LoadSculpt(TEXT("Ruins")))
+    if(!EquipLord(Fight.trial.boss))
     {
-        UE_LOG(LogTemp,Error,TEXT("Native Oboro mesh assets missing. Run tools/unreal/import.sh"));
+        UE_LOG(LogTemp,Error,TEXT("Native mesh assets missing. Check the Oboro scenery, Frost and Guardians packages."));
+        return;
+    }
+    for(const TCHAR* Name:OboroScenery::Assemblies)
+    {
+        if(LoadSculpt(Name))continue;
+        UE_LOG(LogTemp,Error,TEXT("Missing or incompatible Oboro scenery package DA_%s."),Name);
         return;
     }
     Air=Surface(TEXT("M_Sky"));
@@ -212,41 +210,34 @@ void AOboroDuel::Dress(float Dt)
             Joints[Oboro::SpiritStart+K]->SetRelativeLocationAndRotation(World(J),Turn(J.rx,J.ry,J.rz));
         }
     }
-    for(int32 K=0;K<Oboro::SpiritStart;++K)
-    {
-        const Oboro::Joint& J=Sample.pose[K/Oboro::BoneCount][K%Oboro::BoneCount];
-        FVector Position=World(J);
-        if(K==Oboro::BoneCount)Position.Z*=1.17;
-        Joints[K]->SetRelativeLocationAndRotation(Position,Turn(J.rx,J.ry,J.rz));
-    }
     const bool bFrost=Frost&&Fight.trial.boss==Oboro::Yuki;
-    if(bFrost)Frost->Follow(Fight,S[Stat::Ash]);
-    USceneComponent* Disc=Joints[Oboro::BoneCount+Oboro::Aureole];
-    USceneComponent* Demon=Joints[Oboro::BoneCount];
-    if(Demon->IsVisible()!=(S[Stat::Ash]<.998f))Demon->SetVisibility(S[Stat::Ash]<.998f,true);
-    const bool bUnfurled=S[Stat::Halo]>.002f;
-    if(Disc->IsVisible()!=bUnfurled)Disc->SetVisibility(bUnfurled,true);
-    for(int32 Arm=0;Arm<4;++Arm)
+    UOboroGuardian* Enemy=Guardians[Fight.trial.boss];
+    Swordsman->Advance(Fight,Sample);
+    if(Enemy)Enemy->Advance(Fight,Sample);
+    if(Fight.cues)
     {
-        auto* Limb=Joints[Oboro::BoneCount+Oboro::HighLeft+3*Arm].Get();
-        const float Size=Fight.armSize(Arm);
-        const bool bPresent=bUnfurled&&Size>.002f;
-        if(bPresent)Limb->SetRelativeScale3D(FVector(Size));
-        if(Limb->IsVisible()!=bPresent)Limb->SetVisibility(bPresent,true);
+        const Oboro::Frame::Edge Edges[2]={Swordsman->Edge(),Enemy?Enemy->Edge():Oboro::Frame::bladeEdge(Sample.pose[1],1)};
+        const auto Impact=Sample.collision(Fight,Edges);
+        Sample.stats[Stat::ContactX]=Impact.x;
+        Sample.stats[Stat::ContactY]=Impact.y;
+        Sample.stats[Stat::ContactZ]=Impact.z;
     }
-    const bool bGhost=Fight.shadowLive();
-    if(Ghost[0]->IsVisible()!=bGhost)Ghost[0]->SetVisibility(bGhost,true);
-    if(bGhost)
+    Swordsman->Follow(Fight,Sample);
+    if(bFrost)Frost->Follow(Fight,S[Stat::Ash]);
+    else Enemy->Follow(Fight,Sample);
+    Joints[0]->SetWorldLocation(Swordsman->Point(Oboro::Ward::Hips));
+    const auto& Root=Sample.pose[1][Oboro::Root];
+    Joints[Oboro::BoneCount]->SetWorldLocation(bFrost?World(Root.x,Root.y*1.17,Root.z):Enemy->Point(Oboro::Ward::Hips));
+    if(Shade)
     {
-        Reflected.buildEcho(Fight);
-        for(int32 K=0;K<Ghost.Num();++K)
+        const bool bGhost=Fight.shadowLive()&&Fight.trial.boss==Oboro::Akaki;
+        if(Shade->IsVisible()!=bGhost)Shade->SetVisibility(bGhost);
+        if(bGhost)
         {
-            const auto& J=Reflected.pose[1][K];
-            FVector Position=World(J);
-            if(!K)Position.Z*=1.17;
-            Ghost[K]->SetRelativeLocationAndRotation(Position,Turn(J.rx,J.ry,J.rz));
+            Reflected.buildEcho(Fight);
+            Shade->Follow(Fight,Reflected,true);
+            Glass->SetScalarParameterValue(TEXT("Age"),S[Stat::EchoT]);
         }
-        Glass->SetScalarParameterValue(TEXT("Age"),S[Stat::EchoT]);
     }
     Ruins.build(Fight);
     for(int32 K=0;K<Relics.Num();++K)
@@ -258,8 +249,6 @@ void AOboroDuel::Dress(float Dt)
         const auto& J=Part.transform;
         Relics[K]->SetRelativeTransform(FTransform(Turn(J.rx,J.ry,J.rz),World(J),FVector(Part.scale)));
     }
-    const float Scale=S[Stat::Halo];
-    Disc->SetRelativeScale3D(FVector(FMath::Max(.001f,Scale)));
     const bool bWinter=Fight.trial.boss==Oboro::Yuki,bStorm=Fight.trial.boss==Oboro::Raijin;
     const float Phase=S[Stat::Eclipse],Dawn=S[Stat::Dawn];
     const float Realm=bWinter?.63f*Phase:bStorm?.284f*Phase:S[Stat::Realm];
@@ -315,10 +304,9 @@ void AOboroDuel::Dress(float Dt)
     }
     for(int32 K=0;K<2;++K)
     {
-        USceneComponent* Sword=Joints[K*Oboro::BoneCount+Oboro::Katana];
         const float Exposed=K?1-S[Stat::Ash]:S[Stat::BladeReveal];
         const float Shine=S[Stat::IntroTime]?Ramp(S[Stat::Clock],1.1f,1.4f):1.f;
-        Torches[K]->SetWorldLocation(K&&bFrost?Frost->LightPoint(Fight):Sword->GetComponentTransform().TransformPosition(World((K?1.389:1.295)*Exposed,0,0)));
+        Torches[K]->SetWorldLocation(K&&bFrost?Frost->LightPoint(Fight):(K?Enemy:Swordsman.Get())->Point(Oboro::Ward::Tip_R));
         Torches[K]->SetIntensity(K?(2.55f+8.66f*Charge)*Exposed:(.42f+1.066f*Shine+6.32f*Art)*Exposed);
     }
     Floor->SetVectorParameterValue(TEXT("Player"),Vec(Joints[0]->GetComponentLocation(),.01));
@@ -341,7 +329,7 @@ void AOboroDuel::Dress(float Dt)
     for(int32 I=0;I<4;++I)
     {
         const FVector Sole=I>=2&&bFrost?Frost->Point(I==2?TEXT("foot_L"):TEXT("foot_R")):
-            Joints[Oboro::BoneCount*(I>>1)+Oboro::LFoot+(I%2)]->GetComponentLocation();
+            (I>=2?Enemy:Swordsman.Get())->Point(I%2?Oboro::Ward::Ankle_R:Oboro::Ward::Ankle_L);
         Floor->SetVectorParameterValue(Foot[I],I>=2&&S[Stat::Ash]>.88f?FLinearColor(0,99,0):Vec(Sole,.01));
     }
     static const FName Ripples[5]={TEXT("Step0"),TEXT("Step1"),TEXT("Step2"),TEXT("Step3"),TEXT("Wave")};

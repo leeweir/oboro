@@ -26,7 +26,7 @@ const assets=new Map()
 for(const [name,mime,file] of [
     ['/','text/html; charset=utf-8','tools/stream/client/index.html'],
     ['/scene.css','text/css; charset=utf-8','tools/stream/client/scene.css'],
-    ['/overture.jpg','image/jpeg','Showcase/Blender/Oboro-0042.jpg'],
+    ['/overture.jpg','image/jpeg','Art/UI/Trials/Guardians/Overture.jpg'],
     ['/brush.woff2','font/woff2','web/brush.woff2'],
     ['/OFL.txt','text/plain; charset=utf-8','web/OFL.txt'],
     ['/Epic-LICENSE.txt','text/plain; charset=utf-8','tools/stream/EPIC-LICENSE.md'],

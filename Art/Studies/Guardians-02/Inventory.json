@@ -1,0 +1,312 @@
+{
+  "edition": "Oboro · Characters 02",
+  "software": "Blender 5.3.1 · Cycles · AgX",
+  "notes": [
+    "Cage dimensions in mm include costume and handheld objects before subdivision.",
+    "Animation is limited to the turntable. Rendered geometry and game budgets differ."
+  ],
+  "turntable": {
+    "fps": 24,
+    "frames": 216,
+    "angles": {
+      "Front": 1,
+      "Profile": 55,
+      "Back": 109,
+      "Reverse": 163
+    }
+  },
+  "subjects": [
+    {
+      "id": "Akaki",
+      "name": "镜界 · 赤鬼武者",
+      "files": [
+        {
+          "path": "Akaki/Akaki-Duel.blend",
+          "bytes": 57326900,
+          "sha256": "58038aacce582b00538202f1083f56a28c0ac55d2c22e254a5594286bf1ca5b4"
+        },
+        {
+          "path": "Akaki/Akaki-Atelier.blend",
+          "bytes": 28146526,
+          "sha256": "5b3b7956f3b005b121fd1c894413226b08975f3e42e2272fda6c9374ce1086c3"
+        },
+        {
+          "path": "Akaki/Akaki-Relics.blend",
+          "bytes": 8299047,
+          "sha256": "5519b30e4150ffe9fbfb241d321fd247268ccfcb71072a41b42d70960d26e3a7"
+        }
+      ],
+      "scenes": {
+        "guard": {
+          "character": "Akaki",
+          "scene": "guard",
+          "meshes": 1138,
+          "vertices": 1039098,
+          "faces": 1071984,
+          "splines": 7340,
+          "hairs": 11494,
+          "radius_mm": 1488.61,
+          "cage_mm": [
+            -1268.85,
+            1426.39,
+            0.77,
+            2164.12
+          ],
+          "margin_percent": [
+            1.096,
+            3.241
+          ],
+          "extremes": [
+            "Ōdachi   |   波乱刃文",
+            "Ōdachi   |   波乱刃文",
+            "Gilt horn   |   锻片.L"
+          ]
+        },
+        "studio": {
+          "character": "Akaki",
+          "scene": "studio",
+          "meshes": 677,
+          "vertices": 466278,
+          "faces": 458847,
+          "splines": 5266,
+          "hairs": 11494,
+          "radius_mm": 685.82,
+          "cage_mm": [
+            -650.02,
+            650.02,
+            0.77,
+            2260.43
+          ],
+          "margin_percent": [
+            12.843,
+            4.34
+          ],
+          "extremes": [
+            "Banner   /   破锦 • 家纹",
+            "Sole   /   iron edge",
+            "Gilt horn   |   锻片.L"
+          ]
+        }
+      }
+    },
+    {
+      "id": "Tengu",
+      "name": "风葬 · 鸦天狗",
+      "files": [
+        {
+          "path": "Tengu/Tengu-Duel.blend",
+          "bytes": 77109932,
+          "sha256": "7465564990567f7f278a8ad7237e0fd35d006f0c4987a8e399bdac0eb00d47e1"
+        },
+        {
+          "path": "Tengu/Tengu-Atelier.blend",
+          "bytes": 26234284,
+          "sha256": "ca8b4041f0f3b51049810cbee3aef5d864171ad3c1d6bc7c4f82b0081904068b"
+        },
+        {
+          "path": "Tengu/Tengu-Relics.blend",
+          "bytes": 40617637,
+          "sha256": "b1fb7ac3eed33c71e65dd63e099a537a07bf66a9deac303c0303f5effc9bdbe9"
+        }
+      ],
+      "scenes": {
+        "guard": {
+          "character": "Tengu",
+          "scene": "guard",
+          "meshes": 1615,
+          "vertices": 1323833,
+          "faces": 1254168,
+          "splines": 67604,
+          "hairs": 7236,
+          "radius_mm": 1967.18,
+          "cage_mm": [
+            -1866.43,
+            1866.23,
+            0.15,
+            2191.11
+          ],
+          "margin_percent": [
+            1.371,
+            2.512
+          ],
+          "extremes": [
+            "Rachides   /   羽轴",
+            "Naginata   /   刃文",
+            "Rachides   /   羽轴"
+          ]
+        },
+        "studio": {
+          "character": "Tengu",
+          "scene": "studio",
+          "meshes": 618,
+          "vertices": 449456,
+          "faces": 429414,
+          "splines": 6273,
+          "hairs": 7100,
+          "radius_mm": 479.18,
+          "cage_mm": [
+            -476.8,
+            476.8,
+            0.15,
+            1960.45
+          ],
+          "margin_percent": [
+            18.399,
+            4.427
+          ],
+          "extremes": [
+            "Kote   /   fluting",
+            "Geta   /   single tooth",
+            "Tokin   /   quill.001"
+          ]
+        }
+      }
+    },
+    {
+      "id": "Raijin",
+      "name": "万钧 · 雷公",
+      "files": [
+        {
+          "path": "Raijin/Raijin-Duel.blend",
+          "bytes": 83655075,
+          "sha256": "388fd21558499b31ba76c73f94086702f4c7d0ebaf7b59b5a3daaafca0487aef"
+        },
+        {
+          "path": "Raijin/Raijin-Atelier.blend",
+          "bytes": 50965112,
+          "sha256": "cbb02a8091353d0215d535d4d0b670c015254ecb346a74c60eaa8638226e38f5"
+        },
+        {
+          "path": "Raijin/Raijin-Relics.blend",
+          "bytes": 11014752,
+          "sha256": "25e2463d9d60af4f7783fbc89e28b940250e772e526f8bed2c9006d02f485889"
+        }
+      ],
+      "scenes": {
+        "guard": {
+          "character": "Raijin",
+          "scene": "guard",
+          "meshes": 1052,
+          "vertices": 1581131,
+          "faces": 1610751,
+          "splines": 7087,
+          "hairs": 37030,
+          "radius_mm": 1495.05,
+          "cage_mm": [
+            -1405.36,
+            1401.79,
+            -0.33,
+            2620.31
+          ],
+          "margin_percent": [
+            11.774,
+            2.826
+          ],
+          "extremes": [
+            "Vajra   /   studding",
+            "Waraji   /   stitched sole",
+            "Taiko   /   tension band.028"
+          ]
+        },
+        "studio": {
+          "character": "Raijin",
+          "scene": "studio",
+          "meshes": 621,
+          "vertices": 771078,
+          "faces": 752274,
+          "splines": 5042,
+          "hairs": 37030,
+          "radius_mm": 913.48,
+          "cage_mm": [
+            -912.78,
+            912.78,
+            -0.33,
+            2300.86
+          ],
+          "margin_percent": [
+            12.257,
+            3.457
+          ],
+          "extremes": [
+            "Hand   /   手.L",
+            "Waraji   /   stitched sole.003",
+            "Red crest   /   embers   /   fibers.020"
+          ]
+        }
+      }
+    },
+    {
+      "id": "Sakuya",
+      "name": "月影 · 朔夜",
+      "files": [
+        {
+          "path": "Sakuya/Sakuya-Duel.blend",
+          "bytes": 72161676,
+          "sha256": "6f10e2b3ea399d56cac0391e820ffaa897724e62ed01e5bd45f0491a2b8897c8"
+        },
+        {
+          "path": "Sakuya/Sakuya-Atelier.blend",
+          "bytes": 36603565,
+          "sha256": "aa952cd1d35bdb4502e16277671c3e78746424470da794e8d6fc4fb2e921f3d8"
+        },
+        {
+          "path": "Sakuya/Sakuya-Relics.blend",
+          "bytes": 15073149,
+          "sha256": "882131e400d568eca298b95f6eee7122616d968ee8cf26b822af6e06c0aee9ef"
+        }
+      ],
+      "scenes": {
+        "guard": {
+          "character": "Sakuya",
+          "scene": "guard",
+          "meshes": 682,
+          "vertices": 919857,
+          "faces": 916234,
+          "splines": 14112,
+          "hairs": 14728,
+          "radius_mm": 1534.01,
+          "cage_mm": [
+            -1068.78,
+            1446.0,
+            1.19,
+            1746.25
+          ],
+          "margin_percent": [
+            1.42,
+            2.858
+          ],
+          "extremes": [
+            "Haori   /   frayed edge",
+            "Waraji   /   double welt",
+            "Kasa   /   button"
+          ]
+        },
+        "studio": {
+          "character": "Sakuya",
+          "scene": "studio",
+          "meshes": 596,
+          "vertices": 680124,
+          "faces": 650698,
+          "splines": 11193,
+          "hairs": 14728,
+          "radius_mm": 448.38,
+          "cage_mm": [
+            -431.14,
+            431.14,
+            1.19,
+            1806.6
+          ],
+          "margin_percent": [
+            14.239,
+            4.103
+          ],
+          "extremes": [
+            "Haori   /   frayed edge",
+            "Waraji   /   double welt.002",
+            "Kasa   /   button"
+          ]
+        }
+      }
+    }
+  ]
+}

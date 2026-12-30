@@ -1,4 +1,6 @@
-"""Cut three original UE takes at native speed, retaining the frame-accurate audio events."""
+"""Cut UE viewport takes at native speed and keep the authored gameplay audio events.
+Pass --guardians --capture to record and cut the new cast, or --guardians to recut.
+"""
 import csv
 import json
 import os
@@ -17,17 +19,44 @@ cuts = [
     (5, 1038, 1469), (6, 423, 641), (6, 1188, 1604), (6, 1640, 1796),
     (7, 709, 852), (7, 1281, 1696), (7, 2718, 3184)
 ]
+guardians = '--guardians' in sys.argv
+if guardians:
+    # Same review inputs as tools/forge/armory/review.py. One continuous
+    # recording per boss. Slots are separate from previous review captures.
+    cuts = [
+        (4, 0, 243), (4, 288, 533),
+        (5, 106, 232), (5, 461, 613),
+        (6, 106, 232), (6, 468, 622),
+        (7, 106, 232), (7, 697, 877),
+        (4, 815, 1166), (5, 1034, 1217), (6, 1186, 1360),
+        (7, 1277, 1482), (4, 1790, 2262), (4, 3020, 3424)
+    ]
+    cuts = [(code+240, start, end) for code,start,end in cuts]
 count = sum(end-start for _, start, end in cuts)
 data = dict(seconds=count/rate, count=count, rate=rate, clips=[], quiet=[], dips=[], score=[])
-program = iter(["Mist", "Moon", "Blood", "Resolve"])
+program = iter(["Mist", "Moon", "Blood", "Mirror", "Resolve"] if guardians else ["Mist", "Moon", "Blood", "Resolve"])
 next_song = next(program)
 ffmpeg = os.environ.get("FFMPEG", ".tools/ffmpeg" if Path(".tools/ffmpeg").is_file() else shutil.which("ffmpeg"))
 if not ffmpeg:
     raise RuntimeError("Install FFmpeg or set FFMPEG")
-out = Path(os.environ.get("OBORO_TRAILER", "Showcase/Oboro-UE-V3.mp4"))
+default = 'Showcase/Guardians-Combat/Oboro-UE.mp4' if guardians else 'Showcase/Oboro-UE-V3.mp4'
+out = Path(os.environ.get("OBORO_TRAILER", default))
 out.parent.mkdir(exist_ok=True, parents=True)
-folder = Path('.tools/trials-film')
+folder = Path('.tools/guard-combat/capture' if guardians else '.tools/trials-film')
 folder.mkdir(exist_ok=True, parents=True)
+if guardians and '--capture' in sys.argv:
+    for code in sorted({code for code, _, _ in cuts}):
+        n = max(end for key, _, end in cuts if key == code)
+        print(f'Capturing trial {code-240}, {n} frames', flush=True)
+        log = folder/f'{code}.log'
+        with log.open('w') as fp:
+            subprocess.run(['bash','tools/unreal/review.sh','-OboroFilm',f'-OboroFilmSlot={code}',
+                            f'-OboroFrames={n}',f'-OboroTrial={code-240}','-NoScreenMessages'],
+                           check=True,timeout=1200,stdout=fp,stderr=subprocess.STDOUT,
+                           env=dict(os.environ,WIDTH='1920',HEIGHT='1080'))
+        text = log.read_text()
+        assert f'OBORO FILM complete {n}/{n}' in text and 'OBORO READY live=1' in text
+        assert 'GUARDIAN Sakuya ready' in text and 'Fatal error' not in text
 prefix = folder / 'score'
 offset = 0
 with tempfile.TemporaryDirectory(dir=folder) as tmp:
@@ -66,6 +95,7 @@ with tempfile.TemporaryDirectory(dir=folder) as tmp:
         '-c:v', 'libx264', '-preset', 'fast', '-crf', '18', '-threads', '9', '-colorspace', 'bt709',
         '-color_primaries', 'bt709', '-color_trc', 'bt709', '-c:a', 'aac', '-b:a', '256k',
         '-movflags', '+faststart', '-metadata', 'title=胧月 叁 · 百鬼夜行 | 修罗试炼',
-        '-metadata', 'comment=Unreal Engine 5.9 gameplay, three fixed-step takes', str(out)
+        '-metadata', 'comment=Unreal Engine 5.9 gameplay, four fixed-step takes' if guardians
+        else 'comment=Unreal Engine 5.9 gameplay, three fixed-step takes', str(out)
     ], check=True)
 print(out, count, 'frames', len(data['clips']), 'sound events', data['score'])

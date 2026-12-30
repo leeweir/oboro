@@ -14,7 +14,7 @@ struct BladeHistory
     static constexpr int Capacity=48;
     BladeStamp track[2][Capacity];
     float last=0;
-    void record(const Match& m)
+    void record(const Match& m,const Frame::Edge* edges=nullptr)
     {
         float delta=m.clock-last;
         if(delta<=0)return;
@@ -35,8 +35,8 @@ struct BladeHistory
                 if(t[k].brightness<=0)t[k].ttl=0;
             }
             if(!slash||phase<.134f||phase>.769f)continue;
-            sample.actor(f,i,m);
-            Frame::Edge edge=Frame::bladeEdge(sample.pose[i],i);
+            if(!edges)sample.actor(f,i,m);
+            Frame::Edge edge=edges?edges[i]:Frame::bladeEdge(sample.pose[i],i);
             P base=edge.base;
             float extra=art?1.84f:f.act==LastCut?2.7f:f.act==Iaido?1+m.charge*.54f:
                 i&&f.variant==BloodMoon?1.656f:1.f;

@@ -131,10 +131,18 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock,finger
 // Detect the 234-pixel charge bar, independent of the background and font.
 // The ordinary hit warning is deliberately shorter (148 px).
 export async function readDrawBar(page,touch=false){
-  return page.evaluate(async touch=>{
+  return (await sampleDrawBar(page,touch,0))[0]
+}
+
+// The incoming strike replaces the charge bar with a shorter parry prompt.
+// Sample throughout the hold, before the screenshot or late warning can
+// obscure it. Keep the full sequence to diagnose input latency and overlap.
+export async function sampleDrawBar(page,touch,holdMs){
+  return page.evaluate(async ({touch,holdMs})=>{
     const track=document.querySelector('#canvas').captureStream(30).getVideoTracks()[0]
-    try{
-      const image=await new ImageCapture(track).grabFrame()
+    const grabber=new ImageCapture(track)
+    const read=async()=>{
+      const image=await grabber.grabFrame()
       const w=image.width,h=image.height,tall=w<h
       const q=Math.max(.54,Math.min(2.7,w/(tall?628:1370),h/(tall?908:790)))
       const y=h-(tall?476:touch?236:133)*q
@@ -154,6 +162,17 @@ export async function readDrawBar(page,touch=false){
         best=Math.max(best,count)
       }
       return best
+    }
+    const until=performance.now()+holdMs
+    const widths=[]
+    try{
+      if(holdMs)await new Promise(resolve=>setTimeout(resolve,330))
+      do{
+        widths.push(await read())
+        if(performance.now()>=until)break
+        await new Promise(resolve=>setTimeout(resolve,24))
+      }while(performance.now()<until)
+      return widths
     }finally{track.stop()}
-  },touch)
+  },{touch,holdMs})
 }

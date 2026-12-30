@@ -1,4 +1,5 @@
 #include "OboroMode.h"
+#include "OboroGuardian.h"
 #include "OboroFrostPlayer.h"
 #include "OboroSpace.h"
 #include "ProceduralMeshComponent.h"
@@ -185,9 +186,8 @@ void AOboroDuel::Atmosphere(float Dt)
             }
             continue;
         }
-        const FTransform Sword=Joints[Oboro::BoneCount*K+Oboro::Katana]->GetComponentTransform();
         const float Reveal=K?1-S[Stat::Ash]:S[Stat::BladeReveal];
-        const FVector End=Sword.TransformPosition(World(K?1.467:1.319*Reveal,.041,0));
+        const FVector End=(K?Guardians[Fight.trial.boss]:Swordsman)->Point(Oboro::Ward::Tip_R);
         FColor Hue=K?Hot:Cold;
         const float Warning=K&&Fight.oni.act==Oboro::Windup?S[Stat::BossProgress]:0;
         Light(End,68,68,Hue,(.372f+.44f*Warning)*Reveal);
@@ -352,7 +352,7 @@ void AOboroDuel::Atmosphere(float Dt)
     const FColor ChangeTint=Fight.mirror||bWinter?Cold:bStorm?FColor(66,255,197):Hot;
     if(Flags&Oboro::Enrage)Burst(Boss,118,ChangeTint);
     if(Flags&Oboro::Finish)Burst(Contact,97,Gold);
-    if(Flags&Oboro::Sheathe)Burst(Joints[Oboro::Saya]->GetComponentLocation(),14,Cold);
+    if(Flags&Oboro::Sheathe)Burst(Swordsman->Point(Oboro::Ward::Edge_L),14,Cold);
     if(S[Stat::Ash]>.11f&&S[Stat::Ash]<.97f&&Dt>0)
     {
         for(int32 I=0;I<3;++I)

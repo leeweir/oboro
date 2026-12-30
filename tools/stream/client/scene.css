@@ -5,7 +5,7 @@ body,html{overflow:hidden;background:#05060b;color:#fff2d5;touch-action:none;hei
 #scene{cursor:default;background:#040509}
 #scene video{display:block;object-fit:contain;outline:none}
 #arrival{z-index:2;isolation:isolate;transition:opacity .38s;background:#050a12}
-#photo{background:url(/overture.jpg) center 40% / cover;filter:contrast(1.08) saturate(.94)}
+#photo{background:url(/overture.jpg) center 19% / cover;filter:contrast(1.08) saturate(.94)}
 .ink{background:radial-gradient(ellipse at 54% 37%,transparent 25%,#080d1c40 56%,#050612af 110%),linear-gradient(90deg,#030710f5,#050915aa 23%,#02071300 54%),linear-gradient(0deg,#0b080fc4 -4%,transparent 44%)}
 .maples i{position:absolute;display:block;top:-12%;left:var(--x);width:var(--w);aspect-ratio:1;animation:fall var(--t) linear infinite;animation-delay:var(--d);background:linear-gradient(156deg,#fab355,#d7321e 45%,#690d0e);clip-path:polygon(48% 0,58% 32%,72% 11%,68% 44%,97% 26%,75% 61%,96% 65%,57% 72%,52% 100%,48% 70%,10% 75%,25% 63%,0 45%,31% 47%,13% 16%,41% 35%)}
 @keyframes fall{0%{transform:translate3d(0,0,0) rotate(25deg)}45%{transform:translate3d(-10vw,58vh,0) rotate(145deg) rotateY(90deg)}100%{transform:translate3d(-29vw,120vh,0) rotate(310deg) rotateY(391deg)}}
@@ -34,7 +34,7 @@ aside b{font-family:Georgia,"Songti SC",serif;font-weight:600;color:#f7cb86}
 body.live #arrival{opacity:0;pointer-events:none}
 body.live #arrival[hidden]{display:none}
 #flash{background:#fff4dd;opacity:0;pointer-events:none;z-index:4}
-@media(max-aspect-ratio:5/6){#photo{background-position:69% 42%}.ink{background:linear-gradient(transparent 16%,#0a0d1663 44%,#070811db 94%)}article{top:68%;left:50%;font-size:min(19vw,10vh)}aside{left:50%;bottom:4%}button{margin-top:7vh}}
+@media(max-aspect-ratio:5/6){#photo{background-position:58% 29%}.ink{background:linear-gradient(transparent 16%,#0a0d1663 44%,#070811db 94%)}article{top:68%;left:50%;font-size:min(19vw,10vh)}aside{left:50%;bottom:4%}button{margin-top:7vh}}
 @media(max-height:610px){article{top:45%}button{margin-top:7.3vh}aside{font-size:12px;bottom:5%}}
 @media(max-height:455px){article{top:43%}aside>div:nth-child(even){display:none!important}}
 @media(max-height:350px){aside{display:none}article{top:50%;font-size:56px}}

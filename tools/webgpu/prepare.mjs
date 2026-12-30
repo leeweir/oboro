@@ -16,20 +16,23 @@ const css=read('tools/stream/client/scene.css')
   .replaceAll('/overture.jpg','./shell/overture.jpg')
   .replaceAll('/brush.woff2','./shell/brush.woff2')
   .replace('body,html{',':host{')
-// UE has the Frostbride rig. Keep the original lightweight model paired
-// with its own portrait and plate in the Three.js build.
-const portraits=['Akaki','Tengu','Frost','Raijin'].map(k=>'data:image/jpeg;base64,'+readFileSync('Art/UI/Trials/'+k+'.jpg').toString('base64'))
-const cuts=JSON.parse(read('Art/UI/Trials/angles.json'))
+// Use the combatants present in the UE build. The small WebGL client
+// still reads its own matching plates from Showcase/V3.
+const trialArt='Art/UI/Trials/'
+const portrait=name=>trialArt+(name==='Frost'?'':'Guardians/')+name+'.jpg'
+const portraits=['Akaki','Tengu','Frost','Raijin'].map(name=>
+  'data:image/jpeg;base64,'+readFileSync(portrait(name)).toString('base64'))
 const studies=['Akaki','Tengu','Yuki','Raijin','Sakuya'].map(name=>{
   const file=name+'-views.jpg'
-  if(name==='Yuki'){
-    // Three equal 896 px columns from the approved Blender turntable.
-    copyFileSync('Art/UI/Trials/Frost-views.jpg',resolve(dest,file))
-    return {file:'./shell/'+file,cuts:[0,1/3,2/3,1],equipment:'金缮残面　·　冰轮　·　双扇'}
+  const equipment={
+    Akaki:'赤鬼面　·　大太刀　·　四臂修罗轮',
+    Tengu:'乌金面　·　四翼　·　薙刀与羽扇',
+    Yuki:'金缮残面　·　冰轮　·　双扇',
+    Raijin:'羊角　·　七曜雷鼓　·　双金刚杵',
+    Sakuya:'白狐面　·　竹笠　·　月鹤羽织'
   }
-  copyFileSync('Showcase/V3/'+file,resolve(dest,file))
-  if(cuts[name]?.length!==4)throw Error('Missing study dimensions for '+name)
-  return {file:'./shell/'+file,cuts:cuts[name]}
+  copyFileSync(trialArt+(name==='Yuki'?'Frost-views.jpg':'Guardians/'+file),resolve(dest,file))
+  return {file:'./shell/'+file,cuts:[0,1/3,2/3,1],equipment:equipment[name]}
 })
 const arrival=read('tools/webgpu/arrival.js')
   .replace('/*records*/null',()=>records.toString())
@@ -42,7 +45,7 @@ const arrival=read('tools/webgpu/arrival.js')
   .replace('/*scene*/null',()=>JSON.stringify('<style>'+css+'</style>'+body))
 writeFileSync(resolve(dest,'arrival.js'),arrival)
 for (const [from,file] of [
-  ['Showcase/Blender/Oboro-0042.jpg','overture.jpg'],
+  [trialArt+'Guardians/Overture.jpg','overture.jpg'],
   ['web/brush.woff2','brush.woff2'],
   ['web/OFL.txt','OFL.txt']
 ])copyFileSync(from,resolve(dest,file))

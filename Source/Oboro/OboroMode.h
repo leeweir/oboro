@@ -15,6 +15,7 @@
 #include "OboroMode.generated.h"
 
 class UOboroFrostPlayer;
+class UOboroGuardian;
 class UCameraComponent;
 class UMaterialInstanceDynamic;
 class UProceduralMeshComponent;
@@ -110,7 +111,9 @@ private:
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Floor;
     UPROPERTY() TObjectPtr<UOboroFrostPlayer> Frost;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Joints;
-    UPROPERTY() TArray<TObjectPtr<USceneComponent>> Ghost;
+    UPROPERTY() TObjectPtr<UOboroGuardian> Swordsman;
+    UPROPERTY() TObjectPtr<UOboroGuardian> Guardians[4];
+    UPROPERTY() TObjectPtr<UOboroGuardian> Shade;
     UPROPERTY() TArray<TObjectPtr<USceneComponent>> Relics;
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> Glass;
     Oboro::Frame Reflected{};
@@ -176,13 +179,13 @@ private:
     bool TrialMenu(APlayerController* PC);
     void BeginTrial(int32 Code,bool bWatch);
     void FixedStep(int32 Keys);
+    void TracePose();
     void SaveRun();
     void Rehearse(float Step,int32& Held,float& X,float& Y);
     void SetupStage();
     UProceduralMeshComponent* NewMesh(USceneComponent* Attach, bool bShadow);
     UMaterialInstanceDynamic* Surface(const FString& Name);
     bool LoadSculpt(const FString& File);
-    TArray<TWeakObjectPtr<USceneComponent>> Costumes[4];
     bool EquipLord(int32 LordID);
     int32 Dressed=-1;
     UMaterialInstanceDynamic* Pigment(int32 Joint,int32 Mat);

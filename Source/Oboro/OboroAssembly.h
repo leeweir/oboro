@@ -5,6 +5,13 @@
 
 class UStaticMesh;
 
+// The cook and the stage share this list. Old rigid versions of the five
+// combatants remain editable, but are no longer needed by UE players.
+namespace OboroScenery
+{
+    inline constexpr const TCHAR* Assemblies[]={TEXT("Sanctuary"),TEXT("Spirit"),TEXT("Ruins")};
+}
+
 USTRUCT()
 struct FOboroLantern
 {

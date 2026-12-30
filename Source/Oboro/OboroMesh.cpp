@@ -1,4 +1,5 @@
 #include "OboroMode.h"
+#include "OboroGuardian.h"
 #include "OboroFrostPlayer.h"
 #include "OboroSpace.h"
 #include "ProceduralMeshComponent.h"
@@ -55,26 +56,34 @@ UMaterialInstanceDynamic* AOboroDuel::Pigment(int32 Joint,int32 Mat)
 bool AOboroDuel::EquipLord(int32 LordID)
 {
     if(Dressed==LordID)return true;
-    static const TCHAR* Names[]={TEXT("Warriors"),TEXT("Tengu"),TEXT("Yuki"),TEXT("Raijin")};
     if(LordID<0||LordID>=4)return false;
-    if(LordID==Oboro::Yuki&&!Frost)
+    auto Equip=[&](TObjectPtr<UOboroGuardian>& Slot,Oboro::Ward::Kind Kind,UMaterialInstanceDynamic* Echo=nullptr)
+    {
+        if(Slot)return true;
+        auto* Model=NewObject<UOboroGuardian>(this);
+        if(!Model->AttachToDuel(GetRootComponent(),Kind,Echo))
+        {
+            UE_LOG(LogTemp,Error,TEXT("OBORO GUARDIAN missing native skin %d"),int32(Kind));
+            Model->DestroyComponent();
+            return false;
+        }
+        Slot=Model;
+        return true;
+    };
+    if(!Equip(Swordsman,Oboro::Ward::Kind::Sakuya))return false;
+    const bool bFrost=LordID==Oboro::Yuki;
+    if(bFrost&&!Frost)
     {
         auto* Rig=NewObject<UOboroFrostPlayer>(this);
         if(Rig->AttachToDuel(GetRootComponent()))Frost=Rig;
-        else Rig->DestroyComponent();
+        else {Rig->DestroyComponent();return false;}
     }
-    const bool bFrost=LordID==Oboro::Yuki&&Frost;
-    if(!bFrost&&Costumes[LordID].IsEmpty()&&!LoadSculpt(Names[LordID]))return false;
-    if(Frost)
-    {
-        Frost->SetHiddenInGame(!bFrost);
-        Frost->ResetPose();
-    }
-    // Ancestor visibility changes with ash and limb animation. Keep costumes
-    // on a separate flag so reviving a bone cannot reveal the previous lord.
+    if(!bFrost&&!Equip(Guardians[LordID],Oboro::Ward::opponent(LordID)))return false;
+    if(LordID==Oboro::Akaki&&(!Glass||!Equip(Shade,Oboro::Ward::Kind::Akaki,Glass)))return false;
+    if(Frost){Frost->SetHiddenInGame(!bFrost);Frost->ResetPose();}
     for(int32 K=0;K<4;++K)
-        for(auto& Piece:Costumes[K])
-            if(Piece.IsValid())Piece->SetHiddenInGame(bFrost||K!=LordID);
+        if(Guardians[K])Guardians[K]->SetHiddenInGame(K!=LordID);
+    if(Shade)Shade->SetVisibility(false);
     Dressed=LordID;
     return true;
 }
@@ -85,12 +94,11 @@ bool AOboroDuel::LoadSculpt(const FString& File)
     const UOboroAssembly* Set=LoadObject<UOboroAssembly>(nullptr,*Path);
     if(!Set||Set->Pieces.IsEmpty())return false;
     const bool bRelic=File==TEXT("Ruins");
-    const int32 LordID=File==TEXT("Tengu")?1:File==TEXT("Yuki")?2:File==TEXT("Raijin")?3:0;
     auto& Parents=bRelic?Relics:Joints;
     for(const FOboroPiece& Piece:Set->Pieces)
     {
         const int32 Joint=Piece.Joint;
-        if(!Piece.Mesh||(Joint!=-1&&!Parents.IsValidIndex(Joint)))return false;
+        if(!Piece.Mesh||(Joint!=-1&&(!Parents.IsValidIndex(Joint)||!Parents[Joint])))return false;
         UStaticMeshComponent* Mesh=NewObject<UStaticMeshComponent>(this);
         Mesh->SetMobility(EComponentMobility::Movable);
         Mesh->SetupAttachment(Joint<0?GetRootComponent():Parents[Joint].Get());
@@ -106,23 +114,6 @@ bool AOboroDuel::LoadSculpt(const FString& File)
             Mesh->SetMaterial(Slot,Pigment(bRelic?-1:Joint,Piece.Paint[Slot]));
         }
         Mesh->RegisterComponent();
-        // Linked sculpt data. The echo owns only transforms and a single
-        // optical material, so it doesn't duplicate vertex buffers or lights.
-        const int32 Bone=Joint-Oboro::BoneCount;
-        if(!bRelic&&Bone>=0&&Bone<Oboro::BoneCount)Costumes[LordID].Add(Mesh);
-        if(!bRelic&&File==TEXT("Warriors")&&Ghost.IsValidIndex(Bone))
-        {
-            UStaticMeshComponent* Shade=NewObject<UStaticMeshComponent>(this);
-            Shade->SetMobility(EComponentMobility::Movable);
-            Shade->SetupAttachment(Ghost[Bone].Get());
-            Shade->SetStaticMesh(Piece.Mesh);
-            Shade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            Shade->SetGenerateOverlapEvents(false);
-            Shade->SetCanEverAffectNavigation(false);
-            Shade->SetCastShadow(false);Shade->SetReceivesDecals(false);
-            for(int32 Slot=0;Slot<Piece.Paint.Num();++Slot)Shade->SetMaterial(Slot,Glass);
-            Shade->RegisterComponent();
-        }
     }
     Lanterns.Append(Set->Lanterns);
     UE_LOG(LogTemp,Display,TEXT("Oboro loaded %s: %d triangles, %d static meshes, %d lanterns"),*File,Set->Triangles,Set->Pieces.Num(),Set->Lanterns.Num());

@@ -1,6 +1,6 @@
 // Exercise the actual UE input path using a standard browser pad and observe
 // rendered canvas pixels, the audio mix and normal public gameplay events.
-import {readDrawBar} from '../duel-vision.mjs'
+import {readDrawBar,sampleDrawBar} from '../duel-vision.mjs'
 import {chromium} from 'playwright-core'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -112,8 +112,9 @@ try{
     // A fresh match leaves the full draw window clear of the first hit.
     await key('p');await wait(163);await key('r');await wait(312)
     const shoulder=pressed=>p.evaluate(pressed=>{pad.buttons[5]={pressed,value:+pressed}},pressed)
-    await shoulder(true);await wait(805)
-    report.charged=await readDrawBar(p)
+    await shoulder(true)
+    report.chargeSamples=await sampleDrawBar(p,false,805)
+    report.charged=Math.max(...report.chargeSamples)
     await p.screenshot({path:out+'/iaido.jpg',quality:95})
     await shoulder(false);await wait(165)
     report.released=await readDrawBar(p)

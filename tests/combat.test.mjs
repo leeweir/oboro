@@ -243,3 +243,12 @@ test('foot contacts and sword transitions remain continuous at 120 Hz',()=>{
   execFileSync(process.env.CXX||'clang++',['tests/motion.cpp','-O2','-std=c++20','-Wall','-Wextra','-Werror','-o','.tools/test-motion'])
   execFileSync('.tools/test-motion')
 })
+
+test('UE guardians keep grips aligned, arms within reach and weapon tips above ground in all 47 takes',()=>{
+  mkdirSync('.tools',{recursive:true})
+  execFileSync(process.env.CXX||'clang++',['tools/forge/armory/takes.cpp','-I','Source/Oboro',
+    '-O2','-std=c++20','-Wall','-Wextra','-Werror','-o','.tools/test-guardians'])
+  const report=execFileSync('.tools/test-guardians',{encoding:'utf8'})
+  const counts=Array.from(report.matchAll(/(\d+) takes\s+(\d+) frames/g),m=>[+m[1],+m[2]])
+  assert.deepEqual(counts,[[13,1109],[12,1070],[11,972],[11,972]])
+})

@@ -1,4 +1,5 @@
 #include "OboroMode.h"
+#include "OboroGuardian.h"
 #include "OboroFrostPlayer.h"
 #include "OboroLayout.h"
 #include "OboroSpace.h"
@@ -123,6 +124,8 @@ FVector AOboroDuel::LabelPosition() const
 {
     if(Frost&&Fight.trial.boss==Oboro::Yuki)
         return Frost->GetComponentLocation()+FVector(0,0,258);
+    if(const auto* Model=Guardians[Fight.trial.boss].Get())
+        return Model->Point(Oboro::Ward::Skull)+FVector(0,0,Fight.trial.boss==Oboro::Tengu?49:67);
     return Joints.IsValidIndex(Oboro::BoneCount)?
         Joints[Oboro::BoneCount]->GetComponentLocation()+FVector(0,0,152):FVector::ZeroVector;
 }
@@ -133,6 +136,9 @@ void AOboroDuel::RestartMatch()
 #endif
     Fight=Oboro::Match(Fight.trial);Fight.cinematic=false;
     if(Frost)Frost->ResetPose();
+    if(Swordsman)Swordsman->ResetPose();
+    if(Guardians[Fight.trial.boss])Guardians[Fight.trial.boss]->ResetPose();
+    if(Shade){Shade->ResetPose();Shade->SetVisibility(false);}
     Cursor=0;Screen=-1;
     if(!bScrubbing)Tape.Reset();
     Remainder=Recoil=Flash=ReplayLock=0;

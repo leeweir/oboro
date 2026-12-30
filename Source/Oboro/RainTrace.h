@@ -36,7 +36,7 @@ struct RainTrace
         return {point.x,point.z};
     }
     void strike(V centre){rings[4]={centre.x,centre.z,.001f};}
-    void record(const Match& m)
+    void record(const Match& m,const V* soles=nullptr)
     {
         const float dt=m.clock-last;
         last=m.clock;
@@ -54,7 +54,7 @@ struct RainTrace
                 float lift=f.feet.height[side]*8*f.feet.grounded;
                 if((lifts[k]>.138f&&lift<=.138f)||(contact&&side==(i?1:0))||dash)
                 {
-                    const V at=plant(m,i,side);
+                    const V at=soles?soles[k]:plant(m,i,side);
                     rings[k]={at.x,at.z,.001f};
                 }
                 lifts[k]=lift;

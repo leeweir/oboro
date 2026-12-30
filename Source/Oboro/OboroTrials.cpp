@@ -1,4 +1,5 @@
 #include "OboroMode.h"
+#include "OboroGuardian.h"
 #include "GameFramework/PlayerController.h"
 #include "Components/AudioComponent.h"
 #include "InputCoreTypes.h"
@@ -37,8 +38,7 @@ void AOboroDuel::FixedStep(int32 Keys)
         }
     }
     Fight.input(Keys);
-    History.record(Fight);
-    Rain.record(Fight);
+    TracePose();
     if(!bPlayback&&Fight.started&&!bEnding)
     {
         ++Cursor;
@@ -46,6 +46,33 @@ void AOboroDuel::FixedStep(int32 Keys)
         if(Cursor<=Oboro::ReplayLimit)Tape.Add(Keys);
 #endif
     }
+}
+
+// Record the actual solved grip and ankle points at the combat step.
+// GPU skinning and material updates still happen once per displayed frame.
+void AOboroDuel::TracePose()
+{
+    if(Fight.clock==History.last)return;
+    Sample.build(Fight);
+    Oboro::Frame::Edge Edges[2];
+    Oboro::V Soles[4];
+    for(int32 I=0;I<2;++I)
+    {
+        auto* Model=I?Guardians[Fight.trial.boss].Get():Swordsman.Get();
+        if(Model)
+        {
+            Model->Advance(Fight,Sample);
+            Edges[I]=Model->Edge();
+            for(int32 Side=0;Side<2;++Side)Soles[2*I+Side]=Model->Plant(Side);
+        }
+        else
+        {
+            Edges[I]=Oboro::Frame::bladeEdge(Sample.pose[I],I);
+            for(int32 Side=0;Side<2;++Side)Soles[2*I+Side]=Oboro::RainTrace::plant(Fight,I,Side);
+        }
+    }
+    History.record(Fight,Edges);
+    Rain.record(Fight,Soles);
 }
 
 void AOboroDuel::SaveRun()

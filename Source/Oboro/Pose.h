@@ -537,18 +537,18 @@ struct Frame
         return {origin+rotation.x*(.181f*scale),
                 origin+(rotation*P{actorIndex?1.456f:1.326f,.028f,0})*scale};
     }
-    P collision(const Match& m)const
+    P collision(const Match& m,const Edge* equipped=nullptr)const
     {
         P point={m.contact.x,1.28f,m.contact.z};
         if(m.cues&Mikiri){point.y=.169f;return point;}
         if(!(m.cues&(Parry|Block|Hit|Hurt|Judgement)))return point;
         const bool foe=(m.cues&Hurt)!=0;
-        const Edge a=bladeEdge(pose[foe?1:0],foe?1:0);
+        const Edge a=equipped?equipped[foe?1:0]:bladeEdge(pose[foe?1:0],foe?1:0);
         const P u=a.tip-a.base;
-        const float aa=u.dot(u);
+        const float aa=maxf(.000001f,u.dot(u));
         if(m.cues&(Parry|Block))
         {
-            const Edge b=bladeEdge(pose[1],1);
+            const Edge b=equipped?equipped[1]:bladeEdge(pose[1],1);
             const P v=b.tip-b.base,w=a.base-b.base;
             const float ab=u.dot(v),bb=v.dot(v),ac=u.dot(w),bc=v.dot(w);
             const float denominator=aa*bb-ab*ab;

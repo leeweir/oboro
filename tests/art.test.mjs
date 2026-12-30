@@ -199,6 +199,28 @@ test('UE Frostbride ships complete native motion and both illustrated selection 
     assert.equal(data.readUInt32LE(0),0x9e2a83c1,key)
   }
   for(const [file,w,h] of [['Frost.jpg',600,750],['Frost-views.jpg',3*896,1120]]){
+    checkPlate(file,w,h)
+  }
+})
+test('UE guardian selections point to native skins, skeletons, materials and original art plates',()=>{
+  const materials='Banner Edge Jade Lacquer Light Metal Patina Silk Skin Tress Wing'.split(' ')
+  function asset(name){
+    const chunk=readFileSync('Content/Oboro/Guardians/'+name+'.uasset')
+    assert.equal(chunk.readUInt32LE(0),0x9e2a83c1,name)
+    return chunk
+  }
+  for(const key of materials)asset('M_Ward_'+key)
+  checkPlate('Guardians/Overture.jpg',2240,1260)
+  for(const [key,h] of Object.entries({Sakuya:730,Akaki:954,Tengu:716,Raijin:924})){
+    const skin=asset('SK_'+key)
+    asset('SKEL_'+key)
+    assert(skin.includes('SKEL_'+key)&&skin.includes('M_Ward_'),key)
+    assert(!skin.includes('/Users/')&&!skin.includes('/home/'),key)
+    if(key!=='Sakuya')checkPlate('Guardians/'+key+'.jpg',600,750)
+    checkPlate('Guardians/'+key+'-views.jpg',3600,h)
+  }
+})
+function checkPlate(file,w,h){
     const data=readFileSync('Art/UI/Trials/'+file)
     assert.equal(data.readUInt16BE(0),0xffd8)
     assert(!data.includes('Blender:File:')&&!data.includes('/Users/')&&!data.includes('/home/'),file)
@@ -207,5 +229,4 @@ test('UE Frostbride ships complete native motion and both illustrated selection 
     while(offset<data.length-10&&![0xffc0,0xffc2].includes(data.readUInt16BE(offset)))
       offset+=data.readUInt16BE(offset+2)+2
     assert.deepEqual([data.readUInt16BE(offset+7),data.readUInt16BE(offset+5)],[w,h],file)
-  }
-})
+}

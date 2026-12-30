@@ -18,9 +18,9 @@
 
 namespace FrostImport
 {
-template <typename T> T* Asset(const FString& Name)
+template <typename T> T* Asset(const FString& Name,const FString& Folder=TEXT("Frost"))
 {
-    const FString Path=TEXT("/Game/Oboro/Frost/")+Name;
+    const FString Path=FString(TEXT("/Game/Oboro"))/Folder/Name;
     UPackage* Package=CreatePackage(*Path);
     Package->FullyLoad();
     T* Item=FindObject<T>(Package,*Name);
@@ -34,15 +34,15 @@ template <typename T> T* Asset(const FString& Name)
     return Item;
 }
 
-// Generated locally by tools/forge/hoarfrost. All vectors are already in UE centimetres.
+// Generated locally by tools/forge/hoarfrost or tools/forge/armory. All vectors are already in UE centimetres.
 struct FInput
 {
     TArray<uint8> Bytes;
     int32 At=0;
     bool bOK=true;
-    bool Load(const TCHAR* Name)
+    bool Load(const TCHAR* Name,const FString& Folder=TEXT("Frost"))
     {
-        return FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectDir()/TEXT("Intermediate/Frost")/Name));
+        return FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectDir()/TEXT("Intermediate")/Folder/Name));
     }
     template<typename T> T Read()
     {
@@ -72,14 +72,16 @@ struct FVertex
     float Sign;
 };
 
-bool Skin(UOboroFrost* Set)
+bool Skin(UOboroFrost* Set,const FString& Role=TEXT("Frostbride"),USkeletalMesh** Out=nullptr)
 {
+    const FString Folder=Set?TEXT("Frost"):TEXT("Guardians");
+    const FString Filename=Set?FString(TEXT("frost.skin")):Role+TEXT(".skin");
     FInput Src;
-    if(!Src.Load(TEXT("frost.skin"))||Src.Read<uint32>()!=0x314B5346)return false;
+    if(!Src.Load(*Filename,Folder)||Src.Read<uint32>()!=0x314B5346)return false;
     const int32 Bones=Src.Read<int32>(),Slots=Src.Read<int32>(),Count=Src.Read<int32>(),Faces=Src.Read<int32>();
     if(Bones<2||Bones>255||Slots<1||Slots>32||Count<3||Count>2000000||Faces<1||Faces>3000000)return false;
-    USkeleton* Skeleton=Asset<USkeleton>(TEXT("SKEL_Frost"));
-    USkeletalMesh* Mesh=Asset<USkeletalMesh>(TEXT("SK_Frostbride"));
+    USkeleton* Skeleton=Asset<USkeleton>(Set?FString(TEXT("SKEL_Frost")):TEXT("SKEL_")+Role,Folder);
+    USkeletalMesh* Mesh=Asset<USkeletalMesh>(TEXT("SK_")+Role,Folder);
     FMeshDescription D;
     FSkeletalMeshAttributes Attr(D);
     Attr.Register();
@@ -106,7 +108,7 @@ bool Skin(UOboroFrost* Set)
     for(int32 I=0;I<Slots;++I)
     {
         const FName Name=Src.Name();
-        const FString Path=FString::Printf(TEXT("/Game/Oboro/Frost/%s.%s"),*Name.ToString(),*Name.ToString());
+        const FString Path=FString::Printf(TEXT("/Game/Oboro/%s/%s.%s"),*Folder,*Name.ToString(),*Name.ToString());
         auto* Mat=LoadObject<UMaterialInterface>(nullptr,*Path);
         if(!Mat)return false;
         Materials.Emplace(Mat,true,false,Name,Name);
@@ -124,8 +126,11 @@ bool Skin(UOboroFrost* Set)
     auto Tangents=Attr.GetVertexInstanceTangents();
     auto Signs=Attr.GetVertexInstanceBinormalSigns();
     auto Colors=Attr.GetVertexInstanceColors();
-    Set->Contour.Reset();
-    Set->LeftSole.Reset();Set->RightSole.Reset();
+    if(Set)
+    {
+        Set->Contour.Reset();
+        Set->LeftSole.Reset();Set->RightSole.Reset();
+    }
     const int32 Left=Bind.FindBoneIndex(TEXT("foot_L")),Right=Bind.FindBoneIndex(TEXT("foot_R"));
     TMap<FIntVector,int32> Samples;
     TArray<uint8> Fabric;
@@ -161,7 +166,7 @@ bool Skin(UOboroFrost* Set)
         }
         if(Weights.IsEmpty()||!Src.bOK||Points[Vertex].ContainsNaN()||V.N.ContainsNaN()||V.T.ContainsNaN()||V.UV.ContainsNaN())return false;
         Skinning.Set(Vertex,MakeArrayView(Weights));
-        if(Pin.Position.Z<.64)
+        if(Set&&Pin.Position.Z<.64)
         {
             for(int32 J=0;J<4;++J)
             {
@@ -170,7 +175,7 @@ bool Skin(UOboroFrost* Set)
                 if(Pin.Index[J]==Right)Set->RightSole.Add(Pin.Position);
             }
         }
-        if(Type&&Pin.Position.Z<(Type==2?91.:47.))
+        if(Set&&Type&&Pin.Position.Z<(Type==2?91.:47.))
         {
             const FVector P=Pin.Position;
             const FIntVector Cell(FMath::RoundToInt(P.X*.41),FMath::RoundToInt(P.Y*.41),
@@ -224,9 +229,13 @@ bool Skin(UOboroFrost* Set)
     Skeleton->UpdateReferencePoseFromMesh(Mesh);
     Skeleton->SetPreviewMesh(Mesh);
     Mesh->PostEditChange();
-    Set->Body=Mesh;
-    Set->Triangles=Faces;
-    UE_LOG(LogTemp,Display,TEXT("OBORO FROST %d verts, %d tris, %d bones, %d slots"),Count,Faces,Bones,Slots);
+    if(Set)
+    {
+        Set->Body=Mesh;
+        Set->Triangles=Faces;
+    }
+    if(Out)*Out=Mesh;
+    UE_LOG(LogTemp,Display,TEXT("OBORO SKIN %s %d verts, %d tris, %d bones, %d slots"),*Role,Count,Faces,Bones,Slots);
     return true;
 }
 
@@ -286,6 +295,19 @@ bool Dances(UOboroFrost* Set)
 }
 }
 #endif
+
+USkeletalMesh* UOboroFrost::BakeGuardian(const FString& Role)
+{
+#if WITH_EDITOR
+    if(Role==TEXT("Sakuya")||Role==TEXT("Akaki")||Role==TEXT("Tengu")||Role==TEXT("Raijin"))
+    {
+        USkeletalMesh* Mesh=nullptr;
+        if(FrostImport::Skin(nullptr,Role,&Mesh))return Mesh;
+        UE_LOG(LogTemp,Error,TEXT("OBORO SKIN failed for %s. Check Intermediate/Guardians."),*Role);
+    }
+#endif
+    return nullptr;
+}
 
 UOboroFrost* UOboroFrost::BakeFrost(bool bMotionOnly)
 {
