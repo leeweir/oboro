@@ -72,7 +72,7 @@ void AOboroDuel::SetupStage()
     }
     Glass=Surface(TEXT("M_Reflection"));
     Surfaces.SetNum(80);
-    if(!LoadSculpt(TEXT("Warriors"))||!LoadSculpt(TEXT("Sanctuary"))||!LoadSculpt(TEXT("Spirit"))||!LoadSculpt(TEXT("Ruins")))
+    if(!LoadSculpt(TEXT("Warriors"))||!EquipLord(Fight.trial.boss)||!LoadSculpt(TEXT("Sanctuary"))||!LoadSculpt(TEXT("Spirit"))||!LoadSculpt(TEXT("Ruins")))
     {
         UE_LOG(LogTemp,Error,TEXT("Native Oboro mesh assets missing. Run tools/unreal/import.sh"));
         return;
@@ -257,8 +257,12 @@ void AOboroDuel::Dress(float Dt)
     }
     const float Scale=S[Stat::Halo];
     Disc->SetRelativeScale3D(FVector(FMath::Max(.001f,Scale)));
-    const float Realm=S[Stat::Realm],Dawn=S[Stat::Dawn];
-    const float Blood=S[Stat::Eclipse]*(1-Realm);
+    const bool bWinter=Fight.trial.boss==Oboro::Yuki,bStorm=Fight.trial.boss==Oboro::Raijin;
+    const float Phase=S[Stat::Eclipse],Dawn=S[Stat::Dawn];
+    const float Realm=bWinter?.63f*Phase:bStorm?.284f*Phase:S[Stat::Realm];
+    const float Blood=bWinter?0.f:bStorm?.428f*Phase:Phase*(1-Realm);
+    const float Bolt=bStorm&&Fight.burstAge<.384f?
+        Ramp(Fight.burstAge,0,.049f)*(1-Ramp(Fight.burstAge,.049f,.384f)):0;
     for(UMaterialInstanceDynamic* Layer:{Air.Get(),Floor.Get()})
     {
         Layer->SetScalarParameterValue(TEXT("Eclipse"),Blood);
@@ -272,7 +276,9 @@ void AOboroDuel::Dress(float Dt)
     Haze->SetFogInscatteringColor(SkyLight(FLinearColor(.046f,.095f,.172f),FLinearColor(.241f,.071f,.042f),
         FLinearColor(.056f,.184f,.23f),FLinearColor(.567f,.413f,.263f)));
     Moonlight->SetLightColor(SkyLight(Hex(0xa1d5ff),Hex(0xff663b),Hex(0x8befe5),Hex(0xffdaa5)));
-    Moonlight->SetIntensity(3.67f+1.14f*Realm+4.863f*Dawn);
+    if(bStorm)Moonlight->SetLightColor(SkyLight(Hex(0xa1d5ff),Hex(0x80b098),Hex(0x8affe7),Hex(0xffdaa5)));
+    Moonlight->SetIntensity(3.67f+1.14f*Realm+4.863f*Dawn+Bolt*3.612f);
+    Torches[1]->SetLightColor(Hex(bWinter?0x57beff:bStorm?0x40fbc6:0xff3518));
     Fill->SetLightColor(SkyLight(Hex(0xffc99d),Hex(0xffb88b),Hex(0x9bafff),Hex(0xffedd2)));
     Fill->SetIntensity(1.37f+S[Stat::Bars]*.912f+Dawn*1.52f);
     const float Charge=int32(S[Stat::BossAction])==Oboro::Windup?S[Stat::BossProgress]:0,Art=int32(S[Stat::PlayerAction])==Oboro::Art?FMath::Sin(S[Stat::PlayerProgress]*UE_PI):0;

@@ -21,6 +21,7 @@ SHIPPING = 'Oboro/Binaries/Wasm/Oboro-Wasm-Shipping'
 REQUIRED = {SHIPPING + '.wasm', SHIPPING + '.js', 'Oboro/Content/Paks/Oboro-Wasm.ucas',
             'Oboro/Content/Paks/Oboro-Wasm.pak', 'shell/arrival.js', 'shell/brush.woff2',
             'shell/OFL.txt', 'shell/overture.jpg'}
+STUDIES = {'shell/'+name+'-views.jpg' for name in ('Akaki','Tengu','Yuki','Raijin','Sakuya')}
 ASSET = re.compile(
     r'Engine/(?:Config/StagedBuild_Oboro\.ini|Content/Renderer/TessellationTable\.bin|GlobalShaderCache-[\w-]+\.bin)'
     r'|Oboro/Content/(?:Paks/(?:global|Oboro-Wasm)\.(?:ucas|utoc|pak)|Shader[\w-]+\.(?:stinfo|ushaderbytecode))'
@@ -66,7 +67,7 @@ def validate(root):
     assets = {}
     for item in json.loads((root / 'wasm-cache.json').read_bytes()):
         name = item['url']
-        require(name not in assets and (name in REQUIRED or ASSET.fullmatch(name)),
+        require(name not in assets and (name in REQUIRED or name in STUDIES or ASSET.fullmatch(name)),
                 f'Unexpected cache asset: {name}')
         digest = hashlib.sha1()
         size = 0
@@ -86,6 +87,9 @@ def validate(root):
         require((size, digest.hexdigest()) == (item['size'], item['sha1']), name)
         assets[name] = (size, digest.hexdigest())
     require(REQUIRED <= assets.keys(), f'Missing UE resources: {sorted(REQUIRED - assets.keys())}')
+    # Older builds had no gallery. A new one must serve all five plates.
+    if b'-views.jpg' in (root/'shell/arrival.js').read_bytes():
+        require(STUDIES <= assets.keys(), 'Incomplete character gallery')
     require(b'oboro-duel' in (root / (SHIPPING + '.js')).read_bytes(), 'Missing UE events')
     manifest = json.loads((root / 'wasm-manifest.json').read_bytes())
     require(manifest and all(assets.get(row['url']) == (row['size'], row['sha1'])

@@ -26,6 +26,41 @@ struct Axes
         float a=sinf(rx),b=cosf(rx),c=sinf(ry),d=cosf(ry),e=sinf(rz),f=cosf(rz);
         return {{d*f+c*a*e,b*e,d*a*e-c*f},{c*a*f-d*e,b*f,c*e+d*a*f},{b*c,-a,b*d}};
     }
+    static Axes interpolate(Axes a,Axes b,float t)
+    {
+        // Shortest-arc quaternion blend. Diagonal branches keep the axis
+        // stable across pi when a wrist turns over into a reverse cut.
+        struct Q {float x,y,z,w;};
+        auto quat=[](Axes r)->Q
+        {
+            const float tr=r.x.x+r.y.y+r.z.z;
+            if(tr>0)
+            {
+                const float d=2*sqrtf(1+tr);
+                return {(r.y.z-r.z.y)/d,(r.z.x-r.x.z)/d,(r.x.y-r.y.x)/d,.25f*d};
+            }
+            if(r.x.x>r.y.y&&r.x.x>r.z.z)
+            {
+                const float d=2*sqrtf(1+r.x.x-r.y.y-r.z.z);
+                return {.25f*d,(r.x.y+r.y.x)/d,(r.z.x+r.x.z)/d,(r.y.z-r.z.y)/d};
+            }
+            if(r.y.y>r.z.z)
+            {
+                const float d=2*sqrtf(1+r.y.y-r.x.x-r.z.z);
+                return {(r.x.y+r.y.x)/d,.25f*d,(r.y.z+r.z.y)/d,(r.z.x-r.x.z)/d};
+            }
+            const float d=2*sqrtf(1+r.z.z-r.x.x-r.y.y);
+            return {(r.z.x+r.x.z)/d,(r.y.z+r.z.y)/d,.25f*d,(r.x.y-r.y.x)/d};
+        };
+        Q u=quat(a),v=quat(b);
+        const float s=u.x*v.x+u.y*v.y+u.z*v.z+u.w*v.w<0?-t:t;
+        const float x=u.x*(1-t)+v.x*s,y=u.y*(1-t)+v.y*s;
+        const float z=u.z*(1-t)+v.z*s,w=u.w*(1-t)+v.w*s;
+        const float k=2/(x*x+y*y+z*z+w*w);
+        return {{1-k*(y*y+z*z),k*(x*y+w*z),k*(x*z-w*y)},
+                {k*(x*y-w*z),1-k*(x*x+z*z),k*(y*z+w*x)},
+                {k*(x*z+w*y),k*(y*z-w*x),1-k*(x*x+y*y)}};
+    }
     static Axes along(P vector,P side)
     {
         P up=vector.norm()*-1;

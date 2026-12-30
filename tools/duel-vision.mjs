@@ -1,6 +1,6 @@
 // Read only visible UI in the WebGPU canvas stream or decoded WebRTC video.
 // A test never pokes memory or calls gameplay functions in either UE build.
-export async function watchBattle(page,{stream=false,play=true,keys,clock,fingers}){
+export async function watchBattle(page,{stream=false,play=true,keys,clock,fingers,lord=0}){
   const input=fingers||page.keyboard
   let turns=0,busy=false,finalAt=0
   const wait=n=>page.waitForTimeout(n)
@@ -12,13 +12,17 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock,finger
     keys.push({at,k,line})
     busy=true
     try{
-      if(k==='sidestep'){
+      if(k==='surge'){
+        await input.down('w')
+        await tap('Space')
+        await input.up('w')
+      }else if(k==='sidestep'){
         const side=turns++%2?'d':'a'
         await input.up('j')
         await input.down(side)
         await wait(187)
         await tap('Space')
-        await wait(438)
+        await wait(lord===2?246:438)
         await input.up(side)
         await input.down('j')
       }else if(k==='finish'){
@@ -33,7 +37,7 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock,finger
       }else await tap(k)
     }finally{busy=false}
   })
-  await page.evaluate(({play,stream,touch})=>{
+  await page.evaluate(({play,stream,touch,lord})=>{
     const v=stream?document.querySelector('video'):document.createElement('video')
     if(!stream){v.muted=true;v.srcObject=document.getElementById('canvas').captureStream()}
     window.preview=v
@@ -53,18 +57,19 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock,finger
         return ctx.getImageData(0,0,width,32).data
       }
       const d=sample(h-(touch?240:137)*q)
-      let peak=0,aqua=0,r=0,g=0,cnt=0
+      let peak=0,aqua=0,jade=0,r=0,g=0,cnt=0
       // Short gold bars warn of a hit. A long cyan bar contracts towards
       // the middle as the delayed blade approaches its locked footprint.
       for(let y=22;y<=27;y++){
-        let gold=0,blue=0
+        let gold=0,blue=0,green=0
         for(let x=0;x<width;x++){
           const i=4*(x+y*width),R=d[i],G=d[i+1],B=d[i+2]
           const edge=G-d[i+1-4*width*4]
           if(R>151&&G>113&&B<181&&R-B>43&&G-B>11&&edge>41)gold++
+          if(G>178&&G-R>46&&G-B>24&&edge>38)green++
           if(B>171&&G>156&&G-R>46&&B-R>59&&edge>38)blue++
         }
-        peak=Math.max(peak,gold);aqua=Math.max(aqua,blue)
+        peak=Math.max(peak,gold);aqua=Math.max(aqua,blue);jade=Math.max(jade,green)
       }
       for(let y=14;y<19;y++)for(let x=50;x<194;x+=2){
         const i=4*(y*width+x)
@@ -72,8 +77,11 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock,finger
       }
       const red=r>cnt*103&&r>g*1.9+cnt*9
       window.meterPeak=Math.max(window.meterPeak||0,peak)
-      if(aqua>67&&now>echoUntil){
-        echoUntil=now+1530;locked=now+759
+      if(lord===3&&jade>13&&jade<=41){
+        locked=now+620;echoUntil=locked
+        window.answer('surge',jade)
+      }else if(lord!==3&&aqua>67&&now>echoUntil){
+        echoUntil=now+(lord===2?833:lord===1?1094:1530);locked=now+(lord===2?562:759)
         window.answer('sidestep',aqua)
       }else if(peak>175){
         locked=now+365
@@ -81,7 +89,7 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock,finger
       }else if(peak>(red?(stream?114:119):(stream?88:94))){
         locked=now+453
         window.answer(red?'Space':'k',peak)
-      }else if(echoUntil>0&&total%3===0){
+      }else if((echoUntil>0||lord>0)&&total%3===0){
         // Two sampling strips lie inside the red confirmation panel, away
         // from its type. Require consecutive frames to reject impact flashes.
         const ink=sample(h*.731-16*q)
@@ -90,13 +98,23 @@ export async function watchBattle(page,{stream=false,play=true,keys,clock,finger
           const i=4*(y*width+x)
           if(ink[i]>99&&ink[i]>ink[i+1]*1.72&&ink[i+2]<89)vermilion++
         }
-        still=vermilion>381?still+1:0
+        // The Tengu's dusk sky can fill both strips. The 44px confirmation
+        // plaque also needs a distinct lower edge against the ink backdrop.
+        let outside=0
+        if(vermilion>381){
+          const base=sample(h*.731+26*q)
+          for(const y of [1,7])for(let x=13;x<231;x++){
+            const i=4*(y*width+x)
+            if(base[i]>99&&base[i]>base[i+1]*1.72&&base[i+2]<89)outside++
+          }
+        }
+        still=vermilion>381&&outside<87?still+1:0
         if(still>=2){finishing=true;window.answer('finish',vermilion)}
       }
     }
     v.requestVideoFrameCallback(view)
     if(!stream)return v.play()
-  },{play,stream,touch:!!fingers})
+  },{play,stream,touch:!!fingers,lord})
   return {free:()=>!busy&&!finalAt&&clock()-(keys.at(-1)?.at??0)>.57,
     finished:()=>!!finalAt&&Date.now()-finalAt>6570,cut:()=>!!finalAt}
 }

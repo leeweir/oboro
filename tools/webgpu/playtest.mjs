@@ -3,6 +3,8 @@
 import {chromium} from 'playwright-core'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {records as replayCodec} from '../../web/trials/record.js'
+import {referee} from '../../worker/judge.js'
 import {arm,take} from './record.mjs'
 import {checkRun} from './outcome.mjs'
 import {hudChecks} from '../hud-check.mjs'
@@ -17,6 +19,10 @@ const touchFight=MOBILE&&PLAY
 if(touchFight&&(process.env.TOUCH_CHECK||ENTER))throw Error('Use separate runs for touch-only combat and touch menu checks.')
 const w=Number(WIDTH||1440),h=Number(HEIGHT||900),out=OUT||'.tools/webgpu-local'
 const url=new URL(GAME_URL||'http://127.0.0.1:8900/')
+const codec=replayCodec()
+const chosen=process.env.TRIAL
+const trial=chosen==='daily'?codec.daily(codec.dailyDay(Date.now())):Number(chosen||4)
+assert(codec.valid(trial))
 const checkTheme=!!process.env.CHECK_THEME
 if(checkTheme)assert(url.hostname==='127.0.0.1'&&process.env.MUTE_FIGHT&&(HOLD||PLAY)&&!MOBILE,'CHECK_THEME needs a muted local desktop fight')
 if(TIER)url.searchParams.set('tier',TIER)
@@ -217,7 +223,20 @@ try{
         await shot('01-Turned',537)
     }
     if(CAPTURE)await p.evaluate(()=>window.startOboroCapture())
-    if(ENTER)await key('Enter')
+    if(chosen){
+        const choose=key=>p.locator('#oboro-trials button[data-act="'+key+'"]:visible').first().click()
+        if(chosen==='daily'){
+            await choose('daily')
+            await shot('Selected-daily',190)
+            await choose('today')
+        }else{
+            await choose('roster')
+            await choose('boss'+(trial&3))
+            await choose('rank'+(trial>>2))
+            await shot('Selected-lord',270)
+            await choose('fight')
+        }
+    }else if(ENTER)await key('Enter')
     else if(MOBILE)await p.touchscreen.tap(p.viewportSize().width*.5,p.viewportSize().height*.74)
     else await p.mouse.click(w*.23,h*.69)
     await p.waitForFunction(()=>document.body.dataset.cover==='lifted',null,{timeout:12000})
@@ -331,7 +350,7 @@ try{
             await p.waitForFunction(()=>!document.fullscreenElement,null,{timeout:2200})
             await wait(242);await key('p');await wait(165);await key('r');await wait(312)
         }
-        const test=PLAY||HOLD||QUICK?await watchBattle(p,{play:!!PLAY,keys:report.keys,clock}):null
+        const test=PLAY||HOLD||QUICK?await watchBattle(p,{play:!!PLAY,keys:report.keys,clock,lord:trial&3}):null
         if(process.env.MUTE_FIGHT){
             await key('m')
             await wait(1080)
@@ -386,6 +405,17 @@ try{
     assert.deepEqual(report.httpFailures,[],'HTTP request failed')
     assert.equal(report.errors.length,0)
     if(touchFight||((PLAY||HOLD)&&!MOBILE)){
+        const run=await p.evaluate(()=>JSON.parse(localStorage.getItem('oboro.v3.runs')||'[]')[0])
+        assert(run?.tape,'Missing local replay after the actual match')
+        assert.equal(run.code,trial)
+        const verify=referee(new WebAssembly.Module(readFileSync(new URL('../../worker/referee.wasm',import.meta.url))))
+        const bytes=codec.fromText(run.tape)
+        const judged=verify(bytes)
+        assert(judged,'Replay of UE controls did not produce a result')
+        for(const field of ['code','ticks','result','hits','parries','best'])assert.equal(judged[field],run[field],field)
+        writeFileSync(out+'/Duel.oboro',bytes)
+        report.replay=judged
+        console.log('Verified UE battle via the Worker module',judged)
         report.outcome=await checkRun(browser,out,!!HOLD)
         console.log('HUD',report.outcome)
     }
@@ -395,7 +425,7 @@ try{
         if(touchFight||((PLAY||HOLD)&&!MOBILE)){
             const played=report.milestones.slice(report.milestones.indexOf('start'))
             if(HOLD)assert.deepEqual(played.filter(name=>name!=='blood-moon'),['start','loss','restart'])
-            else assert.deepEqual(played,['start','blood-moon','mirror','finisher','win','restart'])
+            else assert.deepEqual(played,['start','blood-moon',...(trial&3?[]:['mirror']),'finisher','win','restart'])
         }
     }
     if(liveStats){

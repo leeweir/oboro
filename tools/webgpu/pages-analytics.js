@@ -36,7 +36,7 @@
             while (queue.length) {
                 const name = queue.shift()
                 await window.umami.track(props => ({
-                    ...props, url: path, referrer, title: '胧月 · 水月镜界',
+                    ...props, url: path, referrer, title: '胧月 · 修罗试炼',
                     ...(name ? {name} : {})
                 }))
             }
@@ -102,7 +102,7 @@
         } else if (detail === 'mirror' && round === 'second') {
             round = 'mirror'
             send('mirror')
-        } else if (detail === 'finisher' && round === 'mirror') {
+        } else if (detail === 'finisher' && (round === 'mirror' || round === 'second')) {
             round = 'finisher'
             send('finisher')
         } else if ((detail === 'win' || detail === 'loss') && ['playing','second','mirror','finisher'].includes(round)) {

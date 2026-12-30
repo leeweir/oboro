@@ -129,8 +129,10 @@ test('baked Blender sections, palette, geometry and joints are compatible with b
   const g=await run()
   const materials=JSON.parse(readFileSync('Content/Stage/Materials.json')).materials
   assert.equal(materials.length,20)
+  const lords=['Tengu','Yuki','Raijin']
   let triangles=0
-  for(const name of ['Sanctuary','Warriors','Spirit','Ruins']){
+  for(const name of ['Sanctuary','Warriors','Spirit','Ruins',...lords]){
+    const start=triangles
     const data=readFileSync('Content/Stage/'+name+'.meshbin')
     assert(data.equals(gunzipSync(readFileSync('Content/Stage/'+name+'.meshbin.gz'))))
     assert.equal(data.readUInt32LE(),0x4f425232)
@@ -147,6 +149,7 @@ test('baked Blender sections, palette, geometry and joints are compatible with b
       if(name==='Sanctuary')assert.equal(bone,-1)
       if(name==='Ruins')assert(bone>=0&&bone<Relic.Count)
       if(name==='Warriors')assert(bone>=0&&bone<g.count*2)
+      if(lords.includes(name))assert(bone>=g.count&&bone<g.count*2)
       if(name==='Spirit')assert(bone>=2*g.count&&bone<2*g.count+g.spiritParents.length)
       used.add(bone)
       at+=16
@@ -160,8 +163,29 @@ test('baked Blender sections, palette, geometry and joints are compatible with b
       triangles+=i/3
     }
     assert.equal(data.length,at+16*lamps)
+    if(lords.includes(name)){
+      assert(triangles-start>100000&&triangles-start<220000)
+      for(const joint of [Bone.Body,Bone.Head,Bone.Katana,Bone.LFoot,Bone.RFoot])
+        assert(used.has(g.count+joint),name+' missing joint '+joint)
+    }
     if(name==='Ruins')assert.equal(used.size,Relic.Count)
     if(name==='Warriors')for(const j of [Bone.Wheel,Bone.HighLeftBlade,Bone.HighRightBlade,Bone.LowLeftBlade,Bone.LowRightBlade])assert(used.has(g.count+j))
   }
   assert(triangles>1000000)
+})
+
+test('the five public orthographic plates have valid cuts and contain no local file stamp',()=>{
+  const slices=JSON.parse(readFileSync('Art/UI/Trials/angles.json','utf8'))
+  for(const name of ['Sakuya','Akaki','Tengu','Yuki','Raijin']){
+    const cuts=slices[name]
+    assert.equal(cuts.length,4)
+    assert(cuts[0]===0&&cuts[1]>0&&cuts[1]<cuts[2]&&cuts[2]<1&&cuts[3]===1)
+    const files=['Showcase/V3/'+name+'-views.jpg']
+    if(name!=='Sakuya')files.push('Art/UI/Trials/'+name+'.jpg')
+    for(const path of files){
+      const bytes=readFileSync(path)
+      assert.equal(bytes.readUInt16BE(0),0xffd8)
+      assert(!bytes.includes('Blender:File:')&&!bytes.includes('/Users/')&&!bytes.includes('/home/'),path)
+    }
+  }
 })

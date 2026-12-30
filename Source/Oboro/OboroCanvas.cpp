@@ -62,6 +62,14 @@ void AOboroCanvas::DrawHUD()
         DrawRect(A,X,Y,Length*F,Depth);
         DrawRect(B,X,Y,Length*F,Depth*.34f);
     };
+    constexpr FOboroGlyph Names[]={UI::Boss,UI::Tengu,UI::Yuki,UI::Raijin};
+    constexpr FOboroGlyph Ranks[]={UI::Pilgrim,UI::Asura,UI::Abyss};
+    constexpr FOboroGlyph Arts[]={UI::Phase,UI::GaleName,UI::IceName,UI::StormName};
+    constexpr FOboroGlyph Hints[]={UI::TryEcho,UI::GaleTip,UI::IceTip,UI::StormTip};
+    const int32 Lord=Duel->Fight.trial.boss;
+    const auto& Rank=Duel->Fight.trial.day?UI::Daily:Ranks[Duel->Fight.trial.level];
+    const bool bMask=Lord!=Oboro::Akaki;
+    const bool bWatching=Duel->bPlayback;
     if(Duel->bPhoto)
     {
         if(Duel->HidePhotoHUD())return;
@@ -103,7 +111,9 @@ void AOboroCanvas::DrawHUD()
             }
             Paint(Label,{X,Y+Offset*Q},bPrimary?.637f:.511f);
         };
-        Paint(UI::Stage,{X,Y-(bPause?239:196)*Q},.453f);
+        const float LineY=Y-(bPause?239:196)*Q;
+        Paint(Names[Lord],{X-36*Q,LineY},.487f,.94f,Gold);
+        Paint(Rank,{X+56*Q,LineY},.463f,.94f,Gold);
         Paint(bPause?UI::Game:S[Stat::Result]>0?UI::Win:UI::Lose,{X,Y-(bPause?171:123)*Q},.839f);
         if(bPause)
         {
@@ -138,8 +148,11 @@ void AOboroCanvas::DrawHUD()
                 Paint(UI::Unscathed,{X+126*Q,Y-129*Q},.397f+.097f*(1-Seal),Seal);
             }
             if(S[Stat::Result]<0)
-                Paint(S[Stat::Mirror]?UI::TryEcho:int32(S[Stat::BossAttack])==Oboro::BloodMoon?UI::TryEvade:UI::TryParry,{X,Y+54*Q},.54f,.9f);
-            Button(109,UI::Retry,true);
+                Paint(bMask&&S[Stat::BurstAge]<.6f?Hints[Lord]:S[Stat::Mirror]?UI::TryEcho:int32(S[Stat::BossAttack])==Oboro::BloodMoon?UI::TryEvade:UI::TryParry,{X,Y+54*Q},.54f,.9f);
+            if(!bWatching)Button(109,UI::Retry,true);
+#if !defined(PLATFORM_WASM) || !PLATFORM_WASM
+            Paint(UI::NightSelect,{X,Y+177*Q},.486f,.87f,Gold);
+#endif
         }
         return;
     }
@@ -201,7 +214,14 @@ void AOboroCanvas::DrawHUD()
     if(S[Stat::ChangeTime]>0&&S[Stat::ChangeTime]<(S[Stat::Mirror]?3.04f:2.259f))
     {
         const float Fade=S[Stat::Mirror]?.771f:0;
-        Paint(S[Stat::Mirror]?UI::MirrorTitle:UI::BloodMoon,{W*.183f,H*.447f},.696f,
+        if(bMask)
+        {
+            const float Alpha=Ramp(S[Stat::ChangeTime],.276f,.641f)*(1-Ramp(S[Stat::ChangeTime],1.841f,2.116f));
+            Paint(Names[Lord],{W*.192f,H*.447f-43*Q},.657f,Alpha,Gold);
+            Paint(Arts[Lord],{W*.192f,H*.447f+8*Q},1.48f,Alpha);
+            Paint(Hints[Lord],{W*.192f,H*.447f+63*Q},.531f,Alpha);
+        }
+        else Paint(S[Stat::Mirror]?UI::MirrorTitle:UI::BloodMoon,{W*.183f,H*.447f},.696f,
               Ramp(S[Stat::ChangeTime],.313f,.781f)*(1-Ramp(S[Stat::ChangeTime],1.896f+Fade,2.193f+Fade)));
         return;
     }
@@ -246,21 +266,24 @@ void AOboroCanvas::DrawHUD()
     Paint(UI::Hero,{Left+41*Q,Edge+23*Q},.56f);
     Number(FString::Printf(TEXT("%d/100"),int32(S[Stat::PlayerHP])),Left+(Life-37)*Q,Edge+25*Q,.249f);
     const float Icon=L.bTouch?.748f:.501f;
+    if(!bWatching)
+    {
     Duel->bToolbarVisible=true;
     Paint(UI::Option_pause,L.Option(0),Icon);
     Paint(UI::Option_full,L.Option(1),Icon);
     Paint(Duel->bMuted?UI::Option_off:UI::Option_audio,L.Option(2),Icon);
     Paint(UI::Option_camera,L.Option(3),Icon);
+    }
     FVector2D Target;
     APlayerController* PC=GetOwningPlayerController();
     if(PC&&PC->ProjectWorldLocationToScreen(Duel->LabelPosition(),Target)&&Target.Y>46*Q)
     {
         float X=float(Target.X),Y=float(Target.Y);
-        Paint(S[Stat::Mirror]?UI::Shadow:S[Stat::Rage]?UI::Phase:UI::Boss,{X,Y-37*Q},.499f,1.f,int32(S[Stat::BossAction])==Oboro::Windup?Gold:Paper);
+        Paint(bMask?Names[Lord]:S[Stat::Mirror]?UI::Shadow:S[Stat::Rage]?UI::Phase:UI::Boss,{X,Y-37*Q},.499f,1.f,int32(S[Stat::BossAction])==Oboro::Windup?Gold:Paper);
         Meter(X-65*Q,Y-21*Q,130,5,S[Stat::BossHP]/S[Stat::BossMaxHP],Red,Blush);
         Panel(X,Y-11*Q,129*Q,3*Q,FLinearColor(.009f,.019f,.032f,.814f));
         Panel(X,Y-11*Q,1.29f*Q*S[Stat::Posture],3*Q,Gold);
-        if(S[Stat::Rage])
+        if(S[Stat::Rage]&&!bMask)
         {
             const int32 Marks=S[Stat::Mirror]?2:4;
             for(int32 K=0;K<Marks;++K)
@@ -284,9 +307,22 @@ void AOboroCanvas::DrawHUD()
     {
         const auto& Caption=S[Stat::Mirror]?(S[Stat::Seals]>=2?UI::Unsealed:UI::MirrorChapter):
             S[Stat::Rage]?UI::CrimsonChapter:UI::Chapter;
-        Paint(Caption,{Edge+113*Q,H-Edge-44*Q},.587f);
+        if(bMask)
+        {
+            Paint(S[Stat::Rage]?Arts[Lord]:UI::Yokai,{Edge+74*Q,H-Edge-56*Q},.623f,.96f,Gold);
+            Paint(Hints[Lord],{Edge+93*Q,H-Edge-26*Q},.521f);
+        }
+        else Paint(Caption,{Edge+113*Q,H-Edge-44*Q},.587f);
         if(!S[Stat::Started]&&!Duel->bPad)Paint(UI::Hint,{W*.5f,H-Edge-14*Q},.511f);
     }
+    if(!L.bTall)
+    {
+        Paint(Rank,{Edge+102*Q,Edge+79*Q},.446f,.902f,Gold);
+#if !defined(PLATFORM_WASM) || !PLATFORM_WASM
+        if(!S[Stat::Started])Paint(UI::NightSelect,{Edge+153*Q,Edge+108*Q},.471f);
+#endif
+    }
+    if(bWatching)return;
     if(!L.bTall&&L.bTouch&&!S[Stat::Started])
         Paint(UI::Touch_start,{W*.5f,H-Edge-19*Q},.766f);
     constexpr FOboroGlyph TouchDeck[]={UI::Touch_attack,UI::Touch_guard,UI::Touch_dash,UI::Touch_art,UI::Touch_draw};
@@ -341,7 +377,22 @@ void AOboroCanvas::DrawHUD()
     const bool bDrawing=int32(S[Stat::PlayerAction])==Oboro::Prepare;
     const bool bBound=S[Stat::BindAge]<1.34f;
     const float CueY=H-(L.bTall?476:L.bTouch?236:133)*Q;
-    if(S[Stat::TimeToImpact]>0&&S[Stat::TimeToImpact]<Window)
+    if(bMask&&S[Stat::SpellT]>=0)
+    {
+        const bool bThunder=Lord==Oboro::Raijin;
+        const auto Accent=OboroSpace::Hex(bThunder?0x9bffbf:0x53edff);
+        const float Remaining=1-S[Stat::SpellT];
+        Panel(W*.5f,CueY,262*Q,48*Q,FLinearColor(.005f,.047f,.071f,.912f));
+        Paint(Hints[Lord],{W*.5f-16*Q,CueY},.59f,1);
+        Number(FString::Printf(TEXT("%d/%d"),1+int32(S[Stat::Pulse]),int32(S[Stat::Pulses])),
+               W*.5f+87*Q,CueY,.303f);
+        Panel(W*.5f,CueY+21*Q,234*Q*Remaining,3*Q,Accent);
+        if(bThunder)
+        {
+            for(int32 Side:{-1,1})Panel(W*.5f+Side*19*Q,CueY+21*Q,2*Q,9*Q,Gold);
+        }
+    }
+    else if(S[Stat::TimeToImpact]>0&&S[Stat::TimeToImpact]<Window)
     {
         const float Y=CueY;
         Panel(W*.5f,Y,(bSpear?236:174)*Q,44*Q,bPeril?FLinearColor(.42f,.013f,.002f,.75f):FLinearColor(.07f,.045f,.021f,.719f));

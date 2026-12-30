@@ -1,0 +1,92 @@
+// The archive is per origin. No request leaves the browser on save or playback.
+export function openBook(codec,storage,online,request=globalThis.fetch){
+  const archive='oboro.v3.runs',device='oboro.v3.seal',api='https://oboro-ranks.leeweir.workers.dev/v1/'
+  const validRun=r=>r&&codec.valid(r.code)&&[1,-1].includes(r.result)&&
+    [r.time,r.ticks,r.parries,r.hits,r.best].every(n=>Number.isSafeInteger(n)&&n>=0)&&
+    r.ticks>0&&(!r.tape||(typeof r.tape==='string'&&r.tape.length<=384024))
+  const read=()=>{
+    try{return JSON.parse(storage.getItem(archive)||'[]').filter(validRun).slice(0,480)}
+    catch{return []}
+  }
+  const compare=(a,b)=>a.ticks-b.ticks||a.hits-b.hits||b.parries-a.parries||a.time-b.time
+  let saved=read(),persistent=!!storage
+  function rows(code){return saved.filter(r=>r.code===code&&r.result>0).sort(compare).slice(0,10)}
+  function commit(){
+    const best=new Set()
+    for(const code of new Set(saved.map(r=>r.code)))for(const r of rows(code))best.add(r)
+    const threshold=codec.dailyDay(Date.now())-31
+    let allocated=0
+    saved=saved.filter((r,i)=>{
+      if(i>=10&&(!best.has(r)||(r.code>=16&&(r.code>>4)<threshold)))return false
+      if(r.tape){
+        if(i>=10||allocated+r.tape.length>1300000)delete r.tape
+        else allocated+=r.tape.length
+      }
+      return true
+    })
+    if(!storage)return
+    // Evict old replays before discarding scores when browser storage is full.
+    for(;;){
+      try{storage.setItem(archive,JSON.stringify(saved));persistent=true;return}
+      catch{
+        const older=saved.findLast((r,i)=>i>0&&r.tape)
+        if(!older){persistent=false;return}
+        delete older.tape
+      }
+    }
+  }
+  function save(code,clock,opening,ticks,result,parries,hits,best,controls){
+    if(persistent)saved=read()
+    const run={code,ticks,result,parries,hits,best,time:Date.now()}
+    if(!validRun(run))return
+    if(controls&&controls.length===ticks){
+      try{run.tape=codec.toText(codec.encode({code,clock,opening,controls,result}))}catch{}
+    }
+    saved.unshift(run)
+    commit()
+    return run
+  }
+  function seal(){
+    let key=storage?.getItem(device)
+    if(!/^[A-Za-z0-9_-]{22}$/.test(key||'')){
+      key=codec.toText(crypto.getRandomValues(new Uint8Array(16)))
+      storage?.setItem(device,key)
+    }
+    return codec.fromText(key)
+  }
+  async function call(path,body){
+    if(!online)throw Error('全球榜在正式游戏页面开放，本机榜与回放可离线使用。')
+    const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),10000)
+    let response,info
+    try{
+      response=await request(api+path,{method:body?'POST':'GET',mode:'cors',cache:'no-store',
+        referrerPolicy:'no-referrer',credentials:'omit',signal:abort.signal,body,
+        headers:body?{'Content-Type':'application/octet-stream'}:{}})
+      info=await response.json()
+    }catch{throw Error('暂时无法连接全球榜，请稍后重试。')}
+    finally{clearTimeout(timer)}
+    if(!response.ok){
+      const reasons={'expired':'今日试炼已结束，成绩保留在本机。','mismatch':'战斗记录未通过复算。','slow-down':'请求过于频繁，请稍后再试。','trial':'请确认日期与北京时间一致。'}
+      throw Error(reasons[info?.error]||'全球榜暂时无法处理这条记录。')
+    }
+    if(!Array.isArray(info?.rows)||info.rows.length>20||!info.rows.every(row=>row&&/^[a-f0-9]{10}$/.test(row.tag)&&
+      [row.ticks,row.parries,row.hits,row.best].every(n=>Number.isSafeInteger(n)&&n>=0)))throw Error('榜单数据不可用。')
+    return info
+  }
+  async function submit(run){
+    if(!run?.tape||run.result!==1||!saved.includes(run))throw Error('只可提交本机通关的完整回放。')
+    if(!online||!storage)throw Error('请在正式游戏页面允许本机存储后提交。')
+    let id
+    try{id=seal()}catch{throw Error('浏览器未允许保存匿名代号。')}
+    const tape=codec.fromText(run.tape)
+    const payload=new Uint8Array(tape.length+16)
+    payload.set(id);payload.set(tape,16)
+    const info=await call('runs',payload)
+    if(info.code!==run.code||!/^[a-f0-9]{10}$/.test(info.tag))throw Error('榜单暂时不可用。')
+    run.tag=info.tag
+    commit()
+    return info
+  }
+  return {save,rows,submit,online,fetch:code=>call('board/'+code),get persistent(){return persistent},
+    get recent(){return saved.slice(0,10)},get tag(){return saved.find(r=>/^[a-f0-9]{10}$/.test(r.tag))?.tag}}
+}

@@ -7,17 +7,42 @@ import {soundscape} from './sound.js'
 import * as T from 'three'
 import {photoMode} from './photo.js'
 import {gamepad} from './gamepad.js'
+import {records} from './trials/record.js'
+import {openBook} from './trials/book.js'
+import {trialHub} from './trials/hub.js'
+import {session} from './trials/session.js'
+import styles from './trials/hub.css?raw'
+import cuts from '../Art/UI/Trials/angles.json'
+const plates=import.meta.glob('../Showcase/V3/*-views.jpg',{eager:true,query:'?url',import:'default'})
+const studies=['Akaki','Tengu','Yuki','Raijin','Sakuya'].map(name=>({
+  file:plates['../Showcase/V3/'+name+'-views.jpg'],cuts:cuts[name]
+}))
+const posters=[
+  new URL('../Art/UI/Trials/Akaki.jpg',import.meta.url).href,
+  new URL('../Art/UI/Trials/Tengu.jpg',import.meta.url).href,
+  new URL('../Art/UI/Trials/Yuki.jpg',import.meta.url).href,
+  new URL('../Art/UI/Trials/Raijin.jpg',import.meta.url).href
+]
 const $=sel=>document.querySelector(sel)
 const wasm=new URL('./duel.wasm',import.meta.url)
 async function start(){
   const game=await createMatch(await (await fetch(wasm)).arrayBuffer())
   const stage=await createStage($('#world'),game)
   const shade=makeHUD(),sound=soundscape(),fx=effects(stage,game)
+  const params=new URLSearchParams(location.search)
+  const capture=(import.meta.env.DEV||import.meta.env.MODE==='film')&&params.has('capture')
+  const codec=records()
+  let storage
+  try{storage=localStorage}catch{}
+  const book=openBook(codec,storage,location.origin==='https://leeweir.github.io'&&location.pathname.startsWith('/oboro/'))
+  const hub=capture?null:trialHub(codec,book,posters,styles,false,studies)
+  const trial=session(game,codec,hub)
+  let pending=false,blocked=false
   let pressed=0,last=performance.now(),acc=0,mode='',shock=0
   const keys=new Set(),held=new Map(),stick=$('#stick'),axis=new T.Vector2()
   const shake=new T.Vector3(),marker=new T.Vector3()
   const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-  const photo=()=>{if(mode==='photo'||!mode)menu(mode?'':'photo')}
+  const photo=()=>{if(!trial.watching&&!pending&&(mode==='photo'||!mode))menu(mode?'':'photo')}
   const photos=photoMode(game,stage,photo)
   const pad=gamepad({photo,pause,restart:reset,active:shade.controller,picture:photos.controller,
     action:(hit,mask)=>{
@@ -27,28 +52,46 @@ async function start(){
       else held.delete('pad')
     }})
   shade.sound(sound.enabled())
-  if(reduced || new URLSearchParams(location.search).has('quick'))game.skip()
-  function menu(next){
-    if(mode==='photo'||next==='photo')photos.visible(next==='photo')
-    mode=next;pressed=0;keys.clear();held.clear();axis.set(0,0);stick.firstChild.style.transform=''
-    shade.menu(mode==='photo'?'':mode,game.stats);sound.pause(mode==='pause'||mode==='photo')
-    last=performance.now();acc=0
+  const quick=reduced||params.has('quick')
+  if(quick)game.skip()
+  function clearInput(){
+    pressed=0;keys.clear();held.clear();axis.set(0,0);stick.firstChild.style.transform=''
     document.querySelectorAll('.pressed').forEach(b=>b.classList.remove('pressed'))
   }
-  function reset(){
-    game.reset();game.skip();game.sample();shock=0;menu('')
+  function menu(next){
+    if(mode==='photo'||next==='photo')photos.visible(next==='photo')
+    mode=next;clearInput()
+    shade.menu(mode==='photo'?'':mode,game.stats);sound.pause(mode==='pause'||mode==='photo')
+    last=performance.now();acc=0
+  }
+  function reset(job={code:trial.code},type=1,skip=true){
+    if(!codec.valid(job.code))job={code:trial.code}
+    trial.begin(job,type,skip)
+    shock=0;menu('')
     for(const id of ['#notice','#damage','#wound'])$(id).getAnimations().forEach(a=>a.cancel())
   }
+  async function switchTrial(command){
+    pending=true
+    const job=hub.job
+    try{
+      await stage.equip(job.code&3)
+      reset(job,command,quick)
+    }catch(e){
+      console.error(e)
+      hub.invalid('对手模型载入失败，请检查网络后重试。')
+      reset()
+    }finally{pending=false}
+  }
   function pause(){
-    if(!game.stats[Stat.Result])menu(mode?'':'pause')
+    if(!trial.watching&&!pending&&!game.stats[Stat.Result])menu(mode?'':'pause')
   }
   function trigger(k,v){
-    if(mode||game.stats[Stat.Result])return
+    if(mode||trial.watching||pending||game.stats[Stat.Result])return
     if(v){pressed|=v;held.set(k,v)}
   }
   const keymap={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'}
   addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.altKey||e.metaKey)return
+    if(pending||e.ctrlKey||e.altKey||e.metaKey)return
     if(mode==='photo'){
       e.preventDefault()
       if(!e.repeat||e.code.startsWith('Arrow')||e.code==='Minus'||e.code==='Equal')photos.key(e.code)
@@ -104,9 +147,9 @@ async function start(){
     else document.documentElement.requestFullscreen?.().catch(()=>{})
   }
   if(!document.fullscreenEnabled)$('#full').hidden=true
-  $('#pause').onclick=pause;$('#resume').onclick=()=>menu('');$('#reset').onclick=reset
-  addEventListener('blur',()=>{if(game.stats[Stat.Started]&&!mode&&!game.stats[Stat.Result])menu('pause')})
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.stats[Stat.Started]&&!mode&&!game.stats[Stat.Result])menu('pause')})
+  $('#pause').onclick=pause;$('#resume').onclick=()=>menu('');$('#reset').onclick=()=>reset()
+  addEventListener('blur',()=>{if(game.stats[Stat.Started]&&!mode&&!trial.watching&&!game.stats[Stat.Result])menu('pause')})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.stats[Stat.Started]&&!mode&&!trial.watching&&!game.stats[Stat.Result])menu('pause')})
   arena.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!mode)menu('pause')})
   arena.addEventListener('webglcontextrestored',()=>stage.paint(0))
   const fps=document.createElement('output')
@@ -115,23 +158,38 @@ async function start(){
     fps.style='position:fixed;top:8px;left:45%;color:white;background:#0009;font:12px monospace'
     document.body.append(fps)
   }
-  const capture=(import.meta.env.DEV||import.meta.env.MODE==='film')&&new URLSearchParams(location.search).has('capture')
   function tick(time){
     if(!capture)requestAnimationFrame(tick)
     const dt=Math.min(.1,Math.max(0,(time-last)*.001));last=time
-    if(!capture)pad.poll(mode,dt)
+    if(pending)return
+    const command=capture?0:trial.poll(mode)
+    if(command>=1&&command<=3){
+      blocked=false
+      switchTrial(command)
+      return
+    }
+    if(blocked!==(command<0)){
+      blocked=command<0
+      clearInput()
+      sound.pause(blocked||mode==='pause'||mode==='photo')
+    }
+    if(blocked)return
+    if(!capture&&!trial.watching)pad.poll(mode,dt)
     if(mode)return
     let mask=0
     for(const value of held.values())mask|=value
     const x=axis.x+pad.axes[0]+Number(keys.has('KeyD'))-Number(keys.has('KeyA'))
     const y=axis.y+pad.axes[1]+Number(keys.has('KeyW'))-Number(keys.has('KeyS'))
-    acc+=dt
+    const elapsed=dt*(command===4?.5:command===5?2:1)
+    acc+=elapsed
     while(acc>=1/120){
-      game.advance(1/120,x,y,pressed,mask)
+      if(capture)game.advance(1/120,x,y,pressed,mask)
+      else trial.step(codec.pack(x,y,pressed,mask))
       acc-=1/120;pressed=0
     }
-    game.sample()
-    output(dt,time,x*x+y*y>.025)
+    if(capture)game.sample()
+    else trial.sample()
+    output(elapsed,time,!trial.watching&&x*x+y*y>.025)
   }
   function output(dt,time,moving=false){
     const s=game.stats,cue=s[Stat.Cues]

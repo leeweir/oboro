@@ -70,6 +70,9 @@ void AOboroDuel::BeginPlay()
         return window.matchMedia('(pointer: coarse)').matches ? 1 : 0;
     })!=0;
 #endif
+    int32 Code=4;
+    FParse::Value(FCommandLine::Get(),TEXT("OboroTrial="),Code);
+    Fight=Oboro::Match(Oboro::Trial::decode(Code));
     Fight.cinematic=!bSkipMovies;
     SetupStage();
     SetupAudio();
@@ -123,9 +126,11 @@ FVector AOboroDuel::LabelPosition() const
 void AOboroDuel::RestartMatch()
 {
 #if defined(PLATFORM_WASM) && PLATFORM_WASM
-    MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'restart'}));});
+    if(!bPlayback)MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'restart'}));});
 #endif
-    Fight=Oboro::Match{};Fight.cinematic=false;
+    Fight=Oboro::Match(Fight.trial);Fight.cinematic=false;
+    Cursor=0;Screen=-1;
+    if(!bScrubbing)Tape.Reset();
     Remainder=Recoil=Flash=ReplayLock=0;
     Queued=PrevHeld=0;bMenu=bPhoto=bClean=false;
     Sample.build(Fight);
@@ -322,15 +327,25 @@ void AOboroDuel::Rehearse(float Step,int32& Held,float& X,float& Y)
     Held=Oboro::Strike;X=Y=0;
     if(bTestHold)return;
     const auto& B=Fight.oni;
-    const float TimeToHit=B.act==Oboro::Windup?B.duration-B.time+Oboro::cleaveAt(B.variant):
+    const float TimeToHit=Fight.casting()?Fight.timeToBurst():B.act==Oboro::Windup?B.duration-B.time+Oboro::cleaveAt(B.variant):
         B.act==Oboro::Cleave&&!B.landed?Oboro::cleaveAt(B.variant)-B.time:-1;
     ReplayLock-=Step;
-    const bool bReady=TimeToHit>0&&TimeToHit<=.218f;
+    const bool bReady=TimeToHit>0&&TimeToHit<=FMath::Min(.193f,Fight.trial.parry()-.033f);
     const int32 Frame=FMath::RoundToInt(Fight.elapsed*120);
     if(Fight.lastStand)
     {
         Held=0;
         if(Fight.judgementAge>.974f&&Fight.finalTime==0)Queued=Oboro::Strike;
+    }
+    else if(Fight.casting()&&Fight.trial.boss!=Oboro::Raijin)
+    {
+        const float T=Fight.warning();
+        if(T>=0)
+        {
+            X=Fight.centreMark.dot(Fight.markLine.right())>0?1.f:-1.f;
+            if(T>.12f&&T<.88f)Held=0;
+            if(T>.235f&&T<.47f&&Fight.cooldown<=0&&Fight.energy>=24)Queued=Oboro::Evade;
+        }
     }
     else if(Fight.shadowLive()&&Fight.echoAge<=Oboro::ShadowDelay)
     {
@@ -343,7 +358,7 @@ void AOboroDuel::Rehearse(float Step,int32& Held,float& X,float& Y)
     else if(bReady&&ReplayLock<=0)
     {
         Queued=B.variant==Oboro::BloodMoon||B.variant==Oboro::Spear?Oboro::Evade:Oboro::Deflect;
-        if(B.variant==Oboro::Spear)Y=1;
+        if(B.variant==Oboro::Spear||Fight.casting())Y=1;
         ReplayLock=.46f;
     }
     else if(Fight.breakTime>0&&Fight.breakTime<1.36f)
@@ -389,6 +404,7 @@ void AOboroDuel::Tick(float DeltaTime)
         if(bWaitForViewer)return;
         if(PC->WasInputKeyJustPressed(EKeys::U)&&Fight.started&&!bPhoto&&!bMenu&&!Fight.result)TogglePause();
     }
+    if(TrialMenu(PC))return;
     float X=0,Y=0;
     int32 Held=0;
     if(bPhoto){Photograph(PC,DeltaTime);TouchPress=0;return;}
@@ -405,12 +421,13 @@ void AOboroDuel::Tick(float DeltaTime)
     }
     if(bFilm&&FScreenshotRequest::IsScreenshotRequested())return;
 #endif
-    if(!bReview)Input(PC,X,Y,Held);
+    if(!bReview&&!bPlayback)Input(PC,X,Y,Held);
     TouchPress=0;
     if(bPhoto)return;
     if(bFinishWindow()&&bReview){Review();return;}
     if(bMenu||bFinishWindow())return;
     float Dt=bReview?1.f/60.f:FMath::Min(DeltaTime,.1f);
+    Dt*=PlayRate;
     Remainder+=Dt;
     constexpr float Step=1.f/120;
 #if defined(PLATFORM_WASM) && PLATFORM_WASM
@@ -421,7 +438,7 @@ void AOboroDuel::Tick(float DeltaTime)
 #if !UE_BUILD_SHIPPING
         Rehearse(Step,Held,X,Y);
 #endif
-        Fight.step(Step,X,Y,Queued,Held);History.record(Fight);Rain.record(Fight);
+        FixedStep(Oboro::packInput(X,Y,Queued,Held));
         Remainder-=Step;Queued=0;
     }
     Sample.build(Fight);
@@ -429,6 +446,8 @@ void AOboroDuel::Tick(float DeltaTime)
 #if defined(PLATFORM_WASM) && PLATFORM_WASM
     // UI milestones only. Announce state changes once after the fixed steps.
     // No network calls, input events or timing data leave the game thread.
+    if(!bPlayback)
+    {
     if(!bHadStarted&&Fight.started)
         MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'start'}));});
     if(Events&Oboro::Enrage)
@@ -439,12 +458,14 @@ void AOboroDuel::Tick(float DeltaTime)
         MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'finisher'}));});
     if(Events&Oboro::Finish)
         MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:$0>0?'win':'loss'}));},Fight.result);
+    }
 #endif
     if(Events&Oboro::Rift)UE_LOG(LogTemp,Display,TEXT("OBORO MIRROR time=%.2f arms=%d"),Fight.elapsed,Fight.armMask);
     if(Events&Oboro::Judgement)UE_LOG(LogTemp,Display,TEXT("OBORO FINISHER time=%.2f seals=%d"),Fight.elapsed,Fight.seals);
     if(Events&Oboro::Enrage)UE_LOG(LogTemp,Display,TEXT("OBORO ECLIPSE time=%.2f"),Fight.elapsed);
     if(Events&Oboro::Finish)
     {
+        SaveRun();
         UE_LOG(LogTemp,Display,TEXT("OBORO END result=%d time=%.2f hp=%.0f parries=%d evades=%d"),Fight.result,Fight.elapsed,Fight.you.hp,Fight.parries,Fight.evades);
     }
     Dress(Dt);View(Dt);Atmosphere(Dt);Audio();

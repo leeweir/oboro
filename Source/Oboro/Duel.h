@@ -1,37 +1,11 @@
 #pragma once
-
-// Freestanding simulation. Units: metres, seconds, radians. Y is up, forward is -Z.
-#if defined(OBORO_FREESTANDING)
-extern "C" float sinf(float), cosf(float), atan2f(float,float);
-inline float sqrtf(float f) { return __builtin_sqrtf(f); }
-#else
-#include <cmath>
-#endif
+#include "Footwork.h"
+#include "Trial.h"
 
 namespace Oboro
 {
-constexpr float Pi = 3.14159265f;
-inline float minf(float a,float b){return a<b?a:b;}
-inline float maxf(float a,float b){return a>b?a:b;}
-inline float sat(float x){return minf(1,maxf(0,x));}
-inline float mix(float a,float b,float t){return a+(b-a)*sat(t);}
-inline float ease(float x){x=sat(x);return x*x*(3-2*x);}
-inline float angleDiff(float a, float b){return atan2f(sinf(b-a),cosf(b-a));}
-struct V
-{
-    float x=0,z=0;
-    V operator+(V b)const{return {x+b.x,z+b.z};}
-    V operator-(V b)const{return {x-b.x,z-b.z};}
-    V operator*(float b)const{return {x*b,z*b};}
-    float length()const{return sqrtf(x*x+z*z);}
-    V unit()const{return *this*(1/maxf(.0001f,length()));}
-    V right()const{return {-z,x};}
-    float dot(V other)const{return x*other.x+z*other.z;}
-    float angle()const{return atan2f(x,-z);}
-};
-inline V dir(float angle){return {sinf(angle),-cosf(angle)};}
 enum Action { Idle, Cut, Dash, Guard, Art, Stagger, Windup, Cleave, Recover, Fallen, Ascend, Recoil,
-              Prepare, Iaido, StepCounter, Impale, Kneel, LastCut };
+              Prepare, Iaido, StepCounter, Impale, Kneel, LastCut, Invoke };
 enum Button { Strike=1, Evade=2, Deflect=4, Special=8, Heavy=16 };
 enum Cue { Slash=1, Hurt=2, Hit=4, Dodge=8, Parry=16, Cast=32, Tell=64,
            Block=128, Enrage=256, Finish=512, Perfect=1024, Riposte=2048,
@@ -40,16 +14,27 @@ enum Cue { Slash=1, Hurt=2, Hit=4, Dodge=8, Parry=16, Cast=32, Tell=64,
            EchoStrike=4194304, Judgement=8388608 };
 // The cue field crosses the JS ABI as a float. Never exceed the 24-bit mantissa.
 static_assert((Judgement<<1)==(1<<24));
-struct Fighter
+struct Stance
 {
     V p, momentum, strideDir;
     float facing=0, hp=100, flash=0, step=0, speed=0;
     Action act=Idle;
     float time=0, duration=0;
     int variant=0;
+    int moveID=0;
     bool landed=false, glint=false;
+    float progress()const{return duration>0?sat(time/duration):0;}
+};
+struct Fighter : Stance
+{
+    Stance previous,interrupted;
+    float interruption=1;
+    bool olderIntro=false,olderFeint=false;
+    Footwork feet;
+    float blendTime=1,blendSpan=.1f;
+    bool fromIntro=false,wasFeint=false;
     void enter(Action a,float seconds,int kind=0)
-    {act=a; time=0; duration=seconds; landed=false;glint=false; variant=kind;}
+    {++moveID;act=a; time=0; duration=seconds; landed=false;glint=false; variant=kind;}
     void tick(float dt)
     {time+=dt; flash=maxf(0,flash-dt);speed=mix(speed,0,dt*13);}
     void move(V velocity,float dt)
@@ -60,7 +45,25 @@ struct Fighter
         if(s>.015f)strideDir=strideDir+(velocity.unit()-strideDir)*sat(dt*16);
         speed=maxf(speed,sat(s*.32f));
     }
-    float progress()const{return duration>0?sat(time/duration):0;}
+    void animate(const Stance& before,float dt,float scale,bool opening,bool feigned,float width=1)
+    {
+        if(before.moveID!=moveID)
+        {
+            interruption=ease(blendTime/blendSpan);
+            if(interruption<1)
+            {
+                interrupted=previous;olderIntro=fromIntro;olderFeint=wasFeint;
+            }
+            previous=before;blendTime=0;fromIntro=opening;wasFeint=feigned;
+            blendSpan=act==Guard?.083f:act==Dash?.097f:act==Cleave?.049f:act==Cut?.111f:
+                      act==Stagger?.083f:act==LastCut?.133f:act==Idle?.186f:.119f;
+        }
+        blendTime=minf(1,blendTime+dt);
+        if(dt<=0)return;
+        const bool freeStep=act==Idle||act==Guard||act==Prepare||act==Windup||act==Recover||
+                            act==Kneel||act==Cut||act==Cleave||act==Stagger||act==Invoke;
+        feet.update(before.p,p,facing,dt,scale,freeStep,act==Kneel,act==Prepare,width);
+    }
 };
 constexpr float MaxBoss=1660;
 constexpr float BloodThreshold=.704f, MirrorThreshold=.283f;
@@ -85,7 +88,13 @@ inline float reach(int kind)
 inline float cleaveAt(int kind){return kind==Spear?.131f:.151f;}
 struct Match
 {
+    Trial trial;
     Fighter you,oni;
+    V originMark,centreMark,markLine;
+    int invocations=0,volley=0,avoided=0;
+    float burstAge=9;
+    float maximum()const{return trial.vitality();}
+    float secondPhase()const{return trial.boss==Akaki?BloodThreshold:.558f;}
     float energy=100,focus=100,clock=0,elapsed=0,freeze=0,camera=0;
     float wait=0,chainWindow=0,queueTime=0,cooldown=0,guardLock=0,reward=0;
     float parryFX=0,change=0,endTime=0,slow=1,scoreTime=0,comboTime=0;
@@ -117,20 +126,22 @@ struct Match
     float chargeLevel()const{return you.act==Prepare?sat(you.time/DrawLength):you.act==Iaido?charge:0.f;}
     bool heldByFox()const{return bindAge<1.52f;}
     float lostArmSize()const{return 1-ease((severAge-.236f)/.331f);}
-    float armSize(int n)const{return (armMask&(1<<n))?1.f:n==lastArm?lostArmSize():0.f;}
+    float armSize(int n)const{return trial.boss!=Akaki?1.f:(armMask&(1<<n))?1.f:n==lastArm?lostArmSize():0.f;}
     int activeArm()const
     {
-        if(!rage||change||lastStand||result||(oni.act!=Windup&&oni.act!=Cleave))return -1;
+        if(trial.boss!=Akaki||!rage||change||lastStand||result||(oni.act!=Windup&&oni.act!=Cleave))return -1;
         const int arm=armOf(oni.variant);
         return arm>=0&&(armMask&(1<<arm))?arm:-1;
     }
     float spiritAge=90,spiritDistance=0;
-    Match()
+    Match() : Match(Trial{}) {}
+    explicit Match(Trial selection) : trial(selection)
     {
         you.p={-1.38f,4.55f}; oni.p={1.13f,-2.48f};
         you.facing=(oni.p-you.p).angle();
         oni.facing=you.facing-Pi;
-        oni.hp=MaxBoss;
+        oni.hp=maximum();
+        if(trial.boss!=Akaki)armMask=0;
     }
     void limit()
     {
@@ -202,7 +213,8 @@ struct Match
     }
     void judgement()
     {
-        if(!mirror||oni.hp>1||seals<SealCount||lastStand||you.hp<=0)return;
+        if(oni.hp>1||lastStand||you.hp<=0)return;
+        if(trial.boss==Akaki&&(!mirror||seals<SealCount))return;
         if(echoAge<ShadowDelay)return;
         lastStand=true;judgementAge=0;finalTime=0;breakTime=0;echoAge=9;
         parryFX=0;freeze=0;bindAge=9;reward=0;clearBuffer();feint=false;
@@ -247,12 +259,19 @@ struct Match
     }
     void hitOni(int amount,float stun,float pressure=0)
     {
-        const bool armoured=oni.act==Windup||oni.act==Cleave;
+        const bool armoured=oni.act==Windup||oni.act==Cleave||casting();
         if(stun<.28f&&armoured)amount=int(amount*.57f+.5f);
         const bool execute=you.act==Impale;
-        if(breakTime<=0&&!execute)
+        if(casting())
         {
-            poise=minf(100,poise+(pressure>0?pressure:(armoured?.31f:.48f)*amount));
+            // A ward may be weakened, but its telegraphed pattern is never
+            // silently cancelled by an ordinary hit.
+            poise=minf(99,poise+.207f*amount);
+            stun=0;
+        }
+        else if(breakTime<=0&&!execute)
+        {
+            poise=minf(100,poise+trial.posture()*(pressure>0?pressure:(armoured?.31f:.48f)*amount));
             if(poise>=100)
             {
                 stun=BreakLength;breakAge=0;breakTime=BreakLength;cues|=BreakGuard;
@@ -261,8 +280,8 @@ struct Match
         else if(!execute)stun=0;
         // Carry no damage across a transformation. Even a perfect riposte must
         // play both stages, and the last hit belongs to the player's final cut.
-        const float floorHP=!rage?float(int(MaxBoss*BloodThreshold)):
-            !mirror?float(int(MaxBoss*MirrorThreshold)):1.f;
+        const float floorHP=!rage?float(int(maximum()*secondPhase())):
+            trial.boss==Akaki&&!mirror?float(int(maximum()*MirrorThreshold)):1.f;
         amount=int(minf(float(amount),maxf(0,oni.hp-floorHP)));
         oni.hp-=float(amount);oni.flash=.157f;
         contact=oni.p+(you.p-oni.p).unit()*.47f;
@@ -278,7 +297,7 @@ struct Match
         }
         if(oni.hp<=floorHP)
         {
-            if(!mirror)eclipse();
+            if(!rage||(trial.boss==Akaki&&!mirror))eclipse();
             else judgement();
         }
     }
@@ -287,7 +306,7 @@ struct Match
         you.enter(Stagger,heavy?.45f:.352f);you.momentum=push*(heavy?8.f:4.91f);
         combo=0;cues|=Hurt;you.flash=.253f;++received;
         invincible=.38f;clearBuffer();remember(0);
-        you.hp=maxf(0,you.hp-damage);focus=minf(100,focus+12);freeze=.074f;
+        you.hp=maxf(0,you.hp-trial.damage(damage));focus=minf(100,focus+12);freeze=.074f;
     }
     void shadow(float dt)
     {
@@ -323,7 +342,7 @@ struct Match
         const float spread=kind==Spear?.60f:kind==HelmSplitter?.87f:1.42f;
         if(!peril&&(diff>spread||diff< -spread))return;
         if(you.act==Art||invincible>0)return;
-        if(you.act==Dash&&you.time<.312f)
+        if(you.act==Dash&&you.time<trial.evade())
         {
             if(kind==Spear&&you.momentum.dot(dv.unit())<-.43f)
             {
@@ -341,7 +360,7 @@ struct Match
             return;
         }
         contact=you.p-dv.unit()*.43f;
-        if(!peril&&you.act==Guard&&you.time<=.266f)
+        if(!peril&&you.act==Guard&&you.time<=trial.parry())
         {
             ++parries;remember(Deflect);sever();
             parryFX=.612f;reward=1.33f;focus=minf(100,focus+25);energy=100;
@@ -453,7 +472,7 @@ struct Match
             {
                 const bool thrust=f.act==Impale;
                 const float trigger=thrust?.471f:.348f;
-                if(f.progress()<trigger)
+                if(f.progress()<trigger&&(!casting()||thrust))
                 {
                     const float gap=thrust?1.28f:1.54f;
                     f.p=f.p+aim*minf(maxf(0,distance-gap),dt*(thrust?11.7f:7.f+charge*11.f));
@@ -484,8 +503,8 @@ struct Match
             {
                 bool special=f.act==Art;
                 float u=f.progress(),trigger=special?.474f:.394f;
-                f.p=f.p+input*((shadowLive()?3.31f:heldByFox()?3.86f:1.19f)*dt);
-                if(u<trigger&&distance>1.764f&&!shadowLive())
+                f.p=f.p+input*((casting()?3.97f:shadowLive()?3.31f:heldByFox()?3.86f:1.19f)*dt);
+                if(u<trigger&&distance>1.764f&&!shadowLive()&&!casting())
                     f.p=f.p+aim*minf(distance-1.764f,(special?13.47f:6.43f)*dt);
                 if(!f.landed&&u>=trigger)
                 {
@@ -513,15 +532,126 @@ struct Match
             default:break;
         }
     }
+    // Signature techniques are committed to the stage before the hit. Wind
+    // cuts a line, snow closes over a footprint and thunder crosses the floor.
+    bool casting()const{return oni.act==Invoke;}
+    int pulses()const{return (trial.boss==Yuki?2:1)+int(rage);}
+    float radius()const
+    {
+        return trial.boss==Yuki?(rage?1.53f:1.32f):trial.boss==Raijin?5.86f:(rage?1.12f:.949f);
+    }
+    float waveRadius()const
+    {
+        return trial.boss==Raijin?maxf(0,(oni.time-oni.duration)*11.2f):0;
+    }
+    float timeToBurst()const
+    {
+        if(!casting()||oni.landed)return -1;
+        const float travel=trial.boss==Raijin?minf(radius(),(you.p-centreMark).length())/11.2f:0;
+        return maxf(0,oni.duration+travel-oni.time);
+    }
+    float warning()const
+    {
+        if(!casting()||oni.landed)return -1;
+        return sat(1-timeToBurst()/(oni.duration+(trial.boss==Raijin?.247f:0)));
+    }
+    void invoke(int pulse)
+    {
+        volley=pulse;
+        const bool raven=trial.boss==Tengu,snow=trial.boss==Yuki;
+        const float delay=raven?(pulse?.839f:1.126f):snow?(pulse?.724f:1.032f):(pulse?.743f:1.14f);
+        originMark=oni.p;
+        centreMark=trial.boss==Raijin?oni.p:you.p;
+        markLine=(you.p-oni.p).unit();
+        oni.facing=markLine.angle();
+        oni.enter(Invoke,delay*trial.tempo(),BloodMoon);
+        feint=false;cues|=Tell;burstAge=9;
+        if(!pulse){++invocations;++attackNo;lastAttack=BloodMoon;succession=0;}
+    }
+    void spell(float dt)
+    {
+        const bool raven=trial.boss==Tengu,snow=trial.boss==Yuki;
+        const float elapsedRelease=oni.time-oni.duration;
+        if(!oni.glint&&timeToBurst()<.152f){oni.glint=true;cues|=Glint;}
+        if(raven)
+        {
+            const float dive=ease((elapsedRelease+.219f)/.43f);
+            const V takeoff=originMark-markLine*(.621f*ease(oni.time/.38f));
+            const V exit=centreMark+markLine*2.158f;
+            oni.p=takeoff+(exit-takeoff)*dive;
+            if(oni.p.length()>7.84f)oni.p=oni.p.unit()*7.84f;
+        }
+        else if(snow)
+        {
+            const float drift=sat((oni.duration-oni.time)*4);
+            oni.p=oni.p+markLine.right()*(dt*(volley%2?2.213f:-2.213f)*drift);
+        }
+        if(!oni.landed&&timeToBurst()<=0)
+        {
+            oni.landed=true;burstAge=0;cues|=Slash;
+            contact=centreMark;
+            const V path=you.p-centreMark;
+            const float across=path.dot(markLine.right());
+            const bool outside=raven?(across>radius()||across< -radius()):path.length()>radius();
+            // Storm and frost punish stationary invincibility. A thunderclap
+            // has a real travelling front and can be dodged on the beat.
+            const bool rolled=!raven&&!snow&&you.act==Dash&&you.time<trial.evade();
+            shatter(centreMark,radius()+.74f);
+            if(outside||rolled)
+            {
+                ++evades;++avoided;cues|=Perfect;reward=1.35f;
+                energy=minf(100,energy+22);focus=minf(100,focus+16);
+                parryFX=.219f;
+                contact=you.p;
+            }
+            else
+            {
+                contact=you.p;wound(raven?23:snow?15:27,markLine,!snow);
+            }
+        }
+        const float rest=raven?.328f:snow?.215f:radius()/11.2f+.158f;
+        if(elapsedRelease>rest)
+        {
+            if(volley+1<pulses())invoke(volley+1);
+            else
+            {
+                oni.enter(Recover,(raven?.844f:snow?.938f:1.119f)*trial.tempo(),BloodMoon);
+                wait=.182f;
+            }
+        }
+    }
+    int lordMove()const
+    {
+        constexpr int pairs[3][10]={
+            {Spear,Sweep,Backcut,HelmSplitter,Backcut,Spear,Sweep,Backcut,BloodMoon,Spear},
+            {Sweep,Backcut,Spear,Backcut,HelmSplitter,Sweep,Spear,Sweep,BloodMoon,Backcut},
+            {HelmSplitter,Sweep,HelmSplitter,BloodMoon,Spear,Backcut,HelmSplitter,Sweep,Backcut,BloodMoon}
+        };
+        const int index=(attackNo+(rage?3:0)+(trial.day?trial.day%7:0))%10;
+        int move=pairs[trial.boss-1][index];
+        if(habits>=2&&attackNo%3==2)
+            move=preferred==Evade?Spear:preferred==Deflect?BloodMoon:HelmSplitter;
+        if((you.p-oni.p).length()>5.38f&&lastAttack!=Spear&&trial.boss!=Raijin)move=Spear;
+        return move;
+    }
+    bool nextInvocation()const
+    {
+        if(trial.boss==Akaki)return false;
+        // Signature first appears after a short, readable opening. Ascending
+        // begins a fresh pattern rather than continuing the previous combo.
+        const int period=rage?(trial.boss==Yuki?3:4):trial.boss==Tengu?5:4;
+        return attackNo%period==(rage?0:trial.boss==Raijin?2:1);
+    }
     int nextAttack()const
     {
+        if(trial.boss!=Akaki)return lordMove();
         constexpr int opening[]={Sweep,Backcut,HelmSplitter,Sweep,HelmSplitter,Spear,Backcut,Sweep};
         constexpr int eclipsePattern[]={Spear,Sweep,BloodMoon,Backcut,HelmSplitter,BloodMoon,Spear,HelmSplitter};
         constexpr int reflection[]={HelmSplitter,BloodMoon,Sweep,Spear,Backcut,Sweep,BloodMoon,Spear};
         if(!rage&&attackNo<3)return opening[attackNo];
         const int* moves=mirror?reflection:rage?eclipsePattern:opening;
         const float gap=(you.p-oni.p).length();
-        int wanted=moves[attackNo%8];
+        int wanted=moves[(attackNo+(trial.day?trial.day%7:0))%8];
         if(habits>=2&&attackNo%3==1)
             wanted=preferred==Evade?Spear:preferred==Deflect&&rage?BloodMoon:HelmSplitter;
         if(attackNo>1&&gap>4.8f&&lastAttack!=Spear)wanted=Spear;
@@ -531,7 +661,7 @@ struct Match
         if(!armMask)return attackNo%3==1?BloodMoon:attackNo%2?Sweep:HelmSplitter;
         for(int n=-1;n<8;++n)
         {
-            const int k=n<0?wanted:moves[(attackNo+n+1)%8];
+            const int k=n<0?wanted:moves[(attackNo+n+1+(trial.day?trial.day%7:0))%8];
             const int arm=armOf(k);
             if(k==lastAttack)continue;
             if(arm<0||(armMask&(1<<arm)))return k;
@@ -541,12 +671,16 @@ struct Match
     void windup(int kind,bool quick)
     {
         float t=(kind==BloodMoon?1.145f:kind==HelmSplitter?1.018f:kind==Spear?.873f:.734f);
-        feint=!quick&&armMask&&attackNo>=2&&kind!=BloodMoon&&
+        feint=!quick&&(armMask||trial.boss!=Akaki)&&attackNo>=2&&kind!=BloodMoon&&
             (attackNo%5==3||(habits>=2&&attackNo%3==2));
         if(quick)t*=.786f;
         else if(rage&&kind!=BloodMoon)t*=.93f;
         if(feint)t+=.337f;
-        if(rage&&!armMask)t+=.154f;
+        if(trial.boss==Tengu)t*=kind==Spear?.91f:.887f;
+        if(trial.boss==Yuki)t*=kind==Backcut?1.187f:.944f;
+        if(trial.boss==Raijin)t*=kind==HelmSplitter?1.173f:1.024f;
+        if(trial.boss==Akaki&&rage&&!armMask)t+=.113f;
+        t=maxf(.433f,t*trial.tempo());
         ++attackNo;lastAttack=kind;
         oni.enter(Windup,t,kind);
         cues|=Tell;
@@ -563,14 +697,20 @@ struct Match
             case Idle:
             {
                 if(shadowLive())break;
+                if(wait<=0&&nextInvocation()){invoke(0);break;}
                 int kind=nextAttack();
                 float stop=kind==Spear?6.48f:kind==BloodMoon?3.61f:3.13f;
-                if(distance>stop)f.move(diff.unit()*(rage?3.85f:2.61f),dt);
+                if(distance>stop)
+                {
+                    const float pace=trial.boss==Tengu?1.297f:trial.boss==Raijin?.928f:1.f;
+                    f.move(diff.unit()*((rage?3.96f:2.61f)*pace),dt);
+                }
                 else if(wait>0)
                     f.move(diff.unit().right()*(attackNo%2?1.69f:-1.44f)-diff.unit()*.49f,dt);
                 else windup(kind,false);
                 break;
             }
+            case Invoke:spell(dt);break;
             case Kneel:
                 if(f.progress()>=1){f.enter(Idle,0);succession=0;wait=.144f;breakTime=0;poise=0;}
                 break;
@@ -597,21 +737,39 @@ struct Match
                     if(f.variant==BloodMoon||f.variant==HelmSplitter)shatter(f.p,reach(f.variant));
                     hitPlayer();
                 }
-                if(f.act==Cleave&&f.progress()>=1)f.enter(Recover,rage?.341f:.559f,f.variant);
+                if(f.act==Cleave&&f.progress()>=1)f.enter(Recover,(rage?.306f:.533f)*trial.tempo(),f.variant);
                 break;
             case Recover:
                 if(f.progress()>=1)
                 {
-                    if(rage&&!mirror&&armMask&&!succession&&distance<3.66f&&
+                    if(trial.boss!=Akaki&&!nextInvocation()&&distance<4.61f&&succession<(rage&&trial.boss==Tengu?2:1)&&
+                       (trial.boss==Tengu||rage||f.variant==Sweep))
+                    {++succession;windup(nextAttack(),true);}
+                    else if(rage&&!mirror&&armMask&&!succession&&distance<3.66f&&
                        (f.variant==Spear||f.variant==Backcut||(habits>=2&&f.variant==Sweep)))
                     {succession=1;windup(nextAttack(),true);}
-                    else {f.enter(Idle,0);wait=rage?.179f:.384f;succession=0;}
+                    else {f.enter(Idle,0);wait=(rage?.153f:.34f)*trial.tempo();succession=0;}
                 }
                 break;
             default:break;
         }
     }
     void step(float realDt,float x,float forward,int pressed,int held)
+    {
+        const Stance a=you,b=oni;
+        const bool opening=cinematic,feigned=feint;
+        const float previous=clock;
+        simulate(realDt,x,forward,pressed,held);
+        // Motion advances with combat time so hit-stop never drifts the soles.
+        const float dt=maxf(0,clock-previous);
+        you.animate(a,dt,1,opening,feigned);
+        oni.animate(b,dt,1.17f,opening,feigned,trial.boss==Yuki?.536f:1.f);
+    }
+    void input(int value)
+    {
+        step(1.f/120,unpackAxis(value,10),unpackAxis(value,18),(value>>5)&31,value&31);
+    }
+    void simulate(float realDt,float x,float forward,int pressed,int held)
     {
         if(result)
         {
@@ -651,7 +809,7 @@ struct Match
             if(fracture[k]>=0)fracture[k]+=dt;
             else if(mirror&&realmTime>.34f+k*.127f)fracture[k]=0;
         }
-        stepAge+=dt;flankAge+=dt;severAge+=dt;bindAge+=dt;breakAge+=dt;
+        burstAge+=dt;stepAge+=dt;flankAge+=dt;severAge+=dt;bindAge+=dt;breakAge+=dt;
         you.tick(dt);oni.tick(dt);
         if(change>0)
         {
@@ -679,11 +837,13 @@ struct Match
             if(breakTime>0)breakTime=maxf(0,breakTime-dt);
             else if(comboTime<=0)poise=maxf(0,poise-6.5f*dt);
             comboTime-=dt;if(comboTime<=0)combo=0;
-            if(cooldown<=0&&you.act!=Guard&&you.act!=Prepare&&you.act!=Iaido)energy=minf(100,energy+dt*26);
+            if(cooldown<=0&&you.act!=Guard&&you.act!=Prepare&&you.act!=Iaido)energy=minf(100,energy+dt*trial.regeneration());
             V input=dir(camera)*forward+dir(camera).right()*x;
             // The screen left/right keys map to the line normal during the echo.
             if(shadowLive()&&echoAge<ShadowDelay)
                 input=echoAxis*(-forward)-echoAxis.right()*x;
+            else if(casting()&&trial.boss!=Raijin)
+                input=markLine*(-forward)-markLine.right()*x;
             if(input.length()>1)input=input.unit();
             player(dt,input,held);
             if(!change&&!lastStand)

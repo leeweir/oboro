@@ -21,14 +21,14 @@ try{
       let row=shelves.filter(r=>r.x+w<=2043).sort((a,b)=>b.x-a.x)[0]
       if(!row){
         if(bottom+height>2044)throw Error(key+' exceeds atlas at '+bottom)
-        row={x:5,y:bottom};shelves.push(row);bottom+=height+7
+        row={x:5,y:bottom};shelves.push(row);bottom+=height+5
       }
       const {x,y}=row
       const tile=document.createElement('div')
       tile.className='tile';tile.style='left:'+x+'px;top:'+y+'px;width:'+w+'px;height:'+height+'px'
       tile.innerHTML=markup
       document.querySelector('#page').appendChild(tile)
-      result.push([key,x,y,w,height]);row.x+=w+8
+      result.push([key,x,y,w,height]);row.x+=w+6
     }
   }
   rect('Brand',288,372,ref('#overture'))
@@ -61,7 +61,7 @@ try{
     const title=['Game','Win','Lose'].includes(key)
     text(key,label,title?115:69,title?282:320,title?151:103,true,title?'#fff4db':gold)
   }
-  for(const [key,label] of Object.entries({Hero:'朔夜',Boss:'赤鬼武者',Phase:'赤鬼武者 · 修罗',Stage:'月 影 神 社',Paused:'战 斗 暂 停',Retry:'重新挑战',Continue:'继续战斗',Guard:'御    K 弹反',Peril:'危    空格 闪避',Combo:'连击',Time:'用时',Seconds:'秒',Record:'最高连击',Perfect:'完美弹反',Times:'次',Evade:'危   闪避',Block:'御   弹反'})){
+  for(const [key,label] of Object.entries({Hero:'朔夜',Boss:'赤鬼武者',Phase:'赤鬼武者 · 修罗',Stage:'月 影 神 社',Paused:'战 斗 暂 停',Retry:'重新挑战',Continue:'继续战斗',Guard:'御    K 弹反',Peril:'危    空格 闪避',Combo:'连击',Time:'用时',Seconds:'秒',Record:'最高连击',Evade:'危   闪避',Block:'御   弹反'})){
     text(key,label,34,Math.max(130,label.length*38+34),62,false,['Paused','Time','Record','Perfect','Stage','Combo'].includes(key)?gold:'#ffefd0')
   }
   for(let i=0;i<=12;i++)rect('Digit'+i,55,82,'<span style="font:bold 59px/1 Georgia;color:#ffecd0">'+('0123456789./-')[i]+'</span>')
@@ -100,7 +100,11 @@ try{
   text('Release','松开出刀',32,216,61,false,frost)
   text('Assist','灵狐牵制 · 绕侧追击',30,407,60,false,frost)
   text('TryEcho','先避真身，再横移离开水中刀路',29,552,54,false,frost)
-  text('Bind','破势处决',27,176,54,false,gold)
+  for(const [key,label] of Object.entries({
+    Yokai:'百鬼夜行',Tengu:'鸦天狗',Yuki:'雪女',Raijin:'雷公',GaleName:'风葬',IceName:'霜华',StormName:'万钧',
+    Pilgrim:'行旅',Asura:'修罗',Abyss:'无间',Daily:'每日试炼',Replay:'回放',
+    GaleTip:'横移离开刀路',IceTip:'横移避开冰阵',StormTip:'迎雷向前闪避',NightSelect:'选敌 1–4    难度 Tab'
+  }))text(key,label,32,label.length*36+18,53,false,key.endsWith('Tip')?frost:'#fff0ce')
   rect('Maple',168,168,'<svg viewBox="0 0 160 160" width="158" height="158"><defs><linearGradient id="vein" x1=".05" y1=".9" x2=".63" y2=".12"><stop stop-color="#74050a"/><stop offset=".64" stop-color="#d61512"/><stop offset="1" stop-color="#ff5632"/></linearGradient></defs><path fill="url(#vein)" d="M78 114 46 123 23 129 39 112 22 110 33 103 7 86 34 87 29 78 56 87 29 52 35 53 20 19 54 47 57 41 71 74 67 41 74 46 80 3 92 41 98 35 92 75 108 42 112 48 142 22 127 54 134 52 106 87 137 74 129 87 157 81 133 108 143 109 118 115 133 131 85 114 93 154 89 154Z"/><path fill="none" stroke="#800815" opacity=".72" stroke-width="2.5" d="M81 110 80 26M81 110 43 52M81 110 121 54M81 110 29 93M81 110 133 92"/></svg>')
   hud.controller(true)
   for(const key of ['attack','guard','dash','art','draw'])

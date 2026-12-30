@@ -237,3 +237,9 @@ test('perfectly parrying the guardian cannot block the mirror lane',async()=>{
   assert.equal(blocked.seals,0)
   assert(blocked.hits>=5)
 })
+
+test('foot contacts and sword transitions remain continuous at 120 Hz',()=>{
+  mkdirSync('.tools',{recursive:true})
+  execFileSync(process.env.CXX||'clang++',['tests/motion.cpp','-O2','-std=c++20','-Wall','-Wextra','-Werror','-o','.tools/test-motion'])
+  execFileSync('.tools/test-motion')
+})

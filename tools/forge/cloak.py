@@ -32,6 +32,11 @@ def mantle(a,demon):
         for u in (.017,.027,.973,.983):
             a.grid(lambda x,y:cloak(u+x*.004,y)+V(0,0,.0032),1,36,(.97,.72,.34),CRANE,
                    uv=lambda x,y:(.452+.002*x,y))
+        for x in [.053,.947]:
+            for n in range(18):
+                v=.197+.041*n
+                a.tube([cloak(x+.012*sin(t*pi),v+.037*t)+V(0,.002,.007) for t in [k/6 for k in range(7)]],
+                       .0027,hiGold if n%3 else brass,SATIN,4)
         # Slashed narrow hanging strips, with darker reverse faces.
         for k in range(7):
             u=.11*k+.03
@@ -47,7 +52,29 @@ def mantle(a,demon):
             t=1-v
             f=sin(31*u+t*4)+.41*sin(80*u+t)
             return ring(k,.495-1.088*t+.112*sin(7*u)*t*t+.04*sin(41*u)*t**4,.275+.184*t+.026*f,.223+.234*t+.028*f)+V(.165*t*t,0,.14*t)
-        a.grid(coat,49,21,0x431523,SILK,uv=lambda u,v:(u*2,v))
+        a.grid(coat,76,38,lambda u,v:fade(0x260e19,0x751d26,smooth(v)),SILK,
+               uv=lambda u,v:(u*2,v),shade=lambda u,v:.851+.129*sin(31*u+4-4*v)+.043*sin(80*u+1-v))
+        # A broken solar crest embroidered along the folds, not a flat decal.
+        def stitch(u,v):
+            return coat(u,v)+ring((u-.5)*3.11,0,.007)
+        for rad in [.186,.211,.244]:
+            for sign in sides:
+                a.tube([stitch(.5+sign*rad*cos(t)*.798,.467+rad*sin(t))
+                       for t in [-1.507+3.017*k/36 for k in range(37)]],.0042 if rad==.211 else .0021,
+                       brass if rad==.211 else bronze,BRASS,5)
+        for n in range(8):
+            arc=n*tau/8
+            for s in sides:
+                def plume(v):
+                    ang=arc+s*.224*sin(pi*v)+v*.286
+                    r=.042+.139*v
+                    return stitch(.5+r*.797*cos(ang),.467+r*sin(ang))
+                a.tube([plume(t/18) for t in range(19)],lambda v:.002+.007*sin(pi*v),brass if s>0 else bronze,SATIN,4)
+        for n in range(15):
+            u=.035+n*.066
+            for b in range(3):
+                a.tube([stitch(u+.031*cos(pi*k/9),.067+.0142*b+.033*sin(pi*k/9)) for k in range(10)],
+                       .0025,bronze if b!=1 else brass,SATIN,4)
         for n in range(2):
             a.tube([coat(j/55,.018+.022*n) for j in range(56)],.005,brass,BRASS,5)
     for layer in range(2 if demon else 1):

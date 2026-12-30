@@ -4,7 +4,8 @@ import csv, json, os, shutil, subprocess, sys
 
 root = Path(__file__).resolve().parents[2]
 os.chdir(root)
-frames = Path("Saved/Film")
+slot = int(os.environ.get("OBORO_FILM_SLOT",0))
+frames = Path(f"Saved/Film-{slot}" if slot>0 else "Saved/Film")
 prefix = frames / "score"
 ffmpeg = os.environ.get("FFMPEG", ".tools/ffmpeg" if Path(".tools/ffmpeg").exists() else shutil.which("ffmpeg"))
 if not ffmpeg:
@@ -42,5 +43,5 @@ subprocess.run([ffmpeg, "-hide_banner", "-loglevel","warning","-nostdin", "-y",
     "-c:v", "libx264", "-preset","fast","-crf","16","-threads","9",
     "-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709",
     "-c:a","aac","-b:a","256k","-movflags","+faststart",
-    "-metadata","title=胧月 贰 · 水月镜界 | Unreal Engine 5.9","-metadata","comment=Unreal Engine game viewport · fixed-step rehearsal", str(out)], check=True)
+    "-metadata","title=胧月 叁 · 修罗试炼 | Unreal Engine 5.9","-metadata","comment=Unreal Engine game viewport · fixed-step rehearsal", str(out)], check=True)
 print(out.resolve())

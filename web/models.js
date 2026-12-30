@@ -7,6 +7,11 @@ import materials from '../Content/Stage/Materials.json'
 const files=import.meta.glob('../Content/Stage/Surfaces/*.{jpg,png}',{eager:true,query:'?url',import:'default'})
 const scalarToLinear=Float32Array.from({length:256},(_,i)=>T.ColorManagement.colorSpaceToWorking(new T.Color(i/255,0,0),T.SRGBColorSpace).r)
 const path=new URL('../Content/Stage/Warriors.meshbin.gz',import.meta.url)
+const otherLords=[
+  new URL('../Content/Stage/Tengu.meshbin.gz',import.meta.url),
+  new URL('../Content/Stage/Yuki.meshbin.gz',import.meta.url),
+  new URL('../Content/Stage/Raijin.meshbin.gz',import.meta.url)
+]
 const spirit=new URL('../Content/Stage/Spirit.meshbin.gz',import.meta.url)
 const sakasa=new URL('../Content/Stage/Ruins.meshbin.gz',import.meta.url)
 export const atmo={time:{value:0},realm:{value:0},dawn:{value:0},flow:{value:0},eclipse:{value:0},spectre:{value:0},ash:{value:0}}
@@ -228,7 +233,9 @@ export async function assemble(scene,game,worldPath){
     ;(parent<0?scene:bones[foxRoot+parent]).add(joint)
     bones.push(joint)
   }
-  function addPart({bone,mat,meshes},isRuin=false){
+  const costumes=[[],[],[],[]]
+  let active=0
+  function addPart({bone,mat,meshes},isRuin=false,lord=0){
     const actor=isRuin?-1:bone>=foxRoot?2:Math.floor(bone/game.count),index=(actor+1)*20+mat
     const m=palette[index]??=material(mat,actor,maps)
     const obj=new T.Mesh(meshes.length===1?meshes[0]:mergeGeometries(meshes),m)
@@ -237,10 +244,23 @@ export async function assemble(scene,game,worldPath){
     const anchor=isRuin?relics[bone]:bone>=0?bones[bone]:scene
     anchor.add(obj)
     const k=bone-game.count
-    if(actor===1&&k<ghost.length)ghost[k].add(new T.Mesh(obj.geometry,glass))
+    if(actor===1){costumes[lord].push(obj);obj.visible=lord===active}
+    if(actor===1&&!lord&&k<ghost.length)ghost[k].add(new T.Mesh(obj.geometry,glass))
   }
   for(const set of [actors,fox,world,court])set?.groups.forEach(part=>addPart(part,set===court))
-  return {palette,bones,ghost,glass,relics,lights:world?.lamps}
+  const loads=[Promise.resolve()]
+  async function equip(lord){
+    if(active===lord)return
+    if(!loads[lord]){
+      loads[lord]=load(otherLords[lord-1]).then(set=>set.groups.forEach(p=>addPart(p,false,lord)))
+        .catch(e=>{loads[lord]=null;throw e})
+    }
+    await loads[lord]
+    for(const obj of costumes[active])obj.visible=false
+    for(const obj of costumes[lord])obj.visible=true
+    active=lord
+  }
+  return {palette,bones,ghost,glass,relics,lights:world?.lamps,equip}
 }
 export function studioLight(scene,renderer){
   // Procedural HDR environment for reflections on aged lacquer and gilt edging.

@@ -84,6 +84,8 @@ struct SpiritFrame
         float time=m.spiritAge;
         const float tether=m.heldByFox()?ease((time-.422f)/.208f)*(1-ease((m.bindAge-1.106f)/.413f)):0;
         glow=maxf(tether*.78f,ease(time/.113f)*(1-ease((time-.689f)/.364f)));
+        // Let the strike dissolve before the last-cut camera passes the tails.
+        if(m.lastStand)glow*=1-ease(m.judgementAge/.185f);
         phase=sat(time);
         if(glow<=0)return;
         const V direction=m.spiritDir;

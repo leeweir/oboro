@@ -55,13 +55,13 @@ page=data('index.html').decode()
 old='<meta name="ue-sw-isolation" content="0">'
 assert page.count(old)==1 and 'content="Oboro"' in page and 'ue-query-args" content="safe"' in page
 page=page.replace(old,old.replace('"0"','"1"'))
-intro='胧月 2.0「水月镜界」。在雨夜的月影神社拔刀迎战赤鬼，踏刃见切、斩断修罗臂，与灵狐一同破开倒悬的镜界。建议使用支持 WebGPU 的桌面 Chrome。'
+intro='胧月 3.0「修罗试炼」。雨夜神社，四位强敌。战赤鬼，破鸦阵，踏雪迎雷。挑战每日誓约、登上全球榜或分享你的战斗回放。建议使用支持 WebGPU 的桌面 Chrome。'
 addr=html.escape(url,quote=True)
 share=dedent(f'''
     <link rel="canonical" href="{addr}">
     <link rel="license" href="./CREDITS.txt">
     <meta name="description" content="{intro}">
-    <meta property="og:title" content="胧月 · 水月镜界">
+    <meta property="og:title" content="胧月 · 修罗试炼">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="zh_CN">
     <meta property="og:description" content="{intro}">

@@ -23,14 +23,14 @@ void AOboroDuel::SetupAudio()
 }
 void AOboroDuel::ApplyAudioPause()
 {
-    const bool bPause=bPhoto||bMenu;
+    const bool bPause=bPhoto||bMenu||bTrialHold;
     if(Score)Score->SetPaused(bPause);
     if(Ambience)Ambience->SetPaused(bPause);
 }
 OboroSFX::Timeline::Transition AOboroDuel::SyncScore()
 {
     using namespace OboroSFX;
-    const bool bAudible=!bMuted&&!bPhoto&&!bMenu;
+    const bool bAudible=!bMuted&&!bPhoto&&!bMenu&&!bTrialHold;
     const auto Transition=SoundState.sync(Fight,bAudible);
     if(Transition.changed&&Score)
     {

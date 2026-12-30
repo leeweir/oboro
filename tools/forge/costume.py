@@ -176,6 +176,15 @@ def legs(a,demon):
             a.grid(sh,6,5,iron,METAL,shade=lambda u,v:.77+.27*cos(6*u))
             a.tube([sh(.5,n/5) for n in range(6)],.004,bronze,BRASS,4)
         a.orb((0,-.016,-.074),(.094,.107,.061),ink,LACQUER,12,9)
+        # Articulated, overlapping patella shells continue the shin lacing.
+        for layer in range(3):
+            def kneecap(u,v):
+                k=(u-.5)*(1.93+.383*layer)
+                return V(.108*sin(k),-.085+.054*layer+.057*v-.034*k*k,-.071-(.079+.004*layer)*cos(k))
+            a.grid(kneecap,17,4,0x6f2330 if demon else 0x203245,LACQUER)
+            a.tube([kneecap(j/17,.899)+V(0,0,-.003) for j in range(18)],.004,brass,BRASS,5)
+            for sign in sides:
+                a.orb(kneecap(.5+.403*sign,.51),(.008,.007,.008),brass,BRASS,7,4)
         for h,r in [(-.132,.102),(-.262,.088),(-.343,.071)]:
             a.hoop(h,r,r+.003,.013,0x6c2a24,LEATHER,19)
             a.hoop(h-.007,r+.011,r+.013,.003,brass,BRASS,19)

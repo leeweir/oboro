@@ -3,6 +3,9 @@
 import {copyFileSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
 import {bindFullscreen} from '../stream/client/fullscreen.js'
 import {resolve} from 'node:path'
+import {records} from '../../web/trials/record.js'
+import {openBook} from '../../web/trials/book.js'
+import {trialHub} from '../../web/trials/hub.js'
 const dest=resolve('Build/Wasm/Template/shell')
 mkdirSync(dest,{recursive:true})
 const read=file=>readFileSync(file,'utf8')
@@ -13,7 +16,21 @@ const css=read('tools/stream/client/scene.css')
   .replaceAll('/overture.jpg','./shell/overture.jpg')
   .replaceAll('/brush.woff2','./shell/brush.woff2')
   .replace('body,html{',':host{')
+const portraits=['Akaki','Tengu','Yuki','Raijin'].map(k=>'data:image/jpeg;base64,'+readFileSync('Art/UI/Trials/'+k+'.jpg').toString('base64'))
+const cuts=JSON.parse(read('Art/UI/Trials/angles.json'))
+const studies=['Akaki','Tengu','Yuki','Raijin','Sakuya'].map(name=>{
+  const file=name+'-views.jpg'
+  copyFileSync('Showcase/V3/'+file,resolve(dest,file))
+  if(cuts[name]?.length!==4)throw Error('Missing study dimensions for '+name)
+  return {file:'./shell/'+file,cuts:cuts[name]}
+})
 const arrival=read('tools/webgpu/arrival.js')
+  .replace('/*records*/null',()=>records.toString())
+  .replace('/*book*/null',()=>openBook.toString())
+  .replace('/*hub*/null',()=>trialHub.toString())
+  .replace('/*art*/null',()=>JSON.stringify(portraits))
+  .replace('/*studies*/null',()=>JSON.stringify(studies))
+  .replace('/*style*/null',()=>JSON.stringify(read('web/trials/hub.css')))
   .replace('/*fullscreen*/null',()=>bindFullscreen.toString())
   .replace('/*scene*/null',()=>JSON.stringify('<style>'+css+'</style>'+body))
 writeFileSync(resolve(dest,'arrival.js'),arrival)

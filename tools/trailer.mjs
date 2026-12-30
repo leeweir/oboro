@@ -84,7 +84,7 @@ try{
   const seconds=count/rate
   writeFileSync(prefix+'.json',JSON.stringify({seconds,score,clips,dips,quiet,rate,count,W,H},null,1))
   execFileSync(py,['tools/score.py',prefix],{stdio:'inherit'})
-  execFileSync(ff,['-nostdin','-v','error','-y','-i',prefix+'.mp4','-i',prefix+'.wav','-c:v','copy','-c:a','aac','-b:a','256k','-movflags','+faststart','-metadata','title=胧月 贰 · 水月镜界  |  WebGL 实机演示','-shortest',dest],{stdio:'inherit'})
+  execFileSync(ff,['-nostdin','-v','error','-y','-i',prefix+'.mp4','-i',prefix+'.wav','-c:v','copy','-c:a','aac','-b:a','256k','-movflags','+faststart','-metadata','title=胧月 叁 · 修罗试炼  |  WebGL 实机演示','-shortest',dest],{stdio:'inherit'})
   console.log(dest,seconds,rate,W,H,clips.length,score)
 }finally{
   if(encoder&&encoder.exitCode===null)encoder.kill()

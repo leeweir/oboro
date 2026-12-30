@@ -269,7 +269,7 @@ float r=length(Uv-.5)*2.;
 return alpha*(exp(-r*r*13.)*.46+exp(-r*r*75.)*.54+.093*exp(-r*r*3.6))*(1.-smoothstep(.74,1.,r));
 """,{'Uv':g.make('TextureCoordinate'),'alpha':(pigment,'A')},1))
     g.finish()
-for label in ('Warriors','Sanctuary','Spirit','Ruins'):
+for label in ('Warriors','Tengu','Yuki','Raijin','Sanctuary','Spirit','Ruins'):
     refresh=os.environ.get('OBORO_REBAKE','').split(',')
     if lib.does_asset_exist(pack+'/Sculpts/DA_'+label) and '1' not in refresh and label not in refresh:continue
     art=ue.OboroAssembly.bake_sculpt(label)

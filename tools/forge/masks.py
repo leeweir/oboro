@@ -26,6 +26,21 @@ def kasa(a):
         a.lathe([(.201,.089),(.207,.087),(.22,.061),(.231,.052),(.237,.016),(.243,.002)],0x2a1721,LACQUER,26)
         a.hoop(.216,.074,.074,.004,brass,BRASS)
         for n in range(12):a.orb(ring(n*tau/12,.207,.082),(.005,.005,.005),brass,BRASS,6,3)
+        # Black lacquer clips, interleaved tamped reeds, rain beads and
+        # two concentric gold cords follow the bent rim from both sides.
+        for n in range(42):
+            v=n/42
+            if n%3==0:
+                a.grid(lambda u,t:weave(v+(u-.5)*.016,.904+.093*t)+V(0,.007,0),4,4,ink,LACQUER)
+                for sign in sides:
+                    a.tube([weave(v+sign*.006,.91+k*.014)+V(0,.008,.0) for k in range(7)],
+                           .0024,brass,BRASS,4)
+                a.orb(weave(v,.942)+V(0,.009,0),(.006,.005,.006),hiGold,BRASS,7,4)
+            if n%4==1:
+                a.orb(weave(v,.998)+V(0,-.012,0),(.003,.006+.004*cos(n),.004),0xbcdfe9,METAL,6,4)
+        for s in sides:
+            a.tube([weave(n/169,.41+.042*cos(n*12*tau/169)*s)+V(0,.009,0) for n in range(170)],
+                    .0032,brass if s>0 else bronze,BRASS,4)
         # A torn tassel tied to the rear brim catches the same wind as the cape.
         for n in range(8):
             p=weave(.927+.028*n/8,.942)

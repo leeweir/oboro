@@ -19,5 +19,8 @@ export async function createMatch(bytes){
   const waves=new Float32Array(f.memory.buffer,f.waves(),Wave.Count*Wave.Stride)
   const shot=new Float32Array(f.memory.buffer,f.framing(0),3)
   const framing=aspect=>{f.framing(aspect);return shot}
-  return {framing,ruins,echo,waves,companion,spiritParents,photo:f.photo,trail,advance:f.advance,sample:f.sample,reset:f.restart,skip:f.skip,stats,poses,parents,count}
+  const marks=new Float32Array(f.memory.buffer,f.glyphs(),15*f.glyphLimit())
+  const rgb=new Uint32Array(marks.buffer,marks.byteOffset,marks.length)
+  const sigils={marks,rgb,limit:f.glyphLimit(),count:f.glyphCount}
+  return {sigils,configure:f.selectTrial,control:f.control,startAt:f.startAt,startTime:f.startTime,opening:f.opening,framing,ruins,echo,waves,companion,spiritParents,photo:f.photo,trail,advance:f.advance,sample:f.sample,reset:f.restart,skip:f.skip,stats,poses,parents,count}
 }

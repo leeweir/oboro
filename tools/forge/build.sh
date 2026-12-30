@@ -10,7 +10,13 @@ mkdir -p .tools Art/Sculpt Content/Stage
 node tools/wasm.mjs
 node tools/pose.mjs
 node tools/fox.mjs
+for lord in Tengu Yuki Raijin; do
+  node tools/pose.mjs "$lord"
+  "$BLENDER" --factory-startup --background --python-exit-code 1 --python tools/forge/night.py -- "$lord"
+done
 for job in draw_people sanctuary spirit ruins assemble check_scene cover; do
   "$BLENDER" --factory-startup --background --python-exit-code 1 --python "tools/forge/$job.py"
 done
+"$BLENDER" --factory-startup --background --python-exit-code 1 --python tools/forge/portrait.py -- Akaki Tengu Yuki Raijin
+"$BLENDER" --factory-startup --background --python-exit-code 1 --python tools/forge/turnaround.py -- Sakuya Akaki Tengu Yuki Raijin
 node --test tests/art.test.mjs

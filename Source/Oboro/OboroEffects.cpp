@@ -272,7 +272,9 @@ void AOboroDuel::Atmosphere(float Dt)
     }
     if(Flags&Oboro::Dodge)Burst({Hero.X,Hero.Y,19},17,Cold);
     if(Flags&Oboro::Cast)Burst(Hero,74,Cold);
-    if(Flags&Oboro::Enrage)Burst(Boss,118,Hot);
+    const bool bWinter=Fight.trial.boss==Oboro::Yuki,bStorm=Fight.trial.boss==Oboro::Raijin;
+    const FColor ChangeTint=Fight.mirror||bWinter?Cold:bStorm?FColor(66,255,197):Hot;
+    if(Flags&Oboro::Enrage)Burst(Boss,118,ChangeTint);
     if(Flags&Oboro::Finish)Burst(Contact,97,Gold);
     if(Flags&Oboro::Sheathe)Burst(Joints[Oboro::Saya]->GetComponentLocation(),14,Cold);
     if(S[Stat::Ash]>.11f&&S[Stat::Ash]<.97f&&Dt>0)
@@ -287,8 +289,8 @@ void AOboroDuel::Atmosphere(float Dt)
     {
         float Wave=Ramp(Fight.change,.46f,1.73f);
         FVector P(Boss.X,Boss.Y,3);
-        Ring(P,91+Wave*993,0,2*UE_PI,88,Fight.mirror?Cold:Hot,.423f*(1-Wave));
-        Light(Boss,429,352,Fight.mirror?Cold:Hot,.49f*FMath::Sin(Fight.change*UE_PI/Fight.transformation()));
+        Ring(P,91+Wave*993,0,2*UE_PI,88,ChangeTint,.423f*(1-Wave));
+        Light(Boss,429,352,ChangeTint,.49f*FMath::Sin(Fight.change*UE_PI/Fight.transformation()));
         if(Dt>0&&Fight.change<1.787f)Burst(P+Random.VRand()*120.f,3,Gold);
     }
     Flash=FMath::Max(0.f,Flash-Dt*4.693f);
@@ -349,7 +351,29 @@ void AOboroDuel::Atmosphere(float Dt)
     for(int32 I=0;I<12;++I)
     {
         FVector Mist(FMath::Cos(I*2.4)*893,FMath::Sin(I*2.4)*862+FMath::Sin(T*.18+I)*198,51+FMath::Sin(I+T*.24)*37);
-        Light(Mist,653,116,Fight.mirror?FColor(78,203,204):Fight.rage?FColor(236,75,28):FColor(66,142,208),.113f);
+        const FColor FogTint=Fight.mirror?FColor(78,203,204):bWinter?FColor(121,206,249):
+            bStorm?FColor(55,180,165):FColor(236,75,28);
+        Light(Mist,653,116,Fight.rage?FogTint:FColor(66,142,208),.113f);
+    }
+    Casting.build(Fight);
+    auto Vertex=[](const Oboro::P& P){return OboroSpace::World(P.x,P.y,P.z);};
+    for(int32 K=0;K<Casting.count;++K)
+    {
+        const auto& Mark=Casting.items[K];
+        const auto* V=Mark.corners;
+        const FColor Dye(uint8(Mark.rgb>>16),uint8(Mark.rgb>>8),uint8(Mark.rgb));
+        Energy.Quad(Vertex(V[0]),Vertex(V[1]),Vertex(V[2]),Vertex(V[3]),Tint(Dye,Mark.head),Tint(Dye,Mark.tail));
+    }
+    if(Fight.casting())
+    {
+        const bool bRaven=Fight.trial.boss==Oboro::Tengu;
+        const FColor Hue=bRaven?FColor(255,98,24):Fight.trial.boss==Oboro::Yuki?Cold:FColor(45,255,189);
+        const FVector Origin=World(Fight.centreMark.x,.18,Fight.centreMark.z);
+        const float Pulse=1.f-Oboro::ease(Fight.burstAge/.32f);
+        const float Power=FMath::Max(.1f,Fight.warning());
+        Light(Origin,249,81,Hue,Power*.331f+.529f*Pulse);
+        Light(Boss+Up*67,211,193,Hue,Power*.28f);
+        if(Flags&Oboro::Slash)Burst(Origin,72,Hue);
     }
     Refraction(Dt);
     Energy.ApplyQuads(Sparks);

@@ -1,6 +1,10 @@
-// UE 5.9 Wasm intro shell. No external network, storage or browser permissions.
+// UE 5.9 Wasm intro shell. The public scoreboard is only contacted by
+// the official Pages build, on a player's explicit board or submit action.
 ;(function(){
     const sceneMarkup=/*scene*/null
+    const records=/*records*/null
+    const openBook=/*book*/null
+    const mount=/*hub*/null
     const url=new URL(document.baseURI)
     const harness=url.searchParams.get('harness')==='1'
     const cover=()=>document.body.dataset.cover
@@ -18,6 +22,7 @@
     function refresh(){
         if(!root)return
         const mode=cover()
+        window.oboroTrials?.coverChanged()
         const button=shadow.getElementById('enter')
         if(mode==='failed'||mode==='ended'||mode==='lifted'){
             observer.disconnect()
@@ -36,7 +41,7 @@
     }
     function dressPage(){
         document.documentElement.lang='zh-Hans'
-        document.title='胧月 · 水月镜界'
+        document.title='胧月 · 修罗试炼'
         const turn=document.getElementById('rotate')
         if(turn){
             const tip=turn.querySelector('span')
@@ -52,13 +57,18 @@
         icon.rel='icon'
         icon.href='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M45 5A29 29 0 1 0 60 42A26 26 0 0 1 45 5" fill="#efcc88"/></svg>')
         document.head.append(icon)
-        document.querySelector('canvas')?.setAttribute('aria-label','胧月，水月镜界，月影神社剑术对决')
+        document.querySelector('canvas')?.setAttribute('aria-label','胧月，修罗试炼，月影神社剑术对决')
     }
     window.ue.shell.register({
         hideLoader:true,
         show(container){
             if(harness)return
             dressPage()
+            let storage
+            try{storage=localStorage}catch{}
+            const codec=records()
+            const live=url.origin==='https://leeweir.github.io'&&url.pathname.startsWith('/oboro/')
+            window.oboroTrials=mount(codec,openBook(codec,storage,live),/*art*/null,/*style*/null,true,/*studies*/null)
             root=document.createElement('div')
             container.append(root)
             shadow=root.attachShadow({mode:'open'})
@@ -133,7 +143,7 @@
         }
     })
     addEventListener('keydown',evt=>{
-        if(!playing()||evt.repeat||evt.ctrlKey||evt.metaKey||evt.altKey)return
+        if(!playing()||window.oboroTrials?.blocked||evt.repeat||evt.ctrlKey||evt.metaKey||evt.altKey)return
         if(evt.code==='KeyF')full()
         if(evt.code==='KeyV'&&document.body.dataset.photo!=='1')save().catch(e=>console.warn('保存画面失败',e))
     },true)

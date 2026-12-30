@@ -1,8 +1,8 @@
 from atelier import *
 from types import SimpleNamespace
 
-def pose_scene(objects):
-    example=json.load(open(ROOT/'.tools/pose.json'))
+def pose_scene(objects,lord=None):
+    example=json.load(open(ROOT/'.tools'/((lord or 'pose')+'.json')))
     Stat=SimpleNamespace(**example['layout']['Stat'])
     Bone=SimpleNamespace(**example['layout']['Bone'])
     parents=example['parents']
@@ -15,10 +15,13 @@ def pose_scene(objects):
     rigs=[]
     # Keep clothing and fittings individually editable, parented to animated pivots.
     for i in range(2):
+        if lord and i==0:
+            rigs+=[None]*BONES
+            continue
         collection=bpy.data.collections[GROUPS[i]]
         rig=[]
         for b,p in enumerate(parents):
-            pivot=bpy.data.objects.new(f'{GROUPS[i]} / {BONE_NAMES[b]}',None)
+            pivot=bpy.data.objects.new(f'{lord or GROUPS[i]} / {BONE_NAMES[b]}',None)
             collection.objects.link(pivot)
             pivot.empty_display_type='PLAIN_AXES';pivot.empty_display_size=.063
             if p!=-1:pivot.parent=rig[p]
@@ -32,6 +35,7 @@ def pose_scene(objects):
     for time,pose in enumerate(frames):
         state=example['controls'][time]
         for idx,obj in enumerate(rigs):
+            if obj is None:continue
             x,y,z,rx,ry,rz=pose[idx*6:idx*6+6]
             if idx==BONES:y*=1.17
             obj.location=(x,-z,y)
@@ -45,11 +49,11 @@ def pose_scene(objects):
                 obj.keyframe_insert(data_path='scale',frame=time+1)
             if idx>=BONES+Bone.HighLeft and (idx-BONES-Bone.HighLeft)%3==0:
                 arm=(idx-BONES-Bone.HighLeft)//3
-                size=1 if int(state[Stat.ArmMask])&(1<<arm) else state[Stat.SeverScale] if arm==state[Stat.SeverArm] else 0
+                size=1 if lord or int(state[Stat.ArmMask])&(1<<arm) else state[Stat.SeverScale] if arm==state[Stat.SeverArm] else 0
                 obj.keyframe_insert(data_path='location',frame=time+1)
                 obj.scale=(size,)*3
                 obj.keyframe_insert(data_path='scale',frame=time+1)
-            if idx%BONES in (Bone.Root,Bone.Body,Bone.Saya,Bone.Aureole) or time==0:
+            if idx%BONES in (Bone.Root,Bone.Body,Bone.Saya,Bone.Belt,Bone.Aureole,Bone.Wheel) or (lord and idx>=BONES+Bone.HighLeft) or time==0:
                 obj.keyframe_insert(data_path='location',frame=time+1)
             obj.keyframe_insert(data_path='rotation_quaternion',frame=time+1)
     scene.frame_set(1)

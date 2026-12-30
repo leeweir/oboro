@@ -25,6 +25,14 @@ try{
     await p.evaluate(n=>window.testPad.buttons[n].pressed=false,n)
     await p.waitForTimeout(107)
   }
+  await button(11)
+  const catalog=p.locator('#oboro-trials #gallery')
+  assert(await catalog.isVisible())
+  await button(2) // standard gamepad X
+  await p.locator('#oboro-trials .study.framed').waitFor({timeout:6000})
+  await button(1)
+  await button(1)
+  assert(!(await catalog.isVisible()))
   await button(3)
   assert.equal(await p.locator('#attack kbd').innerText(),'X')
   assert(await p.locator('#art').evaluate(e=>e.classList.contains('low')))

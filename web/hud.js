@@ -24,6 +24,10 @@ const icons={
 }
 const moves=[['attack',Button.Strike,'斩击','J'],['guard',Button.Deflect,'弹反','K'],['dash',Button.Evade,'闪避','空格'],['draw',Button.Heavy,'居合','L'],['art',Button.Special,'月影斩','Q']]
 const $=sel=>document.querySelector(sel)
+const names=['赤鬼武者','鸦天狗','雪女','雷公']
+const arts=['修罗','风葬','霜华','万钧']
+const tactics=['','横移离开刀路','横移避开冰阵','迎雷向前闪避']
+const ranks=['行旅','修罗','无间']
 export function makeHUD(){
   $('#hud').innerHTML=`
   <div id="shade"></div><div id="wound"></div>
@@ -70,7 +74,7 @@ export function makeHUD(){
     $('#record').hidden=pause
     $('.sheet').classList.toggle('flawless',win&&stats[Stat.PlayerHP]>=99.99)
     $('#lesson').hidden=win||pause
-    $('#lesson').textContent=stats[Stat.Mirror]?'离开青色水纹，破除两道封印':stats[Stat.BossAttack]===Attack.BloodMoon?'红色「危」无法格挡，向侧面闪避':'等刀光贴近，再按下弹反'
+    $('#lesson').textContent=stats[Stat.Opponent]&&stats[Stat.BurstAge]<.6?tactics[stats[Stat.Opponent]]:stats[Stat.Mirror]?'离开青色水纹，破除两道封印':stats[Stat.BossAttack]===Attack.BloodMoon?'红色「危」无法格挡，向侧面闪避':'等刀光贴近，再按下弹反'
     $('#menu').classList.toggle('settle',!pause)
     $('#resume').hidden=!pause
     $('#menu').hidden=!mode
@@ -105,30 +109,31 @@ export function makeHUD(){
     hud.classList.toggle('mirror',realm)
     hud.classList.toggle('awaiting',finish)
     hud.classList.toggle('exposed',broken)
-    const chapter=realm?'水月镜界':s[Stat.Rage]?'血月修罗':'月影神社'
+    const lord=s[Stat.Opponent],invoking=s[Stat.SpellT]>=0
+    const chapter=lord?(s[Stat.Rage]?arts[lord]:names[lord]):realm?'水月镜界':s[Stat.Rage]?'血月修罗':'月影神社'
     txt($('.place span'),chapter)
     txt($('.place em'),realm?'叁':s[Stat.Rage]?'贰':'壹')
-    txt($('.objective span'),realm?(s[Stat.Seals]>=2?'封印已破 · 击败赤鬼':'横移避影 · 破除封印  '+s[Stat.Seals]+' / 2'):s[Stat.Rage]?'精准弹反 · 斩断修罗臂':'击败赤鬼武者')
-    const word=realm?'镜界':'血月'
+    txt($('.objective span'),lord?(s[Stat.Challenge]?'每日':ranks[s[Stat.Difficulty]])+' · '+tactics[lord]:realm?(s[Stat.Seals]>=2?'封印已破 · 击败赤鬼':'横移避影 · 破除封印  '+s[Stat.Seals]+' / 2'):s[Stat.Rage]?'精准弹反 · 斩断修罗臂':'击败赤鬼武者')
+    const word=lord?arts[lord]:realm?'镜界':'血月'
     if(change.firstChild.nodeValue!==word)change.firstChild.nodeValue=word
-    txt(change.querySelector('em'),realm?'水月':'修罗')
+    txt(change.querySelector('em'),lord?names[lord]:realm?'水月':'修罗')
     txt($('#last-cut b'),touch?'轻点斩击':pad?'按 X 斩击':'松开后再按 J 斩击')
     const guidance=$('#shadow-hint')
-    const context=echo?(touch?'横移避影':pad?'左摇杆横移避影':'A / D  横移避影'):
+    const context=invoking?tactics[lord]+'　'+(s[Stat.Pulse]+1)+' / '+s[Stat.Pulses]:echo?(touch?'横移避影':pad?'左摇杆横移避影':'A / D  横移避影'):
       broken?(touch?'破势 · 再点斩击':pad?'破势 · 再按 X':'破势 · 再按 J'):
       s[Stat.PlayerAction]===Action.Prepare?(s[Stat.Charge]===1?'居合 · 松开出刀':'居合 · 蓄力'):
       s[Stat.BindAge]<1.34?'灵狐牵制 · 绕侧追击':''
     txt(guidance,context)
-    guidance.hidden=!!film||!context||showPeril(s)
-    guidance.style.setProperty('--beat',echo?s[Stat.EchoT]:broken?s[Stat.Exposed]/1.57:s[Stat.PlayerAction]===Action.Prepare?s[Stat.Charge]:1-s[Stat.BindAge]/1.52)
-    guidance.classList.toggle('echo',echo)
-    hud.classList.toggle('summoning',s[Stat.PlayerAction]===Action.Art&&s[Stat.Bars]>.17&&!showPeril(s))
+    guidance.hidden=!!film||!context||(!invoking&&showPeril(s))
+    guidance.style.setProperty('--beat',invoking?s[Stat.SpellT]:echo?s[Stat.EchoT]:broken?s[Stat.Exposed]/1.57:s[Stat.PlayerAction]===Action.Prepare?s[Stat.Charge]:1-s[Stat.BindAge]/1.52)
+    guidance.classList.toggle('echo',echo||invoking)
+    hud.classList.toggle('summoning',s[Stat.PlayerAction]===Action.Art&&s[Stat.Bars]>.17&&!showPeril(s)&&!invoking)
     hud.style.setProperty('--frame',s[Stat.Bars]*Math.min(innerHeight*.099,innerWidth*.073)+'px')
     skip.hidden=!s[Stat.IntroTime]||s[Stat.IntroTime]>3.88
     overture.style.opacity=clamp((s[Stat.IntroTime]-.728)*2.98)*clamp((3.74-s[Stat.IntroTime])*2.46)
     change.style.opacity=clamp((s[Stat.ChangeTime]-.31)*2.36)*clamp(((realm?2.96:2.19)-s[Stat.ChangeTime])*3.22)
     finale.style.opacity=s[Stat.Result]===1?clamp((s[Stat.EndTime]-.143)*5.9)*clamp((1.588-s[Stat.EndTime])*1.81):0
-    const peril=s[Stat.BossAttack]===Attack.BloodMoon,show=!film&&s[Stat.TimeToImpact]>0&&s[Stat.TimeToImpact]<=(peril?1.25:.638)
+    const peril=s[Stat.BossAttack]===Attack.BloodMoon,show=!film&&!invoking&&s[Stat.TimeToImpact]>0&&s[Stat.TimeToImpact]<=(peril?1.25:.638)
     warning.hidden=!show
     if(show){
       warning.classList.toggle('timed',!!s[Stat.ParryWindow])
@@ -146,13 +151,13 @@ export function makeHUD(){
     e.health.style.transform='scaleX('+s[Stat.BossHP]/(s[Stat.BossMaxHP]||1)+')'
     $('.posture i').style.transform='scaleX('+s[Stat.Posture]/100+')'
     const markers=$('.seals')
-    markers.hidden=!s[Stat.Rage]
+    markers.hidden=!!lord||!s[Stat.Rage]
     markers.querySelectorAll('i').forEach((el,k)=>{
       el.hidden=realm&&k>=2
       el.classList.toggle('whole',realm?k>=s[Stat.Seals]:!!(s[Stat.ArmMask]&(1<<k)))
       el.classList.toggle('live',!realm&&s[Stat.ActiveArm]===k)
     })
-    txt(e.name,realm?'赤鬼武者 · 镜界':s[Stat.Rage]?'赤鬼武者 · 修罗':'赤鬼武者')
+    txt(e.name,lord?names[lord]+(s[Stat.Rage]?' · '+arts[lord]:''):realm?'赤鬼武者 · 镜界':s[Stat.Rage]?'赤鬼武者 · 修罗':'赤鬼武者')
     e.name.classList.toggle('danger',s[Stat.BossAction]===Action.Windup)
     $('#draw').classList.toggle('ready',s[Stat.Charge]>=1)
     $('#draw').style.setProperty('--rest',s[Stat.Charge]>0?(1-s[Stat.Charge])*360+'deg':'0deg')

@@ -5,6 +5,7 @@
 #include "../Source/Oboro/Framing.h"
 #include "../Source/Oboro/RainTrace.h"
 #include "../Source/Oboro/OboroPhoto.h"
+#include "../Source/Oboro/Sigils.h"
 using namespace Oboro;
 static_assert(sizeof(Joint)==6*sizeof(float)&&__builtin_offsetof(Joint,rx)==3*sizeof(float));
 static_assert(__builtin_offsetof(Frame,stats)==2*BoneCount*sizeof(Joint));
@@ -17,6 +18,8 @@ static_assert(__builtin_offsetof(BladeStamp,brightness)==6*sizeof(float));
 static_assert(__builtin_offsetof(BladeStamp,age)==7*sizeof(float)&&__builtin_offsetof(BladeStamp,ttl)==8*sizeof(float));
 static_assert(sizeof(Ripple)==3*sizeof(float)&&__builtin_offsetof(Ripple,age)==2*sizeof(float));
 static Match game;
+static Sigils casting;
+static_assert(sizeof(Sigil)==sizeof(float)*15);
 static Frame frame,reflection;
 static SpiritFrame spirit;
 static Ruins court;
@@ -27,10 +30,21 @@ static Framing shot;
 static_assert(sizeof(Framing)==sizeof(float)*3);
 extern "C" {
 unsigned layoutId(){return OBORO_LAYOUT_ID;}
-void restart(){
-    game=Match();reflection=Frame{};history=BladeHistory{};rain=RainTrace{};
+void selectTrial(int code){
+    game=Match(Trial::decode(code));reflection=Frame{};history=BladeHistory{};rain=RainTrace{};
     spirit=SpiritFrame{};lens=Orbit{};
 }
+void restart(){selectTrial(4);}
+int control(int packed){
+    game.input(packed);history.record(game);rain.record(game);
+    return game.result?2:game.started?1:0;
+}
+float startTime(){return game.clock;}
+int opening(){return int(game.cinematic);}
+void startAt(float t,int opening){game.clock=t;game.cinematic=opening!=0;}
+Sigil* glyphs(){return casting.items;}
+int glyphCount(){casting.build(game);return casting.count;}
+int glyphLimit(){return MaxSigils;}
 Ripple* waves(){return &rain.rings[0];}
 BladeStamp* ribbon(){return &history.track[0][0];}
 void skip(){game.cinematic=false;game.cues=0;}

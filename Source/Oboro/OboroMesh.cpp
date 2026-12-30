@@ -51,12 +51,28 @@ UMaterialInstanceDynamic* AOboroDuel::Pigment(int32 Joint,int32 Mat)
     return Surfaces[PaletteKey];
 }
 
+bool AOboroDuel::EquipLord(int32 LordID)
+{
+    if(Dressed==LordID)return true;
+    static const TCHAR* Names[]={TEXT("Warriors"),TEXT("Tengu"),TEXT("Yuki"),TEXT("Raijin")};
+    if(LordID<0||LordID>=4)return false;
+    if(Costumes[LordID].IsEmpty()&&!LoadSculpt(Names[LordID]))return false;
+    // Ancestor visibility changes with ash and limb animation. Keep costumes
+    // on a separate flag so reviving a bone cannot reveal the previous lord.
+    for(int32 K=0;K<4;++K)
+        for(auto& Piece:Costumes[K])
+            if(Piece.IsValid())Piece->SetHiddenInGame(K!=LordID);
+    Dressed=LordID;
+    return true;
+}
+
 bool AOboroDuel::LoadSculpt(const FString& File)
 {
     const FString Path=FString::Printf(TEXT("/Game/Oboro/Sculpts/DA_%s.DA_%s"),*File,*File);
     const UOboroAssembly* Set=LoadObject<UOboroAssembly>(nullptr,*Path);
     if(!Set||Set->Pieces.IsEmpty())return false;
     const bool bRelic=File==TEXT("Ruins");
+    const int32 LordID=File==TEXT("Tengu")?1:File==TEXT("Yuki")?2:File==TEXT("Raijin")?3:0;
     auto& Parents=bRelic?Relics:Joints;
     for(const FOboroPiece& Piece:Set->Pieces)
     {
@@ -80,6 +96,7 @@ bool AOboroDuel::LoadSculpt(const FString& File)
         // Linked sculpt data. The echo owns only transforms and a single
         // optical material, so it doesn't duplicate vertex buffers or lights.
         const int32 Bone=Joint-Oboro::BoneCount;
+        if(!bRelic&&Bone>=0&&Bone<Oboro::BoneCount)Costumes[LordID].Add(Mesh);
         if(!bRelic&&File==TEXT("Warriors")&&Ghost.IsValidIndex(Bone))
         {
             UStaticMeshComponent* Shade=NewObject<UStaticMeshComponent>(this);
@@ -290,7 +307,8 @@ void SculptMesh(FOboroPiece& Piece,const FString& Name,const TArray<FOboroSource
 UOboroAssembly* UOboroAssembly::BakeSculpt(const FString& SourceName)
 {
 #if WITH_EDITOR
-    if(SourceName!=TEXT("Ruins")&&SourceName!=TEXT("Spirit")&&SourceName!=TEXT("Warriors")&&SourceName!=TEXT("Sanctuary"))return nullptr;
+    if(SourceName!=TEXT("Ruins")&&SourceName!=TEXT("Spirit")&&SourceName!=TEXT("Warriors")&&SourceName!=TEXT("Sanctuary")
+        &&SourceName!=TEXT("Tengu")&&SourceName!=TEXT("Yuki")&&SourceName!=TEXT("Raijin"))return nullptr;
     const FString& File=SourceName;
     FMeshCursor Reader;
     FString Path=FPaths::ProjectContentDir()/TEXT("Stage")/(File+TEXT(".meshbin"));

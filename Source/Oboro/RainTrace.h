@@ -51,7 +51,7 @@ struct RainTrace
             for(int side=0;side<2;++side)
             {
                 const int k=i*2+side;
-                float lift=maxf(0,(side?1:-1)*cosf(f.step))*f.speed;
+                float lift=f.feet.height[side]*8*f.feet.grounded;
                 if((lifts[k]>.138f&&lift<=.138f)||(contact&&side==(i?1:0))||dash)
                 {
                     const V at=plant(m,i,side);

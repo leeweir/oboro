@@ -4,7 +4,7 @@ from math import isfinite
 import bpy
 
 art = Path(__file__).resolve().parents[2] / 'Art' / 'Sculpt'
-for name in ('Warriors', 'Sanctuary', 'Spirit', 'Ruins', 'Oboro'):
+for name in ('Warriors', 'Tengu', 'Yuki', 'Raijin', 'Sanctuary', 'Spirit', 'Ruins', 'Oboro'):
     path = art / (name + '.blend')
     bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
     scene = bpy.context.scene

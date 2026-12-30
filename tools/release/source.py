@@ -6,7 +6,9 @@ from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 root=Path(__file__).resolve().parents[2]
 os.chdir(root)
 selected=['Oboro.uproject','Source','Content/Oboro','Content/Stage','Art/Sculpt','Art/Mix','Art/Audio',
-          'Art/Library','Art/UI','Platforms/Wasm/Config','Config','tools','web','tests','Showcase/Blender','Showcase/V2',
+          'Art/Library','Art/UI','Platforms/Wasm/Config','Config','tools','web','tests','Showcase/Blender','Showcase/V2','Showcase/V3',
+          'worker/cloudflare.config.ts','worker/index.js','worker/judge.js','worker/leaderboard.js',
+          'worker/package.json','worker/package-lock.json','worker/referee.cpp','worker/referee.wasm','worker/schema.sql',
           'package.json','package-lock.json','index.html','vite.config.js','CREDITS.md','README.md','.gitignore',
           '.gitattributes','.github/workflows/pages.yml','.githooks/pre-push',
           '启动胧月-UE.command','启动胧月-网页直跑.command','启动轻量预览.command']

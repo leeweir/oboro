@@ -1,4 +1,4 @@
-import {Stat,Bone,Action,Joint,Spirit,Relic} from './schema.js'
+import {Stat,Bone,Action,Joint,Spirit,Relic,Lord} from './schema.js'
 import * as T from 'three'
 import {assemble,studioLight,atmo} from './models.js'
 import {film} from './lens.js'
@@ -253,7 +253,7 @@ export async function createStage(canvas,game) {
   scene.background=new T.Color(0x356284)
   scene.fog=new T.FogExp2(0x3e6783,.024)
   const loader=new T.TextureLoader()
-  const [{bones,palette,ghost,glass,relics,lights:lamps},landscape,stone]=await Promise.all([assemble(scene,game,source),loader.loadAsync(moon.href),loader.loadAsync(slate.href)])
+  const [{bones,palette,ghost,equip,glass,relics,lights:lamps},landscape,stone]=await Promise.all([assemble(scene,game,source),loader.loadAsync(moon.href),loader.loadAsync(slate.href)])
   const globe=sky(scene,landscape),floor=ground(scene,stone,small)
   const photograph=film(renderer,small),ink=finalInk(renderer)
   studioLight(scene,renderer)
@@ -272,7 +272,7 @@ export async function createStage(canvas,game) {
   }
   const key=add(scene,new T.DirectionalLight(0xffbb8f,1.45),-6,4,3)
   const cool=new T.Color(0x86d7ff),bloody=new T.Color(0xff602c)
-  const opal=new T.Color(0x97fff6),dawnKey=new T.Color(0xffd6a6)
+  const opal=new T.Color(0x97fff6),stormLight=new T.Color(0x80b098),dawnKey=new T.Color(0xffd6a6)
   const aqua=new T.Color(0x256278),apricot=new T.Color(0xcb886a)
   const blueMist=scene.fog.color.clone(),ash=new T.Color(0x702e38)
   add(scene,new T.DirectionalLight(0x7ca4fe,.64),1,1,8)
@@ -304,7 +304,7 @@ export async function createStage(canvas,game) {
     disc.scale.setScalar(Math.max(.001,s[Stat.Halo]))
     for(let arm=0;arm<4;arm++){
       const joint=bones[game.count+Bone.HighLeft+arm*3]
-      const size=s[Stat.ArmMask]&(1<<arm)?1:arm===s[Stat.SeverArm]?s[Stat.SeverScale]:0
+      const size=s[Stat.Opponent]||(s[Stat.ArmMask]&(1<<arm))?1:arm===s[Stat.SeverArm]?s[Stat.SeverScale]:0
       joint.visible=size>.002
       if(joint.visible)joint.scale.setScalar(size)
     }
@@ -332,17 +332,24 @@ export async function createStage(canvas,game) {
       const fox=i>=game.count*Joint.Actors
       const p=fox?game.companion:game.poses
       const k=(fox?i-game.count*Joint.Actors:i)*Joint.Stride
-      bone.position.set(p[k],p[k+1],p[k+2]);bone.rotation.set(p[k+3],p[k+4],p[k+5],'YXZ')
+      bone.position.set(p[k],p[k+1]*(i===game.count?1.17:1),p[k+2]);bone.rotation.set(p[k+3],p[k+4],p[k+5],'YXZ')
     })
-    const realm=s[Stat.Realm],day=s[Stat.Dawn],blood=s[Stat.Eclipse]*(1-realm)
+    const winter=s[Stat.Opponent]===Lord.Yuki,storm=s[Stat.Opponent]===Lord.Raijin
+    const phase=s[Stat.Eclipse],day=s[Stat.Dawn]
+    const realm=winter?.63*phase:storm?.284*phase:s[Stat.Realm]
+    const blood=winter?0:storm?.428*phase:phase*(1-realm)
+    const age=s[Stat.BurstAge],smooth=T.MathUtils.smoothstep
+    const bolt=storm&&age<.384?smooth(age,0,.049)*(1-smooth(age,.049,.384)):0
+    warm.color.setHex(winter?0x57beff:storm?0x40fbc6:0xff3312)
+    flare[1].material.color.copy(warm.color)
+    moonlight.intensity=4.65+1.14*realm+3.61*bolt
     atmo.time.value=t;atmo.eclipse.value=blood;atmo.realm.value=realm;atmo.dawn.value=day
     atmo.flow.value=s[Stat.PlayerAction]===Action.Dash||s[Stat.PlayerAction]===Action.Iaido?Math.sin(Math.PI*s[Stat.PlayerProgress]):0
-    moonlight.color.copy(cool).lerp(bloody,blood).lerp(opal,realm).lerp(dawnKey,day)
+    moonlight.color.copy(cool).lerp(storm?stormLight:bloody,blood).lerp(opal,realm).lerp(dawnKey,day)
     key.intensity=1.36+s[Stat.Bars]*.929+day*.528
     scene.fog.color.copy(blueMist).lerp(ash,blood).lerp(aqua,realm).lerp(apricot,day)
     const hero=bones[Bone.Root],boss=bones[game.count]
     spiritHalo.position.copy(bones[game.count*Joint.Actors].position);spiritHalo.material.opacity=alpha*.361
-    boss.position.y*=1.17
     const u=floor.material.uniforms
     u.tick.value=t;u.eclipse.value=blood;u.realm.value=realm;u.dawn.value=day
     u.fracture.value=T.MathUtils.smoothstep(s[Stat.RealmTime],.27,1.837)
@@ -397,5 +404,5 @@ export async function createStage(canvas,game) {
     else renderer.render(scene,cam)
     ink(game.stats,cam,bones[game.count])
   }
-  return {renderer,scene,cam,bones,ghost,relics,map,sync,paint}
+  return {renderer,scene,cam,bones,ghost,relics,map,sync,paint,equip}
 }

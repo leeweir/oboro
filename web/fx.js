@@ -1,4 +1,5 @@
-import {Cues,Stat,Bone,Action,Joint,Spirit,Wave} from './schema.js'
+import {Cues,Stat,Bone,Action,Joint,Spirit,Wave,Lord} from './schema.js'
+import {sigilEffects} from './sigils.js'
 import {blades} from './blades.js'
 import * as T from 'three'
 import {halo} from './stage.js'
@@ -76,17 +77,20 @@ export function effects(stage,game){
     streaks=streaks.slice(-128)
   }
   const axis=vec(0,1,0),tmp=vec()
+  const casts=sigilEffects(scene,game)
   const realm=realmEffects(stage,game,burst)
   return dt=>{
     const s=game.stats,t=s[Stat.Clock],event=s[Stat.Cues]
     realm(s)
+    casts()
     if(event&(Cues.hit|Cues.parry|Cues.block|Cues.hurt)){
       let c=event&Cues.parry?0x5afcff:event&Cues.hurt?0xff2800:0xff961a
       flash.position.set(s[Stat.ContactX],s[Stat.ContactY],s[Stat.ContactZ]);flash.material.color.setHex(c);impact=1
       burst(flash.position,event&Cues.parry?95:46,c)
     }
     if(event&Cues.dodge)burst(vec(hero.position.x,.19,hero.position.z),21,0x6defff)
-    if(event&Cues.rage)burst(boss.position,100,0xff4b17)
+    const winter=s[Stat.Opponent]===Lord.Yuki,storm=s[Stat.Opponent]===Lord.Raijin
+    if(event&Cues.rage)burst(boss.position,100,winter?0x71c8ff:storm?0x42ffc5:0xff4b17)
     if(event&Cues.finish)burst(flash.position,87,0xff9921)
     if(s[Stat.Ash]>.11&&s[Stat.Ash]<.97&&dt>0){
       const rise=2.864-s[Stat.Ash]*3.204
@@ -120,7 +124,7 @@ export function effects(stage,game){
       body.scale.setScalar(w*Math.min(1,h*4));body.updateMatrix();petals.setMatrixAt(i,body.matrix)
     })
     petals.instanceMatrix.needsUpdate=true
-    haze.forEach((o,i)=>{o.position.x=Math.sin(t*.092+i)*9;o.material.color.setHex(s[Stat.Dawn]>.34?0xffca95:s[Stat.Realm]>.52?0x36cfde:s[Stat.Eclipse]>.59?0xaa4632:0x5594bf);o.material.opacity=.186+.096*Math.sin(t*.4+i)})
+    haze.forEach((o,i)=>{o.position.x=Math.sin(t*.092+i)*9;o.material.color.setHex(s[Stat.Dawn]>.34?0xffca95:s[Stat.Realm]>.52?0x36cfde:s[Stat.Eclipse]>.59?(winter?0x79cef9:storm?0x37b4a5:0xaa4632):0x5594bf);o.material.opacity=.186+.096*Math.sin(t*.4+i)})
     for(let i=0;i<dustPos.length;i+=3){
       dustPos[i]=motes[i]+.49*Math.sin(t*.56+i)
       dustPos[i+1]=motes[i+1]+.47*Math.cos(t*.47+i)

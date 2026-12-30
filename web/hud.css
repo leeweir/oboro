@@ -198,3 +198,7 @@ h1{font:clamp(62px,10vh,110px)/1.25 var(--brush);margin:11px auto 0;letter-spaci
   #chain{top:24%}
   #redmoon{top:27%}
 }
+
+.oboro-watch :is(.utils,.keys,.hint,#stick,#reset,#skip,.chapter,#shadow-hint,#last-cut,#warning){display:none!important}
+.oboro-watch #menu{pointer-events:none}
+@media(max-height:570px){body:not(.oboro-watch) .sheet{max-height:73dvh;transform:translateY(-4dvh)}}

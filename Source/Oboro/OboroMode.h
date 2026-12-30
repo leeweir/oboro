@@ -7,6 +7,7 @@
 #include "OboroBatch.h"
 #include "BladeHistory.h"
 #include "RainTrace.h"
+#include "Sigils.h"
 #include "Spirit.h"
 #include "Ruins.h"
 #include "OboroPhoto.h"
@@ -76,6 +77,9 @@ public:
     bool bMuted = false;
     bool bControlsOnScreen = false, bPad = false;
     bool bSkipMovies = false;
+    bool bPlayback = false;
+    bool bTrialHold = false;
+    int32 ExpectedResult = 0;
     bool bFinishWindow() const { return Fight.result && Fight.endTime > Oboro::endingLength(Fight.result); }
     FVector2D StickOffset = FVector2D::ZeroVector;
     int32 TouchButtons=0;
@@ -119,6 +123,7 @@ private:
     TArray<FOboroFoliage> Fall;
     Oboro::BladeHistory History{};
     Oboro::RainTrace Rain{};
+    Oboro::Sigils Casting{};
     Oboro::SpiritFrame Messenger{};
     FRandomStream Random{501739};
     float Remainder=0, Recoil=0, Flash=0, ReplayLock=0;
@@ -152,11 +157,23 @@ private:
     FDelegateHandle CaptureBinding;
 #endif
     friend class AOboroPreview;
+    // Runtime web bridge. A recording contains fixed-step controls only.
+    TArray<int32> Tape;
+    float FirstFrame=0,PlayRate=1;
+    int32 Cursor=0,Screen=-1;
+    bool bOpening=false,bScrubbing=false;
+    bool TrialMenu(APlayerController* PC);
+    void BeginTrial(int32 Code,bool bWatch);
+    void FixedStep(int32 Keys);
+    void SaveRun();
     void Rehearse(float Step,int32& Held,float& X,float& Y);
     void SetupStage();
     UProceduralMeshComponent* NewMesh(USceneComponent* Attach, bool bShadow);
     UMaterialInstanceDynamic* Surface(const FString& Name);
     bool LoadSculpt(const FString& File);
+    TArray<TWeakObjectPtr<USceneComponent>> Costumes[4];
+    bool EquipLord(int32 LordID);
+    int32 Dressed=-1;
     UMaterialInstanceDynamic* Pigment(int32 Joint,int32 Mat);
     void View(float Dt);
     void Dress(float Dt);
