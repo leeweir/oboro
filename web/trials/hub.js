@@ -66,7 +66,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
     clearTimeout(noticeTimer);toast.textContent=message;toast.hidden=false
     noticeTimer=setTimeout(()=>toast.hidden=true,4000)
   }
-  let current=0,pick=0,filter=0,screen=ue?0:1,version=0,display='',pending,job,lastRun,watch,dragging=false
+  let current=0,pick=0,filter=0,screen=ue?0:1,version=0,display='',pending,job,lastRun,watch,dragging=false,autoConfirm=null
   let speed=1,paused=false,track=book.online?'world':'local',nonce=0,processing=false,watching=false,wasPlaying=false,openedDay=today()
   let gauntletState={active:false,stage:0,ticks:0,hits:0,parries:0,awaiting:false,cleared:false,last:null}
   const available=()=>[0,1,3,4,7].includes(screen)&&!watching
@@ -334,7 +334,8 @@ export function trialHub(codec,book,images,styles,ue,studies){
       checkName()
     }
     if(section==='boards')scores(provided)
-    ;(get('.portrait[aria-pressed=true]')||get('.tab[aria-pressed=true]')||get('.close')).focus({preventScroll:true})
+    const focusTarget=section==='confirm'?get('#nickname'):(get('.portrait[aria-pressed=true]')||get('.tab[aria-pressed=true]')||get('.close'))
+    focusTarget?.focus({preventScroll:true})
   }
   function loadTape(bytes){
     let tape
@@ -464,6 +465,12 @@ export function trialHub(codec,book,images,styles,ue,studies){
     }
     if(!gallery.hidden){
       event.stopImmediatePropagation()
+      const typing=root.activeElement?.tagName==='INPUT'&&root.activeElement.type!=='range'
+      if(typing){
+        if(k==='Enter'&&!event.repeat&&!event.isComposing){event.preventDefault();submit()}
+        else if(k==='Escape'&&!event.repeat){event.preventDefault();close()}
+        return
+      }
       if(k==='Tab'){
         const buttons=[...root.querySelectorAll('button:not(:disabled)')].filter(x=>x.offsetWidth)
         const n=buttons.indexOf(root.activeElement)
@@ -568,6 +575,10 @@ export function trialHub(codec,book,images,styles,ue,studies){
       summary()
     }
     if(!gallery.hidden)return -1
+    if(autoConfirm&&state===4&&!isReplay){
+      const run=autoConfirm;autoConfirm=null
+      if(run===lastRun&&run.result===1&&run.tape&&!run.tag&&book.online)check(run)
+    }
     if(!isReplay)return 0
     if(!dragging){
       seek.value=cursor
@@ -597,6 +608,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
       }
       summary()
     }
+    if(result>0&&lastRun?.tape&&book.online&&!lastRun.tag&&!gauntletState.active&&!gauntletState.cleared)autoConfirm=lastRun
   }
   function invalid(message='无法完整重现这场对局'){
     viewer.hidden=true
