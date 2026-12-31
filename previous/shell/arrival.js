@@ -790,7 +790,7 @@
     const url=new URL(document.baseURI)
     const harness=url.searchParams.get('harness')==='1'
     const cover=()=>document.body.dataset.cover
-    let shadow,root,observer,dial,peak=0
+    let shadow,root,observer,dial,peak=0,detail=null,detailFill=null,detailText=null
     const controllerEvents=new AbortController()
     const font=new FontFace('brush','url(./shell/brush.woff2)')
     document.fonts.add(font)
@@ -799,6 +799,13 @@
         if(!dial||!Number.isFinite(value))return
         peak=Math.min(1,Math.max(peak,.013,value))
         dial.setAttribute('stroke-dasharray',peak+' 1')
+        if(detail){
+            const active=value>0&&value<1
+            detail.classList.toggle('on',active)
+            detail.setAttribute('aria-hidden',String(!active))
+            detailFill.style.transform='scaleX('+Math.min(1,Math.max(0,value)).toFixed(4)+')'
+            detailText.textContent='已载入 '+Math.round(value*174)+' / 174 MB'
+        }
     }
     addEventListener('ue-progress',evt=>showPercent(evt.detail.fraction))
     const tips=[
@@ -841,7 +848,7 @@
         }
         const value=Number(document.getElementById('progressbar')?.getAttribute('aria-valuenow'))/100
         if(value>0)showPercent(value)
-        const percent=value>0&&value<1?' '+Math.round(value*100)+'% · 约 '+Math.round(value*174)+' MB':''
+        const percent=value>0&&value<1?' '+Math.round(value*100)+'%':''
         button.textContent=mode==='click'?'踏入神社':(mode==='level'?'正在点灯':mode==='engine'?'正在载入庭院':mode==='ready'?'月色已至':'正在唤醒神社')+percent
         if(mode==='click'){
             button.disabled=false
@@ -901,8 +908,22 @@
             controls()
             for(const event of ['gamepadconnected','gamepaddisconnected'])addEventListener(event,controls,{signal:controllerEvents.signal})
             const style=document.createElement('style')
-            style.textContent=':host{position:absolute;inset:0;color-scheme:dark}#arrival{pointer-events:none}button{pointer-events:none}svg .dial{transition:stroke-dasharray .42s ease-out}'
+            style.textContent=`:host{position:absolute;inset:0;color-scheme:dark}#arrival{pointer-events:none}button{pointer-events:none}svg .dial{transition:stroke-dasharray .42s ease-out}
+                .load-detail{display:flex;flex-direction:column;align-items:center;gap:8px;width:min(13.6em,68vw);margin:10px auto 0;opacity:0;translate:0 -4px;transition:opacity .32s ease,translate .32s ease;color:#d9c49c;font:normal clamp(10px,.82vw,14px)/1.4 Georgia,"Songti SC",serif;letter-spacing:.17em;text-indent:.17em;text-shadow:0 1px 6px #000}
+                .load-detail.on{opacity:.88;translate:0 0}
+                .load-detail .rail{position:relative;width:100%;height:1px;overflow:hidden;background:#d7ba8038}
+                .load-detail .rail i{position:absolute;inset:0;transform-origin:left center;transform:scaleX(0);background:linear-gradient(90deg,#9c6f3b,#f8dfaa 72%,#fff3d2);box-shadow:0 0 9px #dfa65e99;transition:transform .42s ease-out}
+                .load-detail .text{white-space:nowrap;font-variant-numeric:tabular-nums}
+                @media(max-height:520px){.load-detail{margin-top:6px;gap:5px}button{margin-top:5vh}}
+            `
             shadow.append(style)
+            const enter=shadow.getElementById('enter')
+            if(enter){
+                detail=document.createElement('div');detail.className='load-detail';detail.setAttribute('aria-hidden','true')
+                detail.innerHTML='<span class="rail"><i></i></span><span class="text"></span>'
+                enter.after(detail)
+                detailFill=detail.querySelector('.rail i');detailText=detail.querySelector('.text')
+            }
             const svg=shadow.querySelector('svg')
             dial=document.createElementNS('http://www.w3.org/2000/svg','circle')
             for(const [k,v] of Object.entries({class:'dial',cx:100,cy:100,r:98,fill:'none',stroke:'#fff1c2','stroke-width':.67,'stroke-dasharray':'.015 1',pathLength:'1',transform:'rotate(-90 100 100)'}))dial.setAttribute(k,v)
