@@ -6,7 +6,7 @@ mkdirSync(".tools",{recursive:true})
 const {id,code}=frameSchema()
 run(process.env.CXX || 'clang++',['--target=wasm32','-std=c++17','-ffreestanding','-fno-exceptions','-fno-rtti','-ffp-contract=off','-DOBORO_LAYOUT_ID='+id+'u','-O3','-c','tools/wasm.cpp','-o','.tools/duel.o'])
 const zig='.tools/node_modules/@oven/zig-darwin-arm64/zig'
-const args=['--no-entry','--allow-undefined','--export-memory','--export=__wasm_call_ctors',...['glyphs','glyphCount','glyphLimit','selectTrial','control','startAt','startTime','opening','layoutId','advance','echo','framing','ruins','restart','sample','ribbon','waves','skip','spiritParents','companion','photo','parents','bones'].map(k=>'--export='+k),'.tools/duel.o','-o','web/duel.wasm']
+const args=['--no-entry','--allow-undefined','--export-memory','--export=__wasm_call_ctors',...['glyphs','glyphCount','glyphLimit','selectTrial','control','startAt','startTime','opening','layoutId','practice','advance','echo','framing','ruins','restart','sample','ribbon','waves','skip','spiritParents','companion','photo','parents','bones'].map(k=>'--export='+k),'.tools/duel.o','-o','web/duel.wasm']
 function link(options){
   if(existsSync('.tools/emsdk/upstream/bin/wasm-ld')) run('.tools/emsdk/upstream/bin/wasm-ld',options)
   else if(existsSync(zig)) run(zig,['wasm-ld',...options])

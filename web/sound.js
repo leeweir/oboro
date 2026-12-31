@@ -5,6 +5,7 @@ const clips=import.meta.glob('../Content/Stage/Sound/*.mp3',{eager:true,query:'?
 export function soundscape(){
   const bank={},ready={}
   let ctx,bus,music,limiter,muted=false,paused=false,cueName='',current=null,air=null
+  const levels={master:1,music:1,sfx:1}
   try{muted=localStorage.getItem('oboro-muted')==='yes'}catch{}
   let requested='',loading=false,quiet=false,room
   function preload(){
@@ -25,7 +26,7 @@ export function soundscape(){
     preload()
     ctx=new AudioContext({latencyHint:'interactive'})
     bus=ctx.createGain();music=ctx.createGain();limiter=ctx.createDynamicsCompressor()
-    bus.gain.value=.725;music.gain.value=.714
+    bus.gain.value=.725*levels.master;music.gain.value=.714*levels.music
     limiter.threshold.value=-9;limiter.knee.value=7;limiter.ratio.value=7;limiter.attack.value=.003;limiter.release.value=.16
     room=ctx.createGain();room.gain.value=quiet?.116:1
     room.connect(bus);music.connect(room);bus.connect(limiter).connect(ctx.destination)
@@ -48,7 +49,7 @@ export function soundscape(){
     const src=ctx.createBufferSource(),g=ctx.createGain(),st=ctx.createStereoPanner()
     src.buffer=bank[key];src.playbackRate.value=rate
     st.pan.value=Math.min(1,Math.max(-1,pan))
-    g.gain.value=volume;src.connect(g).connect(st).connect(bus)
+    g.gain.value=volume*levels.sfx;src.connect(g).connect(st).connect(bus)
     src.start(ctx.currentTime+delay)
   }
   function score(name,still=quiet){
@@ -69,7 +70,7 @@ export function soundscape(){
     node.loop=name!=='Resolve'
     node.connect(gain).connect(music)
     gain.gain.setValueAtTime(.0001,t)
-    gain.gain.exponentialRampToValueAtTime(name==='Resolve'?.81:.794,t+(name==='Moon'?.173:.107))
+    gain.gain.exponentialRampToValueAtTime((name==='Resolve'?.81:.794)*levels.music,t+(name==='Moon'?.173:.107))
     node.start(t)
     current={node,gain};cueName=name
   }
@@ -85,7 +86,7 @@ export function soundscape(){
   }
   const conduct=cueTrack(sound,score,()=>{
     const g=music.gain,time=ctx.currentTime
-    g.cancelScheduledValues(time);g.setTargetAtTime(.32,time,.025);g.setTargetAtTime(.714,time+.343,.28)
+    g.cancelScheduledValues(time);g.setTargetAtTime(.32*levels.music,time,.025);g.setTargetAtTime(.714*levels.music,time+.343,.28)
   })
   function pause(value){
     paused=value
@@ -108,5 +109,13 @@ export function soundscape(){
     pause(paused)
     return !muted
   }
-  return {open,play,pause,toggle,enabled:()=>!muted}
+  function setVolumes(value={}){
+    const vol=(v,fallback)=>Number.isFinite(+v)?Math.min(1,Math.max(0,+v/100)):fallback
+    levels.master=vol(value.volume,levels.master);levels.music=vol(value.music,levels.music);levels.sfx=vol(value.sfx,levels.sfx)
+    if(!ctx)return
+    const t=ctx.currentTime
+    bus.gain.setTargetAtTime(.725*levels.master,t,.02)
+    if(!current||cueName==='')music.gain.setTargetAtTime(.714*levels.music,t,.02)
+  }
+  return {open,play,pause,toggle,enabled:()=>!muted,setVolumes}
 }

@@ -98,6 +98,8 @@
 | H | 拍照时隐藏或恢复界面 |
 | V | UE 网页直跑版在拍照时自动隐藏界面并保存 PNG，其他时候保存当前画面。串流版可先按 H 隐藏界面再按 V。轻量版在拍照时按 S。 |
 
+暂停菜单的「设置」可以调整总音量、音乐与音效、镜头震动、色弱配色和动态效果，并重绑五个战斗键；设置保存在本机。暂停菜单的「练习模式」会保持满血、满精力和满专注，方便熟悉招式，练习局不写入本机榜也不申请登榜。
+
 防御超过 0.29 秒后，每秒消耗 6 点精力。挡住普通攻击另扣 24 点，重劈另扣 34 点。精力耗尽会放下刀，松开再按才能重新防御。持续按住不会重复触发弹反。
 
 手柄按 Xbox 布局使用左摇杆移动，X 斩击、RB 蓄力居合、LB 格挡与弹反、A 闪避、Y 月影斩。按下右摇杆打开选将，方向键切换角色和难度，A 确认，B 返回，X 进入图鉴。触屏横向使用左侧摇杆和右侧五键，拍照可单指拖动，双指缩放，隐藏界面后轻触画面恢复。手机端以设备的 WebGPU 和内存能力为准，测试覆盖情况见 [实测记录](QA.md)。
@@ -109,6 +111,7 @@
 - 在 Unreal Engine 5.9 中打开 [Oboro.uproject](Oboro.uproject)，默认地图是 [MoonShrine](Content/Oboro/Maps/MoonShrine.umap)。按 Play 进入实战。原生游戏中，待战、暂停和结算时可用数字 1 至 4 换人，Tab 切换难度。榜单、每日试炼、图鉴和回放在 UE 网页直跑版和轻量版中提供。编辑时选中大纲中的「Oboro · Preview frame」，修改「Preview frame (30 fps)」后查看「Oboro · Director」相机。预览使用临时生成的场景，角色不需要逐个拖入地图。
 - `Source/Oboro/Duel.h` 以每秒 120 步处理连招、精力、受击停顿、格挡、变身和敌人决策。`Pose.h`、`Kinematics.h`、`Spirit.h` 驱动关节和镜头。`BladeHistory.h`、`RainTrace.h` 保存刀尖轨迹和水面接触。`Ruins.h` 驱动石灯、断片和倒悬神社，`Framing.h` 为窄屏调整镜头。
 - 帧数据的字段名和次序见 `Source/Oboro/FrameStats.inl`。修改字段、关节或相关枚举后运行 `npm run wasm`，同步生成 `web/schema.js`、`web/duel.wasm` 与 `worker/referee.wasm`。布局版本不一致时轻量版会停止初始化。更新 Three.js 时请运行 `npm test` 和 `npm run playtest`，检查自定义着色器插入位置和实际渲染。
+- `npm test` 现在也覆盖随机输入稳定性、练习模式和设置校验；`.github/workflows/test.yml` 在每次推送和合并请求时运行 Node 与 Python 测试。
 - `tools/forge/` 中的 Blender 脚本生成可编辑模型和 `Content/Stage/` 中的网格数据。`tools/unreal/materials.py` 与 `OboroMesh.cpp` 将它们转为 UE 材质和静态网格。`Art/Mix/` 包含游戏实际使用的声音片段。
 - `tools/webgpu/` 提供 UE 网页入口、静态服务器、实机测试和归档。`tools/stream/` 提供本机串流。`web/` 是备用轻量渲染器，`tools/wasm.cpp` 只把共用 C++ 逻辑编译成小型 WebAssembly 模块。
 

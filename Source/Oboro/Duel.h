@@ -107,7 +107,7 @@ struct Match
     float fracture[4]={-1,-1,-1,-1};
     float charge=0,breakTime=0,breakAge=9,severAge=9,stepAge=9,bindAge=9,flankAge=9;
     int lastArm=-1,armMask=15,preferred=0,habits=0,lastAttack=-1,executions=0,draws=0;
-    bool feint=false,mirror=false,lastStand=false;
+    bool feint=false,mirror=false,lastStand=false,practice=false;
     V contact,retreat,spiritOrigin,spiritDir;
     V echoTarget,echoAxis,centre,endingDir;
     float echoAge=9,realmTime=0,finalTime=0,judgementAge=0,rainStop=0;
@@ -236,7 +236,7 @@ struct Match
             const float pull=sat(dt*8.7f);
             you.p=you.p+(centre-endingDir*2.54f-you.p)*pull;
             oni.p=oni.p+(centre+endingDir*.37f-oni.p)*pull;
-            if(judgementAge>.462f&&(pressed&Strike))
+            if(judgementAge>.462f&&((pressed&Strike)||judgementAge>10.f))
             {
                 finalTime=.0001f;you.enter(LastCut,LastLength);cues|=Quickdraw;
             }
@@ -861,6 +861,11 @@ struct Match
             for(float& b:buffered)b-=dt;
         }
         limit();
+        if(practice)
+        {
+            you.hp=100.f;
+            energy=100;focus=100;
+        }
         float d=(oni.p-you.p).length();
         float goal=(oni.p-you.p).angle()-mix(.924f,.344f,(d-1.54f)/5.91f);
         camera+=angleDiff(camera,goal)*sat(dt*6.43f);

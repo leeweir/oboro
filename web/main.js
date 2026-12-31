@@ -8,6 +8,7 @@ import * as T from 'three'
 import {photoMode} from './photo.js'
 import {gamepad} from './gamepad.js'
 import {records} from './trials/record.js'
+import {ACTIONS,readSettings,writeSettings,defaults,bindings,assignKey,keyLabel} from './settings.js'
 import {openBook} from './trials/book.js'
 import {trialHub} from './trials/hub.js'
 import {session} from './trials/session.js'
@@ -36,14 +37,16 @@ async function start(){
   const codec=records()
   let storage
   try{storage=localStorage}catch{}
+  let settings=readSettings(storage),actionMap=bindings(settings),binding=null
   const book=openBook(codec,storage,location.origin==='https://leeweir.github.io'&&location.pathname.startsWith('/oboro/'))
   const hub=capture?null:trialHub(codec,book,posters,styles,false,studies)
   const trial=session(game,codec,hub)
-  let pending=false,blocked=false
+  let pending=false,blocked=false,practice=false
   let pressed=0,last=performance.now(),acc=0,mode='',shock=0
   const keys=new Set(),held=new Map(),stick=$('#stick'),axis=new T.Vector2()
   const shake=new T.Vector3(),marker=new T.Vector3()
-  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const systemReduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const reduced=()=>settings.motion==='on'||(settings.motion==='system'&&systemReduced.matches)
   const photo=()=>{if(!trial.watching&&!pending&&(mode==='photo'||!mode))menu(mode?'':'photo')}
   const photos=photoMode(game,stage,photo)
   const pad=gamepad({photo,pause,restart:reset,active:shade.controller,picture:photos.controller,
@@ -54,7 +57,16 @@ async function start(){
       else held.delete('pad')
     }})
   shade.sound(sound.enabled())
-  const quick=reduced||params.has('quick')
+  function applySettings(save=false){
+    reduced()
+    actionMap=bindings(settings)
+    document.body.classList.toggle('colorblind',!!settings.colorblind)
+    sound.setVolumes(settings)
+    shade.applySettings(settings)
+    if($('#practice-badge'))$('#practice-badge').hidden=!practice
+    if(save)writeSettings(storage,settings)
+  }
+  const quick=reduced()||params.has('quick')
   if(quick)game.skip()
   function clearInput(){
     pressed=0;keys.clear();held.clear();axis.set(0,0);stick.firstChild.style.transform=''
@@ -66,10 +78,19 @@ async function start(){
     shade.menu(mode==='photo'?'':mode,game.stats);sound.pause(mode==='pause'||mode==='photo')
     last=performance.now();acc=0
   }
+  function syncPractice(){
+    const badge=$('#practice-badge'),button=$('#practice')
+    if(badge)badge.hidden=!practice
+    if(button)button.textContent=practice?'退出练习':'练习模式'
+    document.body.classList.toggle('training',practice)
+  }
   function reset(job={code:trial.code},type=1,skip=true){
     if(!codec.valid(job.code))job={code:trial.code}
     trial.begin(job,type,skip)
+    game.practice(practice?1:0)
+    trial.setPractice(practice)
     shock=0;menu('')
+    syncPractice()
     for(const id of ['#notice','#damage','#wound'])$(id).getAnimations().forEach(a=>a.cancel())
   }
   async function switchTrial(command){
@@ -94,6 +115,13 @@ async function start(){
   const keymap={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'}
   addEventListener('keydown',e=>{
     if(pending||e.ctrlKey||e.altKey||e.metaKey)return
+    if(binding){
+      e.preventDefault()
+      if(e.code!=='Escape'&&assignKey(settings,binding,e.code))applySettings(true)
+      else applySettings(false)
+      binding=null
+      return
+    }
     if(mode==='photo'){
       e.preventDefault()
       if(!e.repeat||e.code.startsWith('Arrow')||e.code==='Minus'||e.code==='Equal')photos.key(e.code)
@@ -110,11 +138,12 @@ async function start(){
     if(k==='Escape'||k==='KeyP'){pause();return}
     if(k==='KeyR'&&mode){reset();return}
     if(mode||game.stats[Stat.Result])return
-    keys.add(k);trigger(k,Buttons[k])
+    const button=actionMap[e.code]
+    if(button){keys.add(e.code);trigger(e.code,button)}
   })
   addEventListener('keyup',e=>{
     const k=keymap[e.code]||e.code
-    keys.delete(k);held.delete(k)
+    keys.delete(k);held.delete(k);keys.delete(e.code);held.delete(e.code)
   })
   const arena=$('#world')
   arena.addEventListener('contextmenu',e=>e.preventDefault())
@@ -150,6 +179,29 @@ async function start(){
   }
   if(!document.fullscreenEnabled)$('#full').hidden=true
   $('#pause').onclick=pause;$('#resume').onclick=()=>menu('');$('#reset').onclick=()=>reset()
+  $('#practice').onclick=()=>{
+    practice=!practice
+    if(practice)game.practice(1)
+    reset()
+    menu('')
+  }
+  for(const name of ['volume','music','sfx']){
+    const input=$('#opt-'+name)
+    input.oninput=()=>{settings[name]=+input.value;input.nextElementSibling.textContent=input.value;applySettings(true)}
+  }
+  $('#opt-shake').onchange=e=>{settings.shake=e.target.checked;applySettings(true)}
+  $('#opt-colorblind').onchange=e=>{settings.colorblind=e.target.checked;applySettings(true)}
+  $('#opt-motion').onchange=e=>{settings.motion=e.target.value;applySettings(true)}
+  $('#opt-reset').onclick=()=>{settings=defaults();applySettings(true)}
+  document.querySelectorAll('.bind').forEach(button=>{
+    button.addEventListener('click',()=>{
+      if(binding===button.dataset.bind){binding=null;applySettings(false);return}
+      binding=button.dataset.bind
+      for(const other of document.querySelectorAll('.bind'))other.classList.toggle('listening',other===button)
+      button.querySelector('kbd').textContent='按键…'
+    })
+  })
+  applySettings(false)
   addEventListener('blur',()=>{if(game.stats[Stat.Started]&&!mode&&!trial.watching&&!game.stats[Stat.Result])menu('pause')})
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&game.stats[Stat.Started]&&!mode&&!trial.watching&&!game.stats[Stat.Result])menu('pause')})
   arena.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!mode)menu('pause')})
@@ -196,7 +248,7 @@ async function start(){
   function output(dt,time,moving=false){
     const s=game.stats,cue=s[Stat.Cues]
     sound.play(s,moving,game.waves)
-    if(!reduced && (cue&(Cues.hurt|Cues.hit|Cues.parry)))shock=cue&(Cues.hurt|Cues.parry)?.086:.045
+    if(!reduced() && settings.shake && (cue&(Cues.hurt|Cues.hit|Cues.parry)))shock=cue&(Cues.hurt|Cues.parry)?.086:.045
     shock=Math.max(0,shock-dt*.4)
     shake.set(Math.random()-.5,Math.random()-.5,.1*(Math.random()-.5)).multiplyScalar(shock)
     stage.sync(shake)

@@ -1,5 +1,6 @@
 import {Stat,Action,Attack,Button,Lord} from './schema.js'
 import {Cues} from './core.js'
+import {ACTIONS,keyLabel} from './settings.js'
 const svg=(data,view="0 0 64 64")=>'<svg aria-hidden="true" viewBox="'+view+'" fill="none" xmlns="http://www.w3.org/2000/svg">'+data+'</svg>'
 const glyph=(d)=>svg('<path d="'+d+'" fill="currentColor"/>')
 const stroke=(d)=>svg('<path d="'+d+'" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>','0 0 24 24')
@@ -52,20 +53,35 @@ export function makeHUD(){
   <button id="skip" type="button">跳过 <span>›</span></button>
   <div id="redmoon">血月<em>修罗</em></div><div id="finale">斩</div>
   <div id="notice"></div><div id="chain"></div><div id="damage"></div><div id="stick"><i></i></div>
+  <div id="practice-badge" hidden>练习 · 不死 · 满精力</div>
   <div id="menu" hidden><div class="sheet">
     <div class="intro">月 影 神 社</div>
     <h1>胧月</h1><div class="subtitle"></div>
     <div class="manual">
-      <div><span>移动</span>W A S D</div><div><span>连斩</span>左键 / J</div>
-      <div><span>闪避</span>空格 / Shift</div><div><span>弹反</span>右键 / K</div>
-      <div><span>月影斩</span>Q</div><div><span>蓄力居合</span>长按 L</div>
+      <div><span>移动</span>W A S D</div><div><span>连斩</span><b data-act-key="attack">左键 / J</b></div>
+      <div><span>闪避</span><b data-act-key="dash">空格 / Shift</b></div><div><span>弹反</span><b data-act-key="guard">右键 / K</b></div>
+      <div><span>月影斩</span><b data-act-key="art">Q</b></div><div><span>蓄力居合</span><b data-act-key="draw">长按 L</b></div>
     </div>
     <div id="tip">迎着突刺按前进和闪避可见切，红色「危」需闪避。<br>破势后再按斩击处决。镜界横移避开水中刀路。</div>
     <details class="manual-more"><summary>进阶招式</summary>
       <p>金光弹反回气，红「危」只能闪避。蓄满居合、在刀落前一瞬松开可反制。<br>破势后按斩击处决。月影斩牵制后绕到侧后方可背袭。</p>
     </details>
+    <details class="manual-more"><summary>招式与窗口</summary>
+      <p>弹反窗口：行旅 284 / 修罗 219 / 无间 158 毫秒。居合蓄力 0.64 秒，闪避 0.38 秒。<br>闪避消耗 24 精力，居合消耗 18，抬刀防御先扣 6。精力耗尽会放下刀。</p>
+    </details>
+    <details class="options"><summary>设置</summary>
+      <label class="opt"><span>总音量</span><input id="opt-volume" type="range" min="0" max="100" step="1"><output></output></label>
+      <label class="opt"><span>音乐</span><input id="opt-music" type="range" min="0" max="100" step="1"><output></output></label>
+      <label class="opt"><span>音效</span><input id="opt-sfx" type="range" min="0" max="100" step="1"><output></output></label>
+      <label class="opt"><span>镜头震动</span><input id="opt-shake" type="checkbox"></label>
+      <label class="opt"><span>色弱配色</span><input id="opt-colorblind" type="checkbox"></label>
+      <label class="opt"><span>动态效果</span><select id="opt-motion"><option value="system">跟随系统</option><option value="on">开启</option><option value="off">减少</option></select></label>
+      <div class="binds">${ACTIONS.map(a=>`<button type="button" class="bind" data-bind="${a.id}"><span>${a.label}</span><kbd></kbd></button>`).join('')}</div>
+      <button type="button" id="opt-reset">恢复默认</button>
+    </details>
     <div id="record"></div>
     <div id="lesson" hidden></div>
+    <button id="practice" type="button">练习模式</button>
     <button id="resume">继续战斗</button><button id="reset">重新挑战</button>
   </div></div>`
   const elements={hp:$('.hp i'),energy:$('.energy i'),boss:$('#boss'),health:$('.enemybar i'),name:$('#title'),art:$('#art'),attack:$('#attack'),dash:$('#dash'),guard:$('#guard'),menu:$('#menu'),resume:$('#resume'),notice:$('#notice'),num:$('#hp-val'),chain:$('#chain'),damage:$('#damage'),wound:$('#wound'),audio:$('#audio')}
@@ -80,6 +96,7 @@ export function makeHUD(){
     $('#lesson').textContent=stats[Stat.Opponent]&&stats[Stat.BurstAge]<.6?tactics[stats[Stat.Opponent]]:stats[Stat.Mirror]?'离开青色水纹，破除两道封印':stats[Stat.BossAttack]===Attack.BloodMoon?'红色「危」无法格挡，向侧面闪避':'等刀光贴近，再按下弹反'
     $('#menu').classList.toggle('settle',!pause)
     $('#resume').hidden=!pause
+    $('#practice').hidden=!pause
     $('#menu').hidden=!mode
   }
   function sound(on){
@@ -95,11 +112,33 @@ export function makeHUD(){
   const warning=$('#warning'),caption=warning.querySelector('span'),signal=warning.querySelector('b')
   const overture=$('#overture'),finale=$('#finale'),change=$('#redmoon'),hud=$('#hud'),skip=$('#skip')
   const clamp=x=>Math.min(1,Math.max(x,0))
-  let pad=false
+  let pad=false,keyNames=Object.fromEntries(ACTIONS.map(a=>[a.id,a.key]))
+  function showKeys(){
+    moves.forEach(([id,,,key],i)=>txt($('#'+id+' kbd'),pad?['X','LB','A','RB','Y'][i]:keyLabel(keyNames[id]||key)))
+  }
   function controller(active){
     pad=active
     document.body.classList.toggle('pad',pad)
-    moves.forEach(([id,,,key],i)=>txt($('#'+id+' kbd'),pad?['X','LB','A','RB','Y'][i]:key))
+    showKeys()
+  }
+  function applySettings(value){
+    keyNames={...value.keys}
+    for(const name of ['volume','music','sfx']){
+      const input=$('#opt-'+name)
+      input.value=value[name];input.nextElementSibling.textContent=value[name]
+    }
+    $('#opt-shake').checked=value.shake
+    $('#opt-colorblind').checked=value.colorblind
+    $('#opt-motion').value=value.motion
+    for(const action of ACTIONS){
+      const button=$('.bind[data-bind="'+action.id+'"]')
+      button.querySelector('kbd').textContent=keyLabel(value.keys[action.id])
+    }
+    for(const node of document.querySelectorAll('[data-act-key]')){
+      const id=node.dataset.actKey,label=keyLabel(value.keys[id])
+      node.textContent=id==='attack'?'左键 / '+label:id==='guard'?'右键 / '+label:id==='dash'?label+' / Shift':id==='draw'?'长按 '+label:label
+    }
+    showKeys()
   }
   const touch=matchMedia('(pointer:coarse)').matches
   const showPeril=s=>s[Stat.TimeToImpact]>0&&s[Stat.TimeToImpact]<.51
@@ -183,5 +222,5 @@ export function makeHUD(){
     let tip=cue&Cues.mikiri?'见切':cue&Cues.sever?'断臂':cue&Cues.breakGuard?'破势':cue&Cues.echoStrike&&s[Stat.EchoMiss]?'避影':cue&Cues.riposte&&s[Stat.FlankAge]<.3?'背袭':cue&Cues.parry?'完美弹反':cue&Cues.perfect?'一闪':cue&Cues.riposte?'反击':cue&Cues.cast?'月影斩':''
     if(tip){e.notice.textContent=tip;flash(e.notice,830)}
   }
-  return {menu,sync,sound,controller}
+  return {menu,sync,sound,controller,applySettings}
 }

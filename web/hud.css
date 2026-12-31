@@ -211,3 +211,24 @@ h1{font:clamp(62px,10vh,110px)/1.25 var(--brush);margin:11px auto 0;letter-spaci
 .oboro-watch :is(.utils,.keys,.hint,#stick,#reset,#skip,.chapter,#shadow-hint,#last-cut,#warning){display:none!important}
 .oboro-watch #menu{pointer-events:none}
 @media(max-height:570px){body:not(.oboro-watch) .sheet{max-height:73dvh;transform:translateY(-4dvh)}}
+
+.options{margin:12px auto 0;max-width:360px;font:13px/1.7 "Songti SC",serif;color:#efd6a8;text-align:left}
+.options summary{cursor:pointer;text-align:center;letter-spacing:2px;color:var(--muted);padding:4px}
+.options .opt{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 10px}
+.options .opt input[type=range]{flex:1;accent-color:#d6a35c}
+.options .opt output{width:2.4em;text-align:right;font:12px Georgia,serif}
+.options .opt select{background:#111a28;color:#f4d7a5;border:1px solid #d6a35c88;border-radius:3px;padding:2px 6px;font:inherit}
+.options .binds{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:10px 10px 4px}
+.sheet .options .bind{width:auto;height:auto;margin:0;padding:5px 8px;display:flex;align-items:center;justify-content:space-between;font-size:13px;letter-spacing:1px;background:#142030aa;border:1px solid #d6a35c66;border-radius:3px}
+.sheet .options .bind:hover,.sheet .options .bind.listening{background:#8c542b99;border-color:#ffdca6}
+.options .bind kbd{min-width:26px}
+.sheet .options #opt-reset{width:auto;height:auto;margin:8px auto 0;padding:5px 16px;font-size:12px;letter-spacing:2px;background:#1a2536cc;border:1px solid #d6a35c66;border-radius:3px}
+.settle .options{display:none}
+#practice-badge{position:absolute;left:50%;top:calc(var(--top) + 6px);transform:translateX(-50%);padding:3px 14px;border:1px solid #7fe8ff88;border-radius:2px;background:#062430cc;color:#c9f8ff;font-size:13px;letter-spacing:2px}
+.film #practice-badge{display:none}
+body.colorblind #warning.peril{color:#e9f5ff;text-shadow:0 0 10px #1f7bff;background:linear-gradient(90deg,transparent,#124a9aba 29%,#124a9aba 71%,transparent)}
+body.colorblind #warning.peril.timed{background:linear-gradient(90deg,transparent,#1f7bffbf 34%,#1f7bffbf 66%,transparent)}
+body.colorblind #warning.timed{color:#fff6df;text-shadow:0 0 9px #ff9d1f,0 0 19px #ffc44d;background:linear-gradient(90deg,transparent,#9a5a0fbf 35%,#9a5a0fbf 65%,transparent)}
+body.colorblind #title.danger{color:#a9d8ff;text-shadow:0 0 6px #1f7bff,0 0 10px #001028}
+body.colorblind #warning.feint{color:#ffe4ad;text-shadow:0 0 9px #c98bff}
+.manual b{font-weight:inherit}
