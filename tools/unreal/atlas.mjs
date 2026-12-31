@@ -64,6 +64,9 @@ try{
   for(const [key,label] of Object.entries({Hero:'朔夜',Boss:'赤鬼武者',Phase:'赤鬼武者 · 修罗',Stage:'月 影 神 社',Paused:'战 斗 暂 停',Retry:'重新挑战',Continue:'继续战斗',Guard:'御    K 弹反',Peril:'危    空格 闪避',Combo:'连击',Time:'用时',Seconds:'秒',Record:'最高连击',Evade:'危   闪避',Block:'御   弹反'})){
     text(key,label,34,Math.max(130,label.length*38+34),62,false,['Paused','Time','Record','Perfect','Stage','Combo'].includes(key)?gold:'#ffefd0')
   }
+  text('PracticeOff','练习模式',34,186,62,false,'#ffefd0')
+  text('PracticeOn','退出练习',34,186,62,false,'#ffefd0')
+  text('PracticeBadge','练习 · 不死 · 满精力',26,430,54,false,'#9ee9ff')
   for(let i=0;i<=12;i++)rect('Digit'+i,55,82,'<span style="font:bold 59px/1 Georgia;color:#ffecd0">'+('0123456789./-')[i]+'</span>')
   // A thumb-sized touch deck. Its icons have no keyboard legends.
   for(const key of ['attack','guard','dash','art','draw']){

@@ -16,6 +16,7 @@ SHELL = {
     'wasm-cache.json', 'wasm-manifest.json', 'wasm-tiers.json',
     *('wasm-' + name + '.js' for name in
       'compat debug gate harness loader memory play prewarm profile strings'.split()),
+    'manifest.webmanifest', 'icon.svg',
 }
 SHIPPING = 'Oboro/Binaries/Wasm/Oboro-Wasm-Shipping'
 REQUIRED = {SHIPPING + '.wasm', SHIPPING + '.js', 'Oboro/Content/Paks/Oboro-Wasm.ucas',

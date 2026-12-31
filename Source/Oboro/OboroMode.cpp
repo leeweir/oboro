@@ -132,9 +132,9 @@ FVector AOboroDuel::LabelPosition() const
 void AOboroDuel::RestartMatch()
 {
 #if defined(PLATFORM_WASM) && PLATFORM_WASM
-    if(!bPlayback)MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'restart'}));});
+    if(!bPlayback&&!bPractice)MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'restart'}));});
 #endif
-    Fight=Oboro::Match(Fight.trial);Fight.cinematic=false;
+    Fight=Oboro::Match(Fight.trial);Fight.cinematic=false;Fight.practice=bPractice;
     if(Frost)Frost->ResetPose();
     if(Swordsman)Swordsman->ResetPose();
     if(Guardians[Fight.trial.boss])Guardians[Fight.trial.boss]->ResetPose();
@@ -157,6 +157,12 @@ void AOboroDuel::TogglePause()
     bMenu=!bMenu;
     ApplyAudioPause();
     Queued=0;PrevHeld=0;
+}
+void AOboroDuel::TogglePractice()
+{
+    if(bPlayback||Fight.result)return;
+    bPractice=!bPractice;
+    RestartMatch();
 }
 void AOboroDuel::ToggleSound()
 {
@@ -221,6 +227,7 @@ void AOboroDuel::Input(APlayerController* PC,float& Side,float& Forward,int32& H
         else Fight.cinematic=false;
     }
     if((bMenu||bFinishWindow())&&(Click(EKeys::R)||Click(EKeys::Gamepad_FaceButton_Bottom)))RestartMatch();
+    if(bMenu&&Click(EKeys::T))TogglePractice();
     int32 Width=0,Height=0;
     PC->GetViewportSize(Width,Height);
     const FOboroLayout Layout(float(FMath::Max(Width,1)),float(FMath::Max(Height,1)),bControlsOnScreen);
@@ -239,6 +246,7 @@ void AOboroDuel::Input(APlayerController* PC,float& Side,float& Forward,int32& H
             {
                 if(bMenu&&dy>70&&dy<153)TogglePause();
                 else if((bMenu&&dy>=153&&dy<237)||(bFinishWindow()&&dy>52&&dy<166))RestartMatch();
+                else if(bMenu&&dy>=237&&dy<321)TogglePractice();
             }
             return;
         }
@@ -456,7 +464,7 @@ void AOboroDuel::Tick(float DeltaTime)
 #if defined(PLATFORM_WASM) && PLATFORM_WASM
     // UI milestones only. Announce state changes once after the fixed steps.
     // No network calls, input events or timing data leave the game thread.
-    if(!bPlayback)
+    if(!bPlayback&&!bPractice)
     {
     if(!bHadStarted&&Fight.started)
         MAIN_THREAD_ASYNC_EM_ASM({window.dispatchEvent(new CustomEvent('oboro-duel',{detail:'start'}));});

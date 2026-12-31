@@ -12,6 +12,7 @@ void AOboroDuel::BeginTrial(int32 Code,bool bWatch)
     const auto Trial=Oboro::Trial::decode(Code);
     if(!EquipLord(Trial.boss))return;
     bPlayback=bWatch;
+    bPractice=false;
     if(!bScrubbing)Tape.Reset();
     Cursor=TouchState=TouchPress=TouchButtons=0;
     PlayRate=1;
@@ -78,7 +79,7 @@ void AOboroDuel::TracePose()
 void AOboroDuel::SaveRun()
 {
 #if defined(PLATFORM_WASM) && PLATFORM_WASM
-    if(bPlayback||!Fight.result||bTestReplay||bTestHold||bReview)return;
+    if(bPlayback||bPractice||!Fight.result||bTestReplay||bTestHold||bReview)return;
     // Copy now while the engine owns the buffer. The browser never receives
     // a reference to mutable Wasm memory and never uploads on match end.
     MAIN_THREAD_EM_ASM({

@@ -80,6 +80,7 @@ public:
     bool bControlsOnScreen = false, bPad = false;
     bool bSkipMovies = false;
     bool bPlayback = false;
+  bool bPractice = false;
     bool bTrialHold = false;
     int32 ExpectedResult = 0;
 #if WITH_EDITOR
@@ -93,6 +94,7 @@ public:
     FVector LabelPosition() const;
     void RestartMatch();
     void TogglePause();
+    void TogglePractice();
     void ToggleSound();
 
 private:
