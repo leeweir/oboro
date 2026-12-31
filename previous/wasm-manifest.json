@@ -2,7 +2,7 @@
   {"path": "/Engine/Config/StagedBuild_Oboro.ini", "url": "Engine/Config/StagedBuild_Oboro.ini", "size": 3, "sha1": "57218c316b6921e2cd61027a2387edc31a2d9471"},
   {"path": "/Engine/Content/Renderer/TessellationTable.bin", "url": "Engine/Content/Renderer/TessellationTable.bin", "size": 259568, "sha1": "3a3402ca2d3531ab8352c818ea1181288bd78c72"},
   {"path": "/Engine/GlobalShaderCache-SP_WEBGPU_ES3_1_DEFERRED.bin", "url": "Engine/GlobalShaderCache-SP_WEBGPU_ES3_1_DEFERRED.bin", "size": 824637, "sha1": "15d820c710e55a5c6a96dce2e604d6572808e8c5", "tier": "deferred"},
-  {"path": "/Oboro/Content/Paks/Oboro-Wasm.pak", "url": "Oboro/Content/Paks/Oboro-Wasm.pak", "size": 9300206, "sha1": "8d0b6d9c3f7ff4e99f91de79bfadce1c2a99f3e9"},
+  {"path": "/Oboro/Content/Paks/Oboro-Wasm.pak", "url": "Oboro/Content/Paks/Oboro-Wasm.pak", "size": 9300206, "sha1": "b021121bc77cabd88d215c047aafb30314f20689"},
   {"path": "/Oboro/Content/Paks/Oboro-Wasm.ucas", "url": "Oboro/Content/Paks/Oboro-Wasm.ucas", "size": 110354272, "sha1": "2bd12602fded5821137bc419b7d689a1c7d00abf"},
   {"path": "/Oboro/Content/Paks/Oboro-Wasm.utoc", "url": "Oboro/Content/Paks/Oboro-Wasm.utoc", "size": 158023, "sha1": "8f73cd97a642360bfb86e0e7b2f061917581bbd9"},
   {"path": "/Oboro/Content/Paks/global.ucas", "url": "Oboro/Content/Paks/global.ucas", "size": 16, "sha1": "e129f27c5103bc5cc44bcdf0a15e160d445066ff"},
@@ -17,7 +17,7 @@
   {"path": "/shell/Sakuya-views.jpg", "url": "shell/Sakuya-views.jpg", "size": 338008, "sha1": "c7ba5537d5a458c14f6ebd0946410191d0fae194"},
   {"path": "/shell/Tengu-views.jpg", "url": "shell/Tengu-views.jpg", "size": 414852, "sha1": "2edbbe1bd1d64653e1e08d6e7105fc91d2798060"},
   {"path": "/shell/Yuki-views.jpg", "url": "shell/Yuki-views.jpg", "size": 342446, "sha1": "703f428e5bd56d926700545300d23a6431cbb92e"},
-  {"path": "/shell/arrival.js", "url": "shell/arrival.js", "size": 812155, "sha1": "e39402523d2b1cf12c91aa6180d47bcdf6bb3ed7"},
+  {"path": "/shell/arrival.js", "url": "shell/arrival.js", "size": 814698, "sha1": "38812a804c18cde1396b8f19f0dfbadee38c7d2e"},
   {"path": "/shell/brush.woff2", "url": "shell/brush.woff2", "size": 54088, "sha1": "e24fc9b1cbdcc8ea3739843b8249c21af729df1a"},
   {"path": "/shell/overture.jpg", "url": "shell/overture.jpg", "size": 397846, "sha1": "8285ff5b2917944bde72f87e5fc4d3584751dfbf"}
 ]
