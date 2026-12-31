@@ -32,17 +32,17 @@ function suspendedRain(scene){
   for(let i=0;i<count;i++)seeds.set([i*11.6769%24.57-12.28,i*4.2721%7.82,12.49-i*8.7931%24.98,(i*217%661)/661],4*i)
   geo.setAttribute('origin',new T.InstancedBufferAttribute(seeds,4))
   geo.instanceCount=count
-  const weather=new T.Vector4()
+  const weather=new T.Vector4(),climate=new T.Vector4()
   const rain=add(scene,new T.Mesh(geo,new T.ShaderMaterial({
-    ...additive,uniforms:{weather:{value:weather}},
+    ...additive,uniforms:{weather:{value:weather},climate:{value:climate}},
     vertexShader:`
       attribute vec4 origin;
-      uniform vec4 weather;
+      uniform vec4 weather,climate;
       varying vec2 st;varying float heat;
       void main(){
         float k=origin.w,m=weather.z;
         float h=mod(origin.y-weather.x*(7.13+2.41*k),7.82);
-        vec3 p=vec3(origin.x+.141*h,h+.04,origin.z);
+        vec3 p=vec3(origin.x+.141*h+climate.x*(.35+.62*h),h+.04,origin.z+climate.y*(.35+.62*h));
         vec4 view=modelViewMatrix*vec4(p,1.);
         heat=weather.w*(.127+m*(.713+.361*sin(2.94*weather.y+k*113.)))*smoothstep(.88,1.5,-view.z);
         st=uv-.5;
@@ -63,6 +63,12 @@ function suspendedRain(scene){
   return s=>{
     const t=s[Stat.Clock]
     weather.set(s[Stat.RainTime],t,s[Stat.Realm],(1-s[Stat.Dawn])*(1-.784*s[Stat.Monochrome]))
+    const dash=s[Stat.PlayerAction]===Action.Dash?Math.sin(Math.PI*s[Stat.PlayerProgress]):0
+    const art=s[Stat.PlayerAction]===Action.Art?Math.sin(Math.PI*s[Stat.PlayerProgress]):0
+    const cleave=s[Stat.BossAction]===Action.Cleave?Math.sin(Math.PI*s[Stat.BossProgress]):0
+    const gx=Math.sin(s[Stat.CameraYaw])*(dash*.75+art*.5)+cleave*.35
+    const gz=Math.cos(s[Stat.CameraYaw])*(dash*.75+art*.5)-cleave*.3
+    climate.set(gx,gz,s[Stat.Eclipse],s[Stat.ParryFlash])
     rain.visible=weather.w>.01
   }
 }
@@ -164,6 +170,9 @@ export function finalInk(renderer){
   const obj=new T.Object3D(),stroke=add(scene,new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
     color:0xff3210,transparent:true,depthWrite:false,depthTest:false
   })))
+  const stroke2=add(scene,new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({
+    color:0xffe0b4,transparent:true,depthWrite:false,depthTest:false
+  })))
   const center=vec(),fract=x=>x-Math.floor(x)
   return (s,cam,boss)=>{
     const fade=s[Stat.Monochrome]
@@ -193,6 +202,15 @@ export function finalInk(renderer){
       stroke.rotation.z=.141
       stroke.scale.set(2.026*aspect*end,(12-9*end)*.0024,1)
       stroke.material.opacity=smooth(cut,-.051,.009)*(1-smooth(cut,.074,.586))
+    }
+    stroke2.visible=cut>-.02&&cut<.75
+    if(stroke2.visible){
+      center.copy(boss.position).project(cam)
+      const end=smooth(cut,.0,.16),x=aspect*(1-end)
+      stroke2.position.set(x,center.y-(x-center.x)*.09,0)
+      stroke2.rotation.z=-.081
+      stroke2.scale.set(1.85*aspect*end,(5.5+3*end)*.0018,1)
+      stroke2.material.opacity=smooth(cut,-.02,.04)*(1-smooth(cut,.2,.75))*.72
     }
     const auto=renderer.autoClear
     renderer.autoClear=false

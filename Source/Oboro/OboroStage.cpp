@@ -354,13 +354,65 @@ void AOboroDuel::View(float Dt)
         Shot.side+=.084f;
         Shot.vertical+=2.8f;
     }
-    float VFoV=Shot.vertical;
+    // Cosmetic camera language layered on the deterministic framing. Dodges
+    // weave, executions dip low, phase changes pull back, the finisher pushes in.
+    float Roll=0.f,FovShift=0.f;
+    const float Motion=bPhoto?0.f:1.f;
+    if(Motion>0&&S[Stat::Started])
+    {
+        const float T=S[Stat::Clock];
+        const int32 Act=int32(S[Stat::PlayerAction]);
+        const float U=S[Stat::PlayerProgress];
+        if(Act==Oboro::Dash)
+        {
+            const float K=FMath::Sin(U*UE_PI);
+            Shot.back+=.25f*K;
+            Shot.side+=(S[Stat::PlayerVariant]==2.f?-.22f:S[Stat::PlayerVariant]==3.f?.22f:0.f)*K;
+            Roll+=(S[Stat::PlayerVariant]==1.f?.012f:0.f)*K;
+        }
+        if(Act==Oboro::Impale)
+        {
+            const float K=FMath::Sin(U*UE_PI);
+            Shot.back-=.42f*K;Shot.side+=.04f*K;FovShift-=3.2f*K;Roll+=.015f*K;
+        }
+        else if(Act==Oboro::Iaido||Act==Oboro::StepCounter)FovShift-=2.1f*FMath::Sin(U*UE_PI);
+        else if(Act==Oboro::Art)
+        {
+            const float K=FMath::Sin(U*UE_PI);
+            Shot.back+=.32f*K;Roll-=.017f*K;FovShift+=2.7f*K;
+        }
+        if(Fight.change>0)
+        {
+            const float Q=FMath::Min(1.f,Fight.change/Fight.transformation()),K=FMath::Sin(Q*UE_PI);
+            Shot.back+=.58f*K;FovShift+=4.1f*K;
+            Shot.side+=.26f*FMath::Sin(Q*2.f*UE_PI)*K;
+        }
+        if(Fight.lastStand&&!Fight.result)
+        {
+            const float K=Ramp(S[Stat::JudgementAge],0.f,.52f);
+            Shot.back-=.46f*K;FovShift-=3.4f*K;
+        }
+        const float Parry=FMath::Clamp(S[Stat::ParryFlash]/.612f,0.f,1.f);
+        if(Parry>0)
+        {
+            FovShift-=2.6f*Parry;
+            Roll+=FMath::Sin(T*61.f)*.0035f*Parry;
+        }
+    }
+    float VFoV=Shot.vertical+FovShift;
     float Focus=(S[Stat::FocusDistance]+Shot.back)*100.f;
     if(Fight.cues&(Oboro::Hurt|Oboro::Parry|Oboro::Hit))Recoil=(Fight.cues&(Oboro::Hurt|Oboro::Parry))?7.46f:4.13f;
     Recoil=bPhoto?0.f:FMath::Max(0.f,Recoil-41.f*Dt);
-    FRotator Angle=Turn(-S[Stat::CameraPitch],-S[Stat::CameraYaw],Random.FRandRange(-.00037f,.00037f)*Recoil);
+    FRotator Angle=Turn(-S[Stat::CameraPitch],-S[Stat::CameraYaw],Random.FRandRange(-.00037f,.00037f)*Recoil+Roll);
     const FRotationMatrix Primary(Angle);
     FVector C=World(S[Stat::CameraX],S[Stat::CameraY],S[Stat::CameraZ])+Random.VRand()*Recoil*.627;
+    if(Recoil>.001f)
+    {
+        const FVector Contact=World(S[Stat::ContactX],S[Stat::ContactY],S[Stat::ContactZ]);
+        const FVector Away=(C-Contact).GetSafeNormal();
+        if(!Away.IsNearlyZero())C+=Away*Recoil*1.75;
+        VFoV-=Recoil*.3f;
+    }
     C-=Primary.GetUnitAxis(EAxis::X)*double(Shot.back*100);
     C+=Primary.GetUnitAxis(EAxis::Y)*double(Shot.side*100);
 #if WITH_EDITOR
@@ -381,11 +433,14 @@ void AOboroDuel::View(float Dt)
 #endif
     PP.BloomIntensity=.438f+.194f*S[Stat::ParryFlash]+.041f*S[Stat::Eclipse];
     const float Ink=S[Stat::Monochrome];
+    const float Parry=FMath::Clamp(S[Stat::ParryFlash]/.612f,0.f,1.f)*Motion;
+    const float Hit=FMath::Clamp(FMath::Max(S[Stat::PlayerFlash],S[Stat::BossFlash])*3.6f,0.f,1.f)*Motion;
     const float Slice=Fight.finalTime>0?Ramp(Fight.finalTime,.59f,.64f)*(1-Ramp(Fight.finalTime,.642f,.868f)):0;
-    PP.BloomIntensity+=.082f*S[Stat::Realm]+.253f*Slice;
-    PP.VignetteIntensity=.376f+.207f*Ink-.124f*S[Stat::Dawn];
+    PP.BloomIntensity+=.082f*S[Stat::Realm]+.253f*Slice+Parry*.42f+Hit*.22f;
+    PP.VignetteIntensity=.376f+.207f*Ink-.124f*S[Stat::Dawn]+Hit*.115f+(Fight.lastStand?Ink*.06f:0.f);
+    PP.SceneFringeIntensity=.58f+Parry*3.35f+Hit*1.85f;
     PP.ColorSaturation=FVector4(1.,1.,1.,1.032-Ink*1.032f);
-    PP.ColorGain=FVector4(1.+Ink*.041,1.,1.03-Ink*.043,1.+S[Stat::ParryFlash]*.43f+Slice*.294f);
+    PP.ColorGain=FVector4(1.+Ink*.041+Hit*.052,1.,1.03-Ink*.043+Hit*.041,1.+S[Stat::ParryFlash]*.43f+Slice*.294f);
     if(!Mirror)return;
     FRotator Inverted(-Angle.Pitch,Angle.Yaw,-Angle.Roll);
     Mirror->SetWorldLocationAndRotation(FVector(C.X,C.Y,-C.Z),Inverted);

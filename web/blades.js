@@ -1,4 +1,4 @@
-import {Cues,Stat,Bone,Action,Attack,Trail} from './schema.js'
+import {Cues,Stat,Bone,Action,Attack,Trail,Lord} from './schema.js'
 import * as T from 'three'
 
 const tau=Math.PI*2
@@ -28,43 +28,85 @@ function glow(uniforms,shader){
 }
 function trail(owner,history,index){
   const {geometry,positions,uv,update}=fan(Trail.Capacity)
-  const uniforms={hue:{value:new T.Color(index?0xff340a:0x29beff)},boost:{value:1}}
+  const uniforms={hue:{value:new T.Color(index?0xff340a:0x29beff)},boost:{value:1},density:{value:1},
+    widen:{value:1},ghost:{value:.55},core:{value:1}}
   const mat=glow(uniforms,String.raw`
-    varying vec2 st; uniform vec3 hue; uniform float boost;
+    varying vec2 st; uniform vec3 hue; uniform float boost,density,ghost,core;
     void main(){
       float x=clamp(st.x,.0,1.);
       float y=st.y;
       float taper=pow(max(.001,1.-x),.64);
       float roll=sin(x*8.4+7.*y)*.013*taper;
       float t=(.95-y+roll)/taper;
-      float ghost=exp(-abs(t-.19)*9.)*.39;
+      float phantom=exp(-abs(t-.19)*9.)*ghost;
       float wave=sin(118.*t+4.*sin(19.*t)+3.*x)*.39+.62;
       float edge=exp(-abs(t)*35.);
       float wide=exp(-abs(t)*9.);
       float splash=abs(t-.027);
       float white=exp(-splash*104.)+.34*exp(-abs(t+.009)*71.);
-      float flare=pow(max(0.,sin(92.*t-4.*x)),19.)*ghost;
-      vec3 radiance=hue*(.27*wide+ghost*.39+edge*.95+flare*wave*1.74)+vec3(1.,.953,.826)*white*1.4;
-      gl_FragColor=vec4(radiance*boost,taper*smoothstep(-.041,.12,x)*.97);
+      float flare=pow(max(0.,sin(92.*t-4.*x)),19.)*phantom;
+      vec3 radiance=hue*(.27*wide+phantom*.39+edge*.95+flare*wave*1.74)*density
+        +vec3(1.,.953,.826)*white*1.4*core;
+      gl_FragColor=vec4(radiance*boost,taper*smoothstep(-.041,.12,x)*.97*clamp(density,.45,1.35));
       #include <colorspace_fragment>
     }`)
   const obj=add(owner,new T.Mesh(geometry,mat))
   obj.frustumCulled=false;obj.renderOrder=6;mat.forceSinglePass=true
-  return s=>{
+  return (_s,style)=>{
     let n=0
+    const extra=.068+(style.widen-1)*1.35
     for(;n<Trail.Capacity;n++){
       const offset=(index*Trail.Capacity+n)*Trail.Stride,k=n*6
       if(history[offset+Trail.Brightness]<=0)break
       for(let i=0;i<3;i++){
         const base=history[offset+i],tip=history[offset+i+Trail.Tip]
         positions[k+i]=base
-        positions[k+i+3]=tip+(tip-base)*.068
+        positions[k+i+3]=tip+(tip-base)*extra
       }
       const time=history[offset+Trail.Age]/history[offset+Trail.Lifetime]
       uv.set([time,0,time,1],4*n)
     }
-    uniforms.boost.value=!index&&s[Stat.PlayerAction]===Action.Art?1.71:1.11
+    uniforms.hue.value.setHex(style.hue)
+    uniforms.boost.value=style.boost
+    uniforms.density.value=style.density
+    uniforms.widen.value=style.widen
+    uniforms.ghost.value=style.ghost
+    uniforms.core.value=style.core
     update(n);obj.visible=n>1
+  }
+}
+// Each cut has its own signature in colour, width and afterimage so a sweep,
+// a charged draw and a mirrored moon strike never read as one ribbon.
+function ribbonStyle(s,index){
+  if(!index){
+    switch(s[Stat.PlayerAction]){
+      case Action.Art:return {hue:0x63f2ff,boost:1.9,density:1.18,widen:1.24,ghost:.95,core:1.15}
+      case Action.Iaido:
+      case Action.StepCounter:return {hue:0xff4b1d,boost:2.05,density:1.22,widen:1.3,ghost:.5,core:1.3}
+      case Action.Impale:return {hue:0xffb33a,boost:1.7,density:1.1,widen:1.14,ghost:.35,core:1.2}
+      case Action.LastCut:return {hue:0xfff1c4,boost:2.5,density:1.28,widen:1.42,ghost:.75,core:1.45}
+      case Action.Prepare:return {hue:0xffd27a,boost:.85,density:.72,widen:.92,ghost:.22,core:.8}
+      case Action.Cut:
+      case Action.Guard:{
+        const variant=Math.trunc(s[Stat.PlayerVariant])%3
+        if(variant===1)return {hue:0xff5a25,boost:1.5,density:1.08,widen:1.16,ghost:.4,core:1.05}
+        if(variant===2)return {hue:0xffa126,boost:1.78,density:1.18,widen:1.26,ghost:.55,core:1.18}
+        return {hue:0xffd79c,boost:1.28,density:1.02,widen:1.05,ghost:.32,core:1}
+      }
+      default:return {hue:0x29beff,boost:1.11,density:1,widen:1,ghost:.55,core:1}
+    }
+  }
+  const act=s[Stat.BossAction],lord=Math.trunc(s[Stat.Opponent])
+  if(act===Action.Invoke||act===Action.Ascend){
+    const hue=lord===Lord.Yuki?0x66ddff:lord===Lord.Raijin?0x3dffc6:lord===Lord.Tengu?0xff6220:0xff2a0c
+    return {hue,boost:1.85,density:1.16,widen:1.22,ghost:.7,core:1.2}
+  }
+  switch(Math.trunc(s[Stat.BossAttack])){
+    case Attack.Backcut:return {hue:0xff4a1c,boost:1.62,density:1.12,widen:1.16,ghost:.45,core:1.12}
+    case Attack.HelmSplitter:return {hue:0xff9625,boost:1.95,density:1.24,widen:1.32,ghost:.55,core:1.3}
+    case Attack.BloodMoon:return {hue:0xff1c06,boost:2.35,density:1.34,widen:1.46,ghost:.85,core:1.5}
+    case Attack.Spear:return {hue:0xffb248,boost:1.75,density:1.14,widen:1.1,ghost:.4,core:1.25}
+    default:return {hue:0xff8a2d,boost:1.28,density:1.02,widen:1.04,ghost:.4,core:1}
   }
 }
 function wave(root,tint,warning=false){
@@ -123,7 +165,7 @@ export function blades(stage,game){
     const cleave=s[Stat.BossAction]===Action.Cleave?s[Stat.BossProgress]:0
     const cast=s[Stat.PlayerAction]===Action.Art?s[Stat.PlayerProgress]:0
     if(!s[Stat.Started])flash=0
-    track.forEach(arc=>arc(s))
+    track.forEach((arc,i)=>arc(s,ribbonStyle(s,i)))
     const angle=-boss.rotation.y
     const w=danger?tau:s[Stat.BossAttack]===Attack.Spear?1.19:s[Stat.BossAttack]===Attack.HelmSplitter?1.72:2.85
     warning(boss.position,angle,s[Stat.AttackReach],w,danger?.97:.546,charge?.25+.58*charge:0,t,danger?red:gold)
@@ -133,7 +175,10 @@ export function blades(stage,game){
       risen?Math.sin(q*Math.PI):danger?Math.sin(Math.PI*expanding):0,t,risen&&s[Stat.Mirror]?azure:red,.029,.438)
     const alpha=smooth(cast,.251,.454)*(1-smooth(cast,.53,.886))
     magic(hero.position,0,.23+4.61*smooth(cast,.286,.799),tau,1.159,alpha*.895,t,azure,.219,.211)
-    guard(hero.position,0,.3+(1-s[Stat.ParryFlash]/.612)*3.31,tau,.645,s[Stat.ParryFlash]*1.43,t,azure,.021,.074)
+    const parry=Math.min(1,s[Stat.ParryFlash]/.612)
+    guard(hero.position,0,.3+(1-parry)**.62*4.7,tau,.79,Math.min(1,parry*1.7),t,0xd9ffff,.021,.19)
+    // A second, slower white ring trails the guard flash like a struck bell.
+    guard(hero.position,0,3.1+parry*2.4,tau,.31,parry*parry*.62,t,0xffffff,.014,.05)
     const point=bones[game.count+Bone.Katana].localToWorld(tmp.set(1.445,0,0))
     const flare=s[Stat.ParryWindow]?1.0:charge**4*.417
     const glint=(id,p,x,y,k,color)=>{

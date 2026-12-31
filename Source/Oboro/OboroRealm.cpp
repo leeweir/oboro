@@ -37,6 +37,20 @@ void AOboroDuel::Refraction(float Dt)
     // its own point in space until the mirror is cut.
     const float RainTime=S[Stat::RainTime];
     const float RainLight=(1-S[Stat::Dawn])*(1-.784f*S[Stat::Monochrome]);
+    // A dash or heavy cleave shears the rain sideways for a moment.
+    FVector Gust(0,0,0);
+    if(Fight.you.act==Oboro::Dash)
+        Gust=World(Fight.you.momentum.x,0,Fight.you.momentum.z).GetSafeNormal()*36.f;
+    else if(Fight.you.act==Oboro::Art)
+    {
+        const Oboro::V D=Oboro::dir(Fight.you.facing);
+        Gust=World(D.x,0,D.z).GetSafeNormal()*24.f;
+    }
+    if(Fight.oni.act==Oboro::Cleave)
+    {
+        const Oboro::V D=Oboro::dir(Fight.oni.facing);
+        Gust+=World(D.x,0,D.z).GetSafeNormal()*28.f;
+    }
     if(RainLight>.01f)
     {
         for(int32 I=0;I<658;++I)
@@ -45,6 +59,7 @@ void AOboroDuel::Refraction(float Dt)
             const double Depth=FMath::Fmod(I*427.21+15729.-FMath::Fmod(RainTime*(713.+Seed*241.),782.),782.);
             FVector P(FMath::Fmod(I*879.31,2498.)-1249.,FMath::Fmod(I*1167.69,2457.)-1228.,Depth+4.);
             P.Y+=Depth*.141;
+            if(!Gust.IsNearlyZero())P+=Gust*(.35f+.62f*(Depth/782.));
             if(FVector::DotProduct(P-Eye,Z)<95.)continue;
             const double Size=.61+.72*Seed;
             const float Alpha=RainLight*(.073f+Realm*(.376f+.281f*FMath::Sin(T*2.94f+I)));
@@ -187,6 +202,26 @@ void AOboroDuel::Refraction(float Dt)
         const FVector Blade=X*1488.+Y*211.;
         Beam(Boss-Blade,Boss+Blade,Y*1.146,Cloud,Alpha,Alpha);
         GlowBatch.Card(Boss,Blade,Y*48,Dye(Cloud,Alpha*.6f));
+        // A second, thinner cut crosses the first and lingers as vermilion ink.
+        const FVector Cross=X*1071.+Y*1154.;
+        const float CrossAlpha=Alpha*(.62f+.38f*Ramp(Cut,.0f,.085f));
+        Beam(Boss-Cross,Boss+Cross,Y*.94,FColor(255,235,209),CrossAlpha,CrossAlpha);
+        // The world rings outward from the final impact.
+        const float RingWave=Ramp(Cut,.0f,.62f);
+        if(RingWave>0.f&&RingWave<1.f)
+        {
+            const double Radius=55.+940.*RingWave;
+            const float Fade=(1-RingWave)*.5f;
+            for(int32 I=0;I<84;++I)
+            {
+                const double A=I*2*UE_PI/84.,B=(I+1)*2*UE_PI/84.;
+                const FVector P0=Boss+(X*FMath::Cos(A)+Y*FMath::Sin(A))*Radius;
+                const FVector P1=Boss+(X*FMath::Cos(B)+Y*FMath::Sin(B))*Radius;
+                const FVector R0=Boss+(X*FMath::Cos(A)+Y*FMath::Sin(A))*(Radius+16.);
+                const FVector R1=Boss+(X*FMath::Cos(B)+Y*FMath::Sin(B))*(Radius+16.);
+                EnergyBatch.Quad(P0,P1,R1,R0,Dye(Cloud,Fade),Dye(Ice,Fade*.45f));
+            }
+        }
         for(int32 I=0;I<74;++I)
         {
             const double A=I*2.399,Tilt=I*.808+Cut*4.71;

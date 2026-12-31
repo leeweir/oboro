@@ -78,6 +78,11 @@ struct Breeze
     float last=-1,yaw=0;
     P at,signal[5]{},rate[5]{};
     void reset(){*this=Breeze{};}
+    // A hit, parry or dash kicks the spring directly without moving the body.
+    void gust(const P& dir,float power)
+    {
+        for(int k=0;k<5;++k)rate[k]=rate[k]+dir*(power*(1.f-.12f*k));
+    }
     void step(const Joint& origin,float clock)
     {
         const float dt=clock-last;
@@ -372,13 +377,14 @@ struct Motion
             rigid(grip+3,grip);
         }
     }
-    void garments(float t)
+    void garments(float t,float parry=0)
     {
         const auto& chest=pose[Trunk];
         const auto& head=pose[Skull];
         const auto kind=rig.kind;
         const bool giant=kind==Kind::Raijin;
         const float breath=sinf(t*2.17f);
+        const float shock=parry*sinf(t*17.3f);
         for(int i=0;i<3;++i)
         {
             const int start=Lock0_0+4*i;
@@ -386,7 +392,8 @@ struct Motion
             {
                 const float u=k/3.f;
                 const P v=air.signal[k];
-                float ripple=.072f*sinf(t*4.96f+i*2.19f-u*2.87f)+.033f*sinf(t*7.32f-u*4.069f);
+                float ripple=.072f*sinf(t*4.96f+i*2.19f-u*2.87f)+.033f*sinf(t*7.32f-u*4.069f)
+                    +.115f*parry*sinf(t*18.1f+i*2.1f-u*7.4f);
                 const float dir=giant?1.f:-1.f;
                 const Axes drift=Axes::rotate(dir*(.061f+.23f*v.z+ripple)*u,
                     u*(-.107f*v.x+.035f*breath),u*(ripple-dir*.286f*v.x));
@@ -397,7 +404,8 @@ struct Motion
         {
             const float u=i*.25f;
             const P v=air.signal[i];
-            const Axes sway=Axes::rotate(u*(.082f+.058f*breath-.17f*v.z),-.1f*v.x*u,u*(.17f*v.x+.051f*sinf(t*4.3f-u)));
+            const Axes sway=Axes::rotate(u*(.082f+.058f*breath-.17f*v.z+.09f*shock),
+                -.1f*v.x*u,u*(.17f*v.x+.051f*sinf(t*4.3f-u)+.14f*shock));
             chain(Knot0+i,Axes::interpolate(pose[Hips].q,Axes::rotate(),.69f*u)*sway);
             pose[Knot0+i].p.y=maxf(.112f,pose[Knot0+i].p.y);
         }
@@ -455,6 +463,7 @@ struct Motion
         const float cast=m.oni.act==Invoke?ease(u/.251f)*(1-ease((u-.78f)/.22f)):0;
         const float wind=m.oni.act==Windup?ease(u):m.oni.act==Cleave?1-ease(u):0;
         const float strike=m.oni.act==Cleave?sinf(Pi*u):0;
+        const float shock=m.parryFX*.42f;
         const Axes rack=Axes::interpolate(Axes::rotate(),pose[Trunk].q,.396f);
         for(int j=0;j<4;++j)
         {
@@ -466,8 +475,10 @@ struct Motion
                 const float lag=i*.25f;
                 const float wave=sinf(t*2.357f-.949f*lag+phase+side*.178f);
                 const float down=sinf(11.6f*u-1.67f*lag+phase*.37f)*cast;
-                const float sweep=.187f+.191f*lag-.256f*cast-.167f*wind+.316f*strike+.068f*wave+.119f*v.z;
-                const float flap=(j>=2?.076f:0)+.083f*wave+.322f*down+.228f*wind-.151f*strike;
+                const float sweep=.187f+.191f*lag-.256f*cast-.167f*wind+.316f*strike+.068f*wave+.119f*v.z
+                    +.14f*shock*sinf(t*21.3f-lag*3.1f);
+                const float flap=(j>=2?.076f:0)+.083f*wave+.322f*down+.228f*wind-.151f*strike
+                    +.195f*shock*sinf(t*23.7f-lag*4.3f+phase);
                 const int k=pin+i;
                 chain(k,rack*Axes::rotate(.076f*down,-side*sweep,side*flap));
                 pose[k].p.y=maxf(.291f,pose[k].p.y);
@@ -534,7 +545,28 @@ struct Motion
         body(j,echo);
         arms(match,reveal,echo);
         air.step(j[Root],match.clock);
-        garments(match.clock);
+        if(!echo)
+        {
+            const bool hero=rig.kind==Kind::Sakuya;
+            const V delta=hero?match.you.p-match.oni.p:match.oni.p-match.you.p;
+            const P back=delta.length()>.001f?P{delta.x,0,delta.z}.norm():P{0,0,-1};
+            if(hero)
+            {
+                if(match.cues&Parry)air.gust(back*.6f+P{0,.55f,0},2.6f);
+                else if(match.cues&(Hurt|Hit))air.gust(back,1.45f);
+                if(match.you.act==Dash)
+                    air.gust(P{match.you.momentum.x,0,match.you.momentum.z}.norm(),1.55f);
+                if(match.you.act==Art)air.gust(P{dir(match.you.facing).x,0,dir(match.you.facing).z},.55f*sinf(Pi*match.you.progress()));
+            }
+            else
+            {
+                if(match.cues&Hurt)air.gust(back,1.6f);
+                if(match.cues&Enrage)air.gust(back,2.2f);
+                if(match.oni.act==Cleave)
+                    air.gust(P{dir(match.oni.facing).x,0,dir(match.oni.facing).z},.62f*sinf(Pi*match.oni.progress()));
+            }
+        }
+        garments(match.clock,match.parryFX);
         if(rig.kind==Kind::Akaki)vows(match,echo?0:halo);
         if(rig.kind==Kind::Tengu)wings(match);
         if(rig.kind==Kind::Raijin)thunder(match);

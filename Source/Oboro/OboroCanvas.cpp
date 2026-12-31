@@ -178,19 +178,34 @@ void AOboroCanvas::DrawHUD()
             DrawTexture(Atlas,U*W-D*.5f,V*H-D*.5f,D,D,Leaf.X/2048.f,Leaf.Y/2048.f,
                 Leaf.W/2048.f,Leaf.H/2048.f,Paper.CopyWithNewOpacity(Fade),BLEND_Translucent,1,false,R,FVector2D(.5,.5));
         }
-        if(At>-.051f&&At<.586f)
+        const FVector Body=Duel->LabelPosition()-FVector(0,0,152);
+        FVector2D Strike;
+        const bool bProjected=GetOwningPlayerController()->ProjectWorldLocationToScreen(Body,Strike,true);
+        if(bProjected&&At>-.051f&&At<.586f)
         {
             const float Intensity=Ramp(At,-.051f,.009f)*(1-Ramp(At,.074f,.586f));
             const float End=Ramp(At,-.051f,.046f);
             const float Width=(12-9*End)*Q;
-            const FVector Body=Duel->LabelPosition()-FVector(0,0,152);
-            FVector2D Strike;
-            if(GetOwningPlayerController()->ProjectWorldLocationToScreen(Body,Strike,true))
+            const float StartY=float(Strike.Y+Strike.X*211./1488.);
+            const float EndY=StartY-W*End*211.f/1488.f;
+            DrawLine(0,StartY,W*End,EndY,OboroSpace::Hex(0xe32d14).CopyWithNewOpacity(Intensity),Width);
+            DrawLine(0,StartY+Q,W*End,EndY+Q,Paper.CopyWithNewOpacity(Intensity),.752f*Q);
+        }
+        if(bProjected&&At>-.02f&&At<.7f)
+        {
+            const float Cross=Ramp(At,-.02f,.085f)*(1-Ramp(At,.19f,.7f));
+            const float End=Ramp(At,-.02f,.07f);
+            const float Y0=float(Strike.Y-Strike.X*.09);
+            DrawLine(W,Y0+W*.09,W*(1-End),Y0-W*(1-End)*.07,
+                Paper.CopyWithNewOpacity(Cross*.62f),(.9f+2.2f*End)*Q);
+            // Ink flecks thrown off the cut, held in the monochrome grade.
+            for(int32 I=0;I<18;++I)
             {
-                const float StartY=float(Strike.Y+Strike.X*211./1488.);
-                const float EndY=StartY-W*End*211.f/1488.f;
-                DrawLine(0,StartY,W*End,EndY,OboroSpace::Hex(0xe32d14).CopyWithNewOpacity(Intensity),Width);
-                DrawLine(0,StartY+Q,W*End,EndY+Q,Paper.CopyWithNewOpacity(Intensity),.752f*Q);
+                const float A=I*2.399f+At*1.7f;
+                const float R=(26.f+At*210.f)*(.43f+.57f*FMath::Frac(I*.618f));
+                const float Size=(2.2f+5.8f*FMath::Frac(I*.371f))*Q*(1-Ramp(At,.18f,.68f));
+                const float X=float(Strike.X)+FMath::Cos(A)*R*Q,Y=float(Strike.Y)+FMath::Sin(A)*R*Q*.72f;
+                DrawRect(FLinearColor(.06f,.006f,.003f,Cross*.74f),X,Y,Size,Size*1.6f);
             }
         }
     }

@@ -14,8 +14,7 @@ const otherLords=[
 ]
 const spirit=new URL('../Content/Stage/Spirit.meshbin.gz',import.meta.url)
 const sakasa=new URL('../Content/Stage/Ruins.meshbin.gz',import.meta.url)
-export const atmo={time:{value:0},realm:{value:0},dawn:{value:0},flow:{value:0},eclipse:{value:0},spectre:{value:0},ash:{value:0}}
-const vec=(...args)=>new T.Vector3(...args)
+export const atmo={time:{value:0},realm:{value:0},dawn:{value:0},flow:{value:0},eclipse:{value:0},spectre:{value:0},ash:{value:0},kick:{value:new T.Vector3()}}
 export async function decompress(url){
   const response=await fetch(url)
   if(!response.ok)throw Error('Scene asset missing '+url)
@@ -100,8 +99,19 @@ function material(id,actor,maps){
     s.uniforms.timer=atmo.time
     s.uniforms.spectre=atmo.spectre
     s.uniforms.eclipse=atmo.eclipse
-    s.vertexShader='uniform float timer; uniform float eclipse; varying vec3 obj;\n'+s.vertexShader
+    s.uniforms.kick=atmo.kick
+    s.vertexShader='uniform float timer; uniform float eclipse; uniform vec3 kick; varying vec3 obj;\n'+s.vertexShader
     let vs='obj=position;'
+    if(id===0||id===8||id===11||id===12){
+      // Cloth, sleeves, hair and feathers take a short damped ripple from
+      // parries, hits and dashes instead of moving as rigid shells.
+      vs+=`
+      float cling=smoothstep(.12,.94,uv.y);
+      float tremor=kick.x*sin(timer*15.7+position.y*11.3+position.x*7.1)
+        +kick.y*sin(timer*10.1+uv.y*13.+position.z*8.3);
+      transformed+=normal*clamp(tremor,-1.7,1.7)*cling*.031;
+      transformed.x+=kick.z*cling*sin(timer*6.1+uv.y*8.7)*.026;
+    `}
     if(id===8){
       s.vertexShader='uniform float force;\n'+s.vertexShader
       vs+=`

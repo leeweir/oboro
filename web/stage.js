@@ -257,7 +257,7 @@ export async function createStage(canvas,game) {
   const globe=sky(scene,landscape),floor=ground(scene,stone,small)
   const photograph=film(renderer,small),ink=finalInk(renderer)
   studioLight(scene,renderer)
-  const map=haloTexture(),glow=[]
+  const map=haloTexture(),glow=[],lampSprites=[]
   add(scene,new T.HemisphereLight(0x9fbdf6,0x735d83,1.06))
   const moonlight=add(scene,new T.DirectionalLight(0x86d7ff,4.65),6,10,-9)
   if(!small){
@@ -279,8 +279,9 @@ export async function createStage(canvas,game) {
   for(let i=0;i<lamps.length;i+=4){
     let [x,y,z,s]=lamps.subarray(i,i+4)
     const obj=halo(scene,map,0xff762c,3.543*s,.73,x,y,z+.32*s)
-    glow.push(obj)
-    halo(scene,map,0xff5122,5.7*s,.206,x,y,z+.38*s)
+    glow.push(obj);lampSprites.push({o:obj,base:obj.position.clone()})
+    const rim=halo(scene,map,0xff5122,5.7*s,.206,x,y,z+.38*s)
+    lampSprites.push({o:rim,base:rim.position.clone()})
     if(z<-6&&z>-13&&Math.abs(x)<6)add(scene,new T.PointLight(0xff6926,z<-11?30:27,6.5,1.7),x,y,z+.492)
   }
   const cold=add(scene,new T.PointLight(0x3be2ff,2.1,3.8)),warm=add(scene,new T.PointLight(0xff3312,5,4.4))
@@ -294,7 +295,10 @@ export async function createStage(canvas,game) {
   }
   resize()
   addEventListener('resize',resize)
-  function sync(shake,photo=false){
+  let motionScale=1
+  function sync(shake,photo=false,motion=1){
+    if(photo)motion=0
+    motionScale=motion
     const {stats:s}=game,t=s[Stat.Clock]
     const alpha=game.companion[Spirit.Glow]
     atmo.spectre.value=alpha
@@ -345,6 +349,8 @@ export async function createStage(canvas,game) {
     moonlight.intensity=4.65+1.14*realm+3.61*bolt
     atmo.time.value=t;atmo.eclipse.value=blood;atmo.realm.value=realm;atmo.dawn.value=day
     atmo.flow.value=s[Stat.PlayerAction]===Action.Dash||s[Stat.PlayerAction]===Action.Iaido?Math.sin(Math.PI*s[Stat.PlayerProgress]):0
+    atmo.kick.value.set(Math.min(1.6,s[Stat.PlayerFlash]*2.1+s[Stat.ParryFlash]*3.1),
+      Math.min(1.4,s[Stat.BossFlash]*1.9),Math.min(1.4,s[Stat.ParryFlash]*2.6))
     moonlight.color.copy(cool).lerp(storm?stormLight:bloody,blood).lerp(opal,realm).lerp(dawnKey,day)
     key.intensity=1.36+s[Stat.Bars]*.929+day*.528
     scene.fog.color.copy(blueMist).lerp(ash,blood).lerp(aqua,realm).lerp(apricot,day)
@@ -382,12 +388,49 @@ export async function createStage(canvas,game) {
       flare[i].material.opacity=i?(.72+charge)*exposure:(.5+flash*.44)*exposure
     }
     glow.forEach((o,i)=>o.material.opacity=.744+.05*Math.sin(i+4.38*t)+.055*Math.sin(i*2+11.1*t))
+    // Lanterns swing in the storm and pick up the realm's colour.
+    const lampHue=blood>.08?(storm?0x66ffd4:winter?0x9be6ff:0xff3d12):realm>.08?0x4fe6ff:0xff762c
+    const sway=motion>0?(storm?3.4+7.2*Math.min(1,s[Stat.BurstAge]/.32):.34):0
+    lampSprites.forEach(({o,base},i)=>{
+      o.position.set(base.x+Math.sin(t*2.71+i*1.37)*sway*.072,
+        base.y+Math.abs(Math.sin(t*2.71+i*1.37))*sway*.013,
+        base.z+Math.sin(t*2.19+i*.83)*sway*.052)
+      o.material.color.setHex(lampHue)
+    })
     const shot=game.framing(photo?0:cam.aspect)
-    cam.fov=shot[0]
+    let addFov=0,addBack=0,addSide=0,addHeight=0,addRoll=0
+    if(motion>0&&!photo&&s[Stat.Started]){
+      const action=s[Stat.PlayerAction],progress=s[Stat.PlayerProgress]
+      if(action===Action.Dash){
+        const k=Math.sin(Math.PI*progress)
+        addBack+=.25*k
+        addSide+=(s[Stat.PlayerVariant]===2?-.22:s[Stat.PlayerVariant]===3?.22:0)*k
+        addRoll+=(s[Stat.PlayerVariant]===1?.012:0)*k
+      }
+      if(action===Action.Impale){const k=Math.sin(Math.PI*progress);addHeight-=.27*k;addBack-=.42*k;addFov-=3.2*k;addRoll+=.015*k}
+      else if(action===Action.Iaido||action===Action.StepCounter){addFov-=2.1*Math.sin(Math.PI*progress)}
+      else if(action===Action.Art){const k=Math.sin(Math.PI*progress);addBack+=.32*k;addRoll-=.017*k;addFov+=2.7*k}
+      if(s[Stat.ChangeTime]>0){
+        const len=s[Stat.Mirror]?3.14:2.35,q=Math.min(1,s[Stat.ChangeTime]/len),k=Math.sin(Math.PI*q)
+        addBack+=.58*k;addFov+=4.1*k;addSide+=.26*Math.sin(q*Math.PI*2)*k
+      }
+      const last=s[Stat.LastStand]&&!s[Stat.Result]?smooth(s[Stat.JudgementAge],0,.52):0
+      if(last>0){addBack-=.46*last;addFov-=3.4*last;addHeight-=.11*last}
+      const parry=Math.min(1,s[Stat.ParryFlash]/.612)
+      if(parry>0){addFov-=2.6*parry;addRoll+=Math.sin(t*61)*.0035*parry}
+    }
+    cam.fov=shot[0]+addFov
     cam.userData.dolly=shot[1]
     cam.position.set(s[Stat.CameraX]+shake.x,s[Stat.CameraY]+shake.y,s[Stat.CameraZ])
-    cam.rotation.set(-s[Stat.CameraPitch],-s[Stat.CameraYaw],shake.z,'YXZ')
-    cam.translateZ(shot[1]);cam.translateX(shot[2])
+    cam.rotation.set(-s[Stat.CameraPitch],-s[Stat.CameraYaw],shake.z+addRoll,'YXZ')
+    cam.translateZ(shot[1]+addBack);cam.translateX(shot[2]+addSide)
+    if(addHeight)cam.position.y+=addHeight
+    const hit=motion>0&&!photo?Math.min(1,Math.max(0,s[Stat.PlayerFlash],s[Stat.BossFlash])*2.1):0
+    if(hit>0){
+      const dx=cam.position.x-s[Stat.ContactX],dz=cam.position.z-s[Stat.ContactZ],len=Math.hypot(dx,dz)||1
+      cam.position.x+=dx/len*hit*.2;cam.position.z+=dz/len*hit*.2
+      cam.fov-=hit*1.9
+    }
     cam.updateProjectionMatrix()
     globe.position.copy(cam.position)
     cam.updateMatrixWorld()
@@ -400,7 +443,7 @@ export async function createStage(canvas,game) {
       quality=Math.max(.85,quality*.82);resize();badFrames=0
     }
     renderer.info.reset()
-    if(photograph)photograph(scene,cam,game.stats,photo)
+    if(photograph)photograph(scene,cam,game.stats,photo,photo?0:motionScale)
     else renderer.render(scene,cam)
     ink(game.stats,cam,bones[game.count])
   }

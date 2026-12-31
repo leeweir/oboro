@@ -12,7 +12,7 @@ export function film(renderer,small){
     generateMipmaps:hdr,minFilter:hdr?T.LinearMipmapLinearFilter:T.LinearFilter,magFilter:T.LinearFilter
   })
   const u={frame:{value:image.texture},z:{value:image.depthTexture},clipPlanes:{value:new T.Vector2()},
-           look:{value:new T.Vector4()},crush:{value:new T.Vector4()},tick:{value:0}}
+           look:{value:new T.Vector4()},crush:{value:new T.Vector4()},fx:{value:new T.Vector4()},tick:{value:0}}
   const lens=new T.ShaderMaterial({
     uniforms:u,depthTest:false,depthWrite:false,
     vertexShader:'varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}',
@@ -20,7 +20,7 @@ export function film(renderer,small){
     varying vec2 st;
     uniform sampler2D frame,z;
     uniform vec2 clipPlanes;
-    uniform vec4 look,crush;
+    uniform vec4 look,crush,fx;
     uniform float tick;
     float grain(vec2 p){
       return fract(52.982*fract(dot(p,vec2(.06711056,.00583715)))+tick*12.39)-.5;
@@ -45,6 +45,12 @@ export function film(renderer,small){
       vec3 broad=textureLod(frame,st,5.6).rgb;
       vec3 c=sharp;
       c+=.092*max(b-.34,.0)+.125*max(glow-.204,.0)+.134*max(broad-.22,.0);
+      if(fx.y>.001||fx.x>.001){
+        vec2 shift=q*dot(q,q)*(fx.y*.052+fx.x*.038);
+        float split=clamp(fx.y*.62+fx.x*.5,.0,.85);
+        c.r=mix(c.r,textureLod(frame,st+shift,1.1).r,split);
+        c.b=mix(c.b,textureLod(frame,st-shift,1.1).b,split);
+      }
       if(look.z>.01){
         vec2 offset=q*look.z*.031;
         c=mix(c,(textureLod(frame,st-offset*.38,.6).rgb+textureLod(frame,st-offset,1.7).rgb)*.5,look.z*.26);
@@ -66,6 +72,13 @@ export function film(renderer,small){
         c=mix(c,ink,crush.x);
       }
       c+=vec3(.157,.252,.309)*look.w;
+      if(fx.w>.001)c+=vec3(1.,.955,.84)*fx.w*mix(.55,.92,smoothstep(.0,.34,dot(q,q)));
+      if(fx.z>.001){
+        float rim=1.-smoothstep(.04,.4,dot(q,q));
+        float ink=dot(c,vec3(.31,.58,.11));
+        c=mix(c,vec3(ink)*vec3(.9,.96,1.05),fx.z*(1.-rim)*.16);
+        c*=mix(1.,.76,fx.z*(1.-rim));
+      }
       if(crush.y>.001){
         float sumi=dot(c,vec3(.272,.654,.074));
         vec3 gray=vec3(smoothstep(.016,.838,sumi)*.912+.022);
@@ -80,17 +93,24 @@ export function film(renderer,small){
   plane.frustumCulled=false
   const ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
   const size=new T.Vector2()
-  return (scene,cam,s,photo)=>{
+  return (scene,cam,s,photo,motion=1)=>{
     if(!hdr&&s[Stat.Monochrome]<.001){renderer.render(scene,cam);return}
     renderer.getDrawingBufferSize(size)
     if(image.width!==size.x||image.height!==size.y){
       image.setSize(size.x,size.y)
     }
+    const move=photo?0:motion
     u.clipPlanes.value.set(cam.near,cam.far)
-    const finish=s[Stat.EndTime],parry=s[Stat.ParryFlash]/.612
-    const warp=photo?0:Math.max(s[Stat.PlayerAction]===Action.Art?Math.sin(Math.PI*s[Stat.PlayerProgress]):0,parry*.82)
+    const finish=s[Stat.EndTime],parry=Math.min(1,s[Stat.ParryFlash]/.612)
+    const warp=photo?0:Math.max(s[Stat.PlayerAction]===Action.Art?Math.sin(Math.PI*s[Stat.PlayerProgress]):0,parry*.82*move)
+    const hit=Math.min(1,Math.max(0,s[Stat.PlayerFlash],s[Stat.BossFlash])*3.6)*move
+    const final=s[Stat.LastStand]?s[Stat.Monochrome]*move:0
+    const cut=s[Stat.LastStand]?s[Stat.FinalTime]-s[Stat.FinalImpact]:9
+    const flash=Math.min(1,(parry*.62+(cut>-.035&&cut<.2?Math.max(0,1-Math.abs(cut)/.115)*.78:0))*move)
     u.tick.value=s[Stat.Clock]
-    u.look.value.set(s[Stat.FocusDistance]+cam.userData.dolly,s[Stat.Bars]*(s[Stat.ChangeTime]||s[Stat.EndTime]?.816:.89),warp,Math.max(0,(parry-.78)*3.47))
+    u.fx.value.set(parry*move,hit,final,flash)
+    u.look.value.set(s[Stat.FocusDistance]+cam.userData.dolly,s[Stat.Bars]*(s[Stat.ChangeTime]||s[Stat.EndTime]?.816:.89),warp,
+      Math.max(0,(parry-.78)*3.47)*move)
     u.crush.value.x=finish&&s[Stat.Result]>0?1-T.MathUtils.smoothstep(finish,.44,.749):0
     u.crush.value.y=s[Stat.Monochrome]
     renderer.setRenderTarget(image)

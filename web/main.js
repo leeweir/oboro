@@ -8,7 +8,7 @@ import * as T from 'three'
 import {photoMode} from './photo.js'
 import {gamepad} from './gamepad.js'
 import {records} from './trials/record.js'
-import {ACTIONS,readSettings,writeSettings,defaults,bindings,assignKey,keyLabel} from './settings.js'
+import {readSettings,writeSettings,defaults,bindings,assignKey} from './settings.js'
 import {openBook} from './trials/book.js'
 import {trialHub} from './trials/hub.js'
 import {session} from './trials/session.js'
@@ -31,7 +31,7 @@ const wasm=new URL('./duel.wasm',import.meta.url)
 async function start(){
   const game=await createMatch(await (await fetch(wasm)).arrayBuffer())
   const stage=await createStage($('#world'),game)
-  const shade=makeHUD(),sound=soundscape(),fx=effects(stage,game)
+  const shade=makeHUD(),sound=soundscape()
   const params=new URLSearchParams(location.search)
   const capture=(import.meta.env.DEV||import.meta.env.MODE==='film')&&params.has('capture')
   const codec=records()
@@ -47,6 +47,7 @@ async function start(){
   const shake=new T.Vector3(),marker=new T.Vector3()
   const systemReduced=matchMedia('(prefers-reduced-motion: reduce)')
   const reduced=()=>settings.motion==='on'||(settings.motion==='system'&&systemReduced.matches)
+  const fx=effects(stage,game,reduced)
   const photo=()=>{if(!trial.watching&&!pending&&(mode==='photo'||!mode))menu(mode?'':'photo')}
   const photos=photoMode(game,stage,photo)
   const pad=gamepad({photo,pause,restart:reset,active:shade.controller,picture:photos.controller,
@@ -251,8 +252,8 @@ async function start(){
     if(!reduced() && settings.shake && (cue&(Cues.hurt|Cues.hit|Cues.parry)))shock=cue&(Cues.hurt|Cues.parry)?.086:.045
     shock=Math.max(0,shock-dt*.4)
     shake.set(Math.random()-.5,Math.random()-.5,.1*(Math.random()-.5)).multiplyScalar(shock)
-    stage.sync(shake)
-    fx(dt)
+    stage.sync(shake,false,reduced()?0:1)
+    fx(dt,reduced())
     marker.copy(stage.bones[game.count].position);marker.y+=1.52
     marker.project(stage.cam)
     marker.x=(marker.x+1)*.5*innerWidth;marker.y=(1-marker.y)*.5*innerHeight-6

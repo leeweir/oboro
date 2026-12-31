@@ -94,6 +94,8 @@ void AOboroDuel::Atmosphere(float Dt)
         if(Opacity>.001f)Glow.Card(Position,Right*X,Up*Y,Tint(Color,Opacity));
     };
     const FColor Cold(68,206,255),Hot(255,56,19),Gold(255,152,41),White(249,249,236);
+    const bool bWinter=Fight.trial.boss==Oboro::Yuki,bStorm=Fight.trial.boss==Oboro::Raijin,bRaven=Fight.trial.boss==Oboro::Tengu;
+    const float StormSway=bStorm?3.4f+7.2f*FMath::Min(1.f,S[Stat::BurstAge]/.32f):0.f;
     for(int32 I=0;I<Lanterns.Num();++I)
     {
         const FOboroLantern& L=Lanterns[I];
@@ -101,10 +103,15 @@ void AOboroDuel::Atmosphere(float Dt)
         // The softly glowing halo belongs in front of the entire stone casing.
         // Offset towards the eye, not along the camera normal, to keep side
         // lanterns centred when a close-up is shot with a narrow aperture.
-        const FVector Ray=Lens->GetComponentLocation()-L.Position;
+        FVector Base=L.Position;
+        if(StormSway>0)
+            Base+=FVector(FMath::Sin(2.71*T+I*1.37)*StormSway*.072,
+                FMath::Sin(1.93*T+I*1.71)*StormSway*.061,
+                FMath::Sin(2.19*T+I*.83)*StormSway*.052);
+        const FVector Ray=Lens->GetComponentLocation()-Base;
         const double Depth=FMath::Max(1.,Ray.Size());
         const double Size=FMath::Max(.21,1.-(84.*S2)/Depth);
-        FVector P=L.Position+Ray*(1.-Size);
+        FVector P=Base+Ray*(1.-Size);
         float Flicker=.65f+.078f*FMath::Sin(5*T+I)+.04f*FMath::Cos(11*T+I*7);
         Light(P,192*S2*Size,192*S2*Size,FColor(255,114,37),Flicker*.833f);
         Light(P,318*S2*Size,285*S2*Size,FColor(249,65,17),.113f);
@@ -189,6 +196,37 @@ void AOboroDuel::Atmosphere(float Dt)
         const float Reveal=K?1-S[Stat::Ash]:S[Stat::BladeReveal];
         const FVector End=(K?Guardians[Fight.trial.boss]:Swordsman)->Point(Oboro::Ward::Tip_R);
         FColor Hue=K?Hot:Cold;
+        float Density=1.f,Core=1.f;
+        if(!K)
+        {
+            switch(Fight.you.act)
+            {
+            case Oboro::Art:Hue=FColor(99,242,255);Density=1.18f;Core=1.15f;break;
+            case Oboro::Iaido:case Oboro::StepCounter:Hue=FColor(255,75,29);Density=1.22f;Core=1.3f;break;
+            case Oboro::Impale:Hue=FColor(255,179,58);Density=1.1f;Core=1.2f;break;
+            case Oboro::LastCut:Hue=FColor(255,241,196);Density=1.28f;Core=1.45f;break;
+            case Oboro::Prepare:Hue=FColor(255,210,122);Density=.72f;Core=.8f;break;
+            case Oboro::Cut:case Oboro::Guard:
+                if(Fight.you.variant==1){Hue=FColor(255,90,37);Density=1.08f;}
+                else if(Fight.you.variant==2){Hue=FColor(255,161,38);Density=1.18f;Core=1.18f;}
+                else {Hue=FColor(255,215,156);Density=1.02f;}
+                break;
+            default:break;
+            }
+        }
+        else if(Fight.oni.act==Oboro::Invoke||Fight.oni.act==Oboro::Ascend)
+        {
+            Hue=bWinter?FColor(102,221,255):bStorm?FColor(61,255,198):bRaven?FColor(255,98,32):FColor(255,42,12);
+            Density=1.16f;Core=1.2f;
+        }
+        else switch(Fight.oni.variant)
+        {
+        case Oboro::Backcut:Hue=FColor(255,74,28);Density=1.12f;Core=1.12f;break;
+        case Oboro::HelmSplitter:Hue=FColor(255,150,37);Density=1.24f;Core=1.3f;break;
+        case Oboro::BloodMoon:Hue=FColor(255,28,6);Density=1.34f;Core=1.5f;break;
+        case Oboro::Spear:Hue=FColor(255,178,72);Density=1.14f;Core=1.25f;break;
+        default:Hue=FColor(255,138,45);Density=1.02f;break;
+        }
         const float Warning=K&&Fight.oni.act==Oboro::Windup?S[Stat::BossProgress]:0;
         Light(End,68,68,Hue,(.372f+.44f*Warning)*Reveal);
         if(Warning>0)
@@ -213,11 +251,12 @@ void AOboroDuel::Atmosphere(float Dt)
                     FMath::Lerp(B.Root,B.Tip,To),FMath::Lerp(A.Root,A.Tip,To),
                     Tint(Base,Alpha*LightA),Tint(Base,Alpha*LightB));
             };
-            Slice(.153,.854,Hue,0,.244f);
-            Slice(.854,.958,Hue,.244f,.62f);
-            Slice(.958,.985,White,.81f,1.f);
-            Slice(.985,1.046,Hue,.69f,0);
-            for(double F:{.63,.72,.774})Slice(F,F+.006,White,.417f,.043f);
+            Slice(.085,.975,Hue,0,.085f*Density);
+            Slice(.153,.854,Hue,0,.244f*Density);
+            Slice(.854,.958,Hue,.244f*Density,.62f*Density);
+            Slice(.958,.985,White,.81f*Core,1.f*Core);
+            Slice(.985,1.046,Hue,.69f*Density,0);
+            for(double F:{.63,.72,.774})Slice(F,F+.006,White,.417f*Core,.043f*Core);
         }
     }
     auto Ring=[&](FVector Centre,double Radius,double Angle,double Spread,double Thickness,FColor C,float Intensity)
@@ -267,6 +306,41 @@ void AOboroDuel::Atmosphere(float Dt)
         Ring(Centre,S[Stat::AttackReach]*100,Fight.oni.facing,Width,27.+48.*S[Stat::BossProgress],bPeril?Hot:Gold,.117f+.269f*S[Stat::BossProgress]);
         if(bPeril)Ring(Centre,S[Stat::AttackReach]*100*(1.83-.83*S[Stat::BossProgress]),Fight.oni.facing,Width,11.,Hot,.28f);
         Light(Boss+FVector(0,0,40),155,155,Hot,S[Stat::BossProgress]*.474f);
+        // Each guardian gathers a different element while the blade is drawn.
+        const float Power=S[Stat::BossProgress];
+        const FColor Dye=bRaven?FColor(255,120,38):bWinter?FColor(143,233,255):bStorm?FColor(80,255,208):FColor(255,74,22);
+        for(int32 I=0;I<46;++I)
+        {
+            const double A=I*2.399+T*(.55+.16*Fight.trial.boss);
+            const float U=FMath::Fmod(I*.618f+T*(.42f+.13f*Fight.trial.boss),1.f);
+            const float R=(1-U)*(112.f+92.f*Power);
+            const float Z=8.f+U*(188.f+122.f*Power)+FMath::Sin(T*2.4f+I)*9.f;
+            const FVector Pt=Centre+FVector(FMath::Cos(A)*R,FMath::Sin(A)*R,Z);
+            const float Luster=Power*(.18f+.4f*U);
+            if(bWinter)Light(Pt,7.f+10.f*Power,26.f+20.f*Power,Dye,Luster);
+            else if(bRaven)Light(Pt,30.f+18.f*Power,6.f+4.f*Power,Dye,Luster);
+            else if(bStorm)Light(Pt,24.f+16.f*Power,4.5f,Dye,Luster*.86f);
+            else Light(Pt,12.f+8.f*Power,12.f+8.f*Power,Dye,Luster);
+        }
+    }
+    else if(Fight.oni.act==Oboro::Cleave&&bRaven)
+    {
+        // A raven's dive sheds feathers along the swing.
+        const float U=S[Stat::BossProgress];
+        for(int32 I=0;I<20;++I)
+        {
+            const double A=I*2.399+U*2.1;
+            const FVector Pt=Boss+FVector(FMath::Cos(A)*120*(.4+U),FMath::Sin(A)*120*(.4+U),22+U*170+I%5*13);
+            Light(Pt,27.f,5.f,FColor(255,108,34),.34f*FMath::Sin(U*UE_PI));
+        }
+    }
+    if(Fight.parryFX>0)
+    {
+        const float U=FMath::Clamp(Fight.parryFX/.612f,0.f,1.f);
+        const FVector Centre(Hero.X,Hero.Y,2.35);
+        Ring(Centre,18.f+480.f*(1-U),0,2*UE_PI,16.f+26.f*U,Cold,.5f*U);
+        Ring(Centre,8.f+300.f*(1-U),0,2*UE_PI,6.f,White,.34f*U);
+        Light(Centre+FVector(0,0,92),300.f*U,240.f*U,Cold,.32f*U);
     }
     if(Messenger.glow>.02f)
     {
@@ -348,10 +422,14 @@ void AOboroDuel::Atmosphere(float Dt)
     }
     if(Flags&Oboro::Dodge)Burst({Hero.X,Hero.Y,19},17,Cold);
     if(Flags&Oboro::Cast)Burst(Hero,74,Cold);
-    const bool bWinter=Fight.trial.boss==Oboro::Yuki,bStorm=Fight.trial.boss==Oboro::Raijin;
     const FColor ChangeTint=Fight.mirror||bWinter?Cold:bStorm?FColor(66,255,197):Hot;
     if(Flags&Oboro::Enrage)Burst(Boss,118,ChangeTint);
     if(Flags&Oboro::Finish)Burst(Contact,97,Gold);
+    if(Flags&Oboro::Judgement)
+    {
+        Burst(Contact,142,White);
+        Flash=1.35f;
+    }
     if(Flags&Oboro::Sheathe)Burst(Swordsman->Point(Oboro::Ward::Edge_L),14,Cold);
     if(S[Stat::Ash]>.11f&&S[Stat::Ash]<.97f&&Dt>0)
     {
@@ -398,6 +476,20 @@ void AOboroDuel::Atmosphere(float Dt)
         Foliage.UV.Reserve(Fall.Num()*(Points+1));
         Foliage.Faces.Reserve(Fall.Num()*Points*3);
     }
+    // Dashes and heavy cuts push the falling maples out of their lane.
+    FVector Gust(0,0,0);
+    if(Fight.you.act==Oboro::Dash)
+        Gust=World(Fight.you.momentum.x,0,Fight.you.momentum.z).GetSafeNormal()*54.f;
+    else if(Fight.you.act==Oboro::Art)
+    {
+        const Oboro::V D=Oboro::dir(Fight.you.facing);
+        Gust=World(D.x,0,D.z).GetSafeNormal()*32.f;
+    }
+    if(Fight.oni.act==Oboro::Cleave)
+    {
+        const Oboro::V D=Oboro::dir(Fight.oni.facing);
+        Gust+=World(D.x,0,D.z).GetSafeNormal()*40.f;
+    }
     for(int32 I=0;I<Fall.Num();++I)
     {
         const auto& Item=Fall[I];
@@ -406,6 +498,7 @@ void AOboroDuel::Atmosphere(float Dt)
         const double Y=FMath::Fmod(Item.Origin.Y+T*Rate*100.,2200.)-1100.;
         FVector Base(Item.Origin.X+FMath::Sin(T*Rate*.68f+I)*95.,Y,Z);
         if(Fight.rage)Base.Y+=164*FMath::Sin(T*2.+I*.69);
+        if(!Gust.IsNearlyZero())Base+=Gust*(.45f+.35f*FMath::Sin(T*6.5f+I*.71f));
         if(I%2==0)Light(Base+FVector(105,147,44),8,8,I%4?Cold:Gold,.557f);
         if(!bMoveLeaves)continue;
         const FRotationMatrix Rotation(FRotator(I*27+T*152*Rate,I*11+T*126.,I*197+T*101*Rate));
@@ -422,6 +515,22 @@ void AOboroDuel::Atmosphere(float Dt)
                 Foliage.UV.Add(Leaf[J]);
                 Foliage.Faces.Append({N,N+J+1,N+(J+1)%Points+1});
             }
+        }
+    }
+    // Yuki's breath condenses around the mask while she is still standing.
+    if(bWinter&&S[Stat::Ash]<.97f)
+    {
+        const float Power=S[Stat::BossAction]==Oboro::Windup?S[Stat::BossProgress]:0.f;
+        for(int32 I=0;I<8;++I)
+        {
+            const float U=FMath::Fmod(T*.44f+I*.167f,1.f);
+            const float Drift=(.15f+.18f*I)*U;
+            const FVector P=Boss+FVector(FMath::Sin(I*2.1f)*19.f+FMath::Cos(I*3.1f)*Drift*100.f,
+                FMath::Cos(I*2.3f)*19.f+FMath::Sin(I*3.7f)*Drift*100.f,
+                134.f+24.f*FMath::Sin(I*1.3f)+32.f*U);
+            const float Size=42.f+115.f*U;
+            Light(P,Size,Size*.82f,FColor(184,236,255),
+                (.045f+.13f*Power+.05f*(1-Power))*FMath::Sin(U*UE_PI)*(1-S[Stat::Ash]*.7f));
         }
     }
     for(int32 I=0;I<12;++I)
@@ -442,7 +551,6 @@ void AOboroDuel::Atmosphere(float Dt)
     }
     if(Fight.casting())
     {
-        const bool bRaven=Fight.trial.boss==Oboro::Tengu;
         const FColor Hue=bRaven?FColor(255,98,24):Fight.trial.boss==Oboro::Yuki?Cold:FColor(45,255,189);
         const FVector Origin=World(Fight.centreMark.x,.18,Fight.centreMark.z);
         const float Pulse=1.f-Oboro::ease(Fight.burstAge/.32f);
