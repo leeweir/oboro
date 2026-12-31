@@ -61,7 +61,8 @@ struct Fighter : Stance
         blendTime=minf(1,blendTime+dt);
         if(dt<=0)return;
         const bool freeStep=act==Idle||act==Guard||act==Prepare||act==Windup||act==Recover||
-                            act==Kneel||act==Cut||act==Cleave||act==Stagger||act==Invoke;
+                            act==Kneel||act==Cut||act==Cleave||act==Stagger||act==Invoke||
+                            act==Dash||act==Art||act==Iaido||act==Impale||act==StepCounter||act==LastCut;
         feet.update(before.p,p,facing,dt,scale,freeStep,act==Kneel,act==Prepare,width);
     }
 };
@@ -373,7 +374,7 @@ struct Match
         {
             energy=maxf(0,energy-(kind==HelmSplitter?34:24));
             if(energy<=0)you.enter(Idle,0);
-            const int damage=kind==HelmSplitter?5:2;cues|=Block;remember(Deflect);
+            const int damage=kind==HelmSplitter?5:2;cues|=Block;remember(0);
             you.p=you.p+dv.unit()*.207f;
             you.hp=maxf(0,you.hp-damage);focus=minf(100,focus+12);freeze=.074f;
         }
@@ -426,7 +427,7 @@ struct Match
         else if((free||f.act==Cut||f.act==Prepare)&&buffered[1]>0&&guardLock<=0)
         {
             // Only a new press opens a parry window. Holding never resets f.time.
-            f.enter(Guard,GuardMinimum);guardLock=.437f;clearBuffer();
+            f.enter(Guard,GuardMinimum);guardLock=.5f;energy=maxf(0,energy-6);clearBuffer();
         }
         else if(f.act==Prepare&&!(held&Heavy))
         {
@@ -502,7 +503,7 @@ struct Match
             case Art:
             {
                 bool special=f.act==Art;
-                float u=f.progress(),trigger=special?.474f:.394f;
+                float u=f.progress(),trigger=special?.58f:.52f;
                 f.p=f.p+input*((casting()?3.97f:shadowLive()?3.31f:heldByFox()?3.86f:1.19f)*dt);
                 if(u<trigger&&distance>1.764f&&!shadowLive()&&!casting())
                     f.p=f.p+aim*minf(distance-1.764f,(special?13.47f:6.43f)*dt);
@@ -629,6 +630,12 @@ struct Match
         };
         const int index=(attackNo+(rage?3:0)+(trial.day?trial.day%7:0))%10;
         int move=pairs[trial.boss-1][index];
+        // Vary the sequence: never repeat the last move, and step around the
+        // ring when the player's distance makes the pattern move awkward.
+        const float gap=(you.p-oni.p).length();
+        for(int n=1;n<5&&move==lastAttack;n++)move=pairs[trial.boss-1][(index+n)%10];
+        if(gap>5.38f&&lastAttack!=Spear&&trial.boss!=Raijin)move=Spear;
+        else if(gap<2.85f&&move==Spear)move=attackNo%2?Sweep:Backcut;
         if(habits>=2&&attackNo%3==2)
             move=preferred==Evade?Spear:preferred==Deflect?BloodMoon:HelmSplitter;
         if((you.p-oni.p).length()>5.38f&&lastAttack!=Spear&&trial.boss!=Raijin)move=Spear;

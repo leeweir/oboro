@@ -68,7 +68,7 @@ test('one sustained guard can block both delayed hits without a second parry win
   assert.equal(blocks.length,2)
   assert(blocks[0]>2.37&&blocks[1]>4)
   assert.equal(g.stats[Stat.PlayerHP],96)
-  assert(g.stats[Stat.Energy]>24&&g.stats[Stat.Energy]<26)
+  assert(g.stats[Stat.Energy]>18&&g.stats[Stat.Energy]<20)
   assert.equal(step(g)[Stat.PlayerAction],Action.Idle)
 })
 test('attack pressure alone loses, timed counters beat all three phases',async()=>{

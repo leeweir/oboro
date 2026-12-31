@@ -11,7 +11,7 @@ static void guard()
     game.oni.enter(Stagger,100);
     for(int i=0;i<4*120;++i)game.step(dt,0,0,i?0:Deflect,Deflect);
     assert(game.you.act==Guard&&game.you.time>3.9f);
-    assert(game.energy>75&&game.energy<80);
+    assert(game.energy>69&&game.energy<74);
     const float stamina=game.energy;
     game.oni.p=game.you.p+V{0,-1.9f};
     game.oni.facing=Pi;
@@ -118,7 +118,7 @@ static void stances()
     Match flank;
     flank.you.p={1.5f,0};flank.oni.p={0,0};
     flank.spiritDir={0,-1};flank.bindAge=.4f;
-    flank.you.enter(Cut,.434f);flank.you.time=.18f;
+    flank.you.enter(Cut,.434f);flank.you.time=.24f;
     flank.player(dt,{},0);
     assert(flank.lastDamage==61&&flank.flankAge==0&&!flank.heldByFox());
     Match repeat;

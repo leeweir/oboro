@@ -13,14 +13,16 @@ import {trialHub} from './trials/hub.js'
 import {session} from './trials/session.js'
 import styles from './trials/hub.css?raw'
 import cuts from '../Art/UI/Trials/angles.json'
-const plates=import.meta.glob('../Showcase/V3/*-views.jpg',{eager:true,query:'?url',import:'default'})
+const plates=import.meta.glob(['../Showcase/V3/*-views.jpg','!../Showcase/V3/Yuki-views.jpg'],{eager:true,query:'?url',import:'default'})
+const frost=new URL('../Art/UI/Trials/Frost-views.jpg',import.meta.url).href
 const studies=['Akaki','Tengu','Yuki','Raijin','Sakuya'].map(name=>({
-  file:plates['../Showcase/V3/'+name+'-views.jpg'],cuts:cuts[name]
+  file:name==='Yuki'?frost:plates['../Showcase/V3/'+name+'-views.jpg'],
+  cuts:name==='Yuki'?[0,1/3,2/3,1]:cuts[name]
 }))
 const posters=[
   new URL('../Art/UI/Trials/Akaki.jpg',import.meta.url).href,
   new URL('../Art/UI/Trials/Tengu.jpg',import.meta.url).href,
-  new URL('../Art/UI/Trials/Yuki.jpg',import.meta.url).href,
+  new URL('../Art/UI/Trials/Frost.jpg',import.meta.url).href,
   new URL('../Art/UI/Trials/Raijin.jpg',import.meta.url).href
 ]
 const $=sel=>document.querySelector(sel)

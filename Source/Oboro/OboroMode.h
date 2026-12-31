@@ -135,6 +135,8 @@ private:
     Oboro::SpiritFrame Messenger{};
     FRandomStream Random{501739};
     float Remainder=0, Recoil=0, Flash=0, ReplayLock=0;
+    float LastStep[4]{};
+    bool bStepSeen=false;
     int32 Queued=0, PrevHeld=0, TouchState=0, RenderCount=0;
     bool bPrepared=false, bLive=false, bTestReplay=false, bTestHold=false;
     Oboro::Orbit Orbit;

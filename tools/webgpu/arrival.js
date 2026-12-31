@@ -19,12 +19,38 @@
         dial.setAttribute('stroke-dasharray',peak+' 1')
     }
     addEventListener('ue-progress',evt=>showPercent(evt.detail.fraction))
+    const tips=[
+        [/not cross-origin isolated|runs in a frame.*SharedArrayBuffer|cannot start its threads/i,'中文提示：页面未能开启跨源隔离（COOP / COEP）。请直接用系统浏览器打开 https 地址，不要在微信、QQ 等内置浏览器或 App 内嵌页面、无痕模式中运行；桌面请使用最新版 Chrome。'],
+        [/over https or from localhost/i,'中文提示：请通过 https 地址或本机 localhost 打开。局域网 http 地址无法启用 WebGPU 和共享内存。'],
+        [/needs (iOS|iPadOS|macOS|Safari) \d/i,'中文提示：系统或 Safari 版本过低。iPhone / iPad 需要 iOS 26 并在「设置 > App > Safari > 高级 > Feature Flags」开启 WebGPU；Mac 请升级系统和 Safari 后再试。'],
+        [/has no WebGPU|no WebGPU|WebGPU is off|WebGPU on Android|gives the page no WebGPU/i,'中文提示：此浏览器没有可用的 WebGPU。iPhone / iPad 需要 iOS 26 并在「设置 > App > Safari > 高级 > Feature Flags」开启 WebGPU；Android 请使用 Chrome 133 或更新版本；桌面请更新 Chrome 并开启硬件加速。'],
+        [/64-bit WebAssembly memory|iPhone and iPad/i,'中文提示：此浏览器不支持 64 位 WebAssembly 内存，无法运行本游戏，请换用桌面 Chrome。'],
+        [/too old for the game|Chromium/i,'中文提示：浏览器内核版本过旧，请更新到最新版 Chrome 后再试。'],
+        [/phones and tablets are not supported/i,'中文提示：当前版本不支持在手机或平板上运行，请使用桌面浏览器。'],
+        [/cannot share WebAssembly memory|no WebAssembly SIMD/i,'中文提示：此浏览器不支持 WebAssembly 多线程或 SIMD，无法运行本游戏，请换用最新版 Chrome。']
+    ]
+    function explainFailure(){
+        const text=document.getElementById('error-text')
+        if(!text)return
+        const content=text.textContent||''
+        const hit=tips.find(([re])=>re.test(content))
+        if(!hit||content.includes(hit[1]))return
+        text.textContent=content.trimEnd()+'\n\n'+hit[1]
+    }
+    function watchFailures(){
+        const apply=()=>{if(cover()==='failed')explainFailure()}
+        const text=document.getElementById('error-text')
+        if(text)new MutationObserver(apply).observe(text,{childList:true,characterData:true,subtree:true})
+        new MutationObserver(apply).observe(document.body,{attributes:true,attributeFilter:['data-cover']})
+        apply()
+    }
     function refresh(){
         if(!root)return
         const mode=cover()
         window.oboroTrials?.coverChanged()
         const button=shadow.getElementById('enter')
         if(mode==='failed'||mode==='ended'||mode==='lifted'){
+            if(mode==='failed')explainFailure()
             observer.disconnect()
             controllerEvents.abort()
             if(mode==='lifted')setTimeout(()=>root.remove(),680)
@@ -59,6 +85,7 @@
         document.head.append(icon)
         document.querySelector('canvas')?.setAttribute('aria-label','胧月，修罗试炼，月影神社剑术对决')
     }
+    watchFailures()
     window.ue.shell.register({
         hideLoader:true,
         show(container){

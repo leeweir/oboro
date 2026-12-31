@@ -1,4 +1,4 @@
-import {Stat,Action,Attack,Button} from './schema.js'
+import {Stat,Action,Attack,Button,Lord} from './schema.js'
 import {Cues} from './core.js'
 const svg=(data,view="0 0 64 64")=>'<svg aria-hidden="true" viewBox="'+view+'" fill="none" xmlns="http://www.w3.org/2000/svg">'+data+'</svg>'
 const glyph=(d)=>svg('<path d="'+d+'" fill="currentColor"/>')
@@ -61,11 +61,14 @@ export function makeHUD(){
       <div><span>月影斩</span>Q</div><div><span>蓄力居合</span>长按 L</div>
     </div>
     <div id="tip">迎着突刺按前进和闪避可见切，红色「危」需闪避。<br>破势后再按斩击处决。镜界横移避开水中刀路。</div>
+    <details class="manual-more"><summary>进阶招式</summary>
+      <p>金光弹反回气，红「危」只能闪避。蓄满居合、在刀落前一瞬松开可反制。<br>破势后按斩击处决。月影斩牵制后绕到侧后方可背袭。</p>
+    </details>
     <div id="record"></div>
     <div id="lesson" hidden></div>
     <button id="resume">继续战斗</button><button id="reset">重新挑战</button>
   </div></div>`
-  const elements={hp:$('.hp i'),energy:$('.energy i'),boss:$('#boss'),health:$('.enemybar i'),name:$('#title'),art:$('#art'),dash:$('#dash'),guard:$('#guard'),menu:$('#menu'),resume:$('#resume'),notice:$('#notice'),num:$('#hp-val'),chain:$('#chain'),damage:$('#damage'),wound:$('#wound'),audio:$('#audio')}
+  const elements={hp:$('.hp i'),energy:$('.energy i'),boss:$('#boss'),health:$('.enemybar i'),name:$('#title'),art:$('#art'),attack:$('#attack'),dash:$('#dash'),guard:$('#guard'),menu:$('#menu'),resume:$('#resume'),notice:$('#notice'),num:$('#hp-val'),chain:$('#chain'),damage:$('#damage'),wound:$('#wound'),audio:$('#audio')}
   function menu(mode,stats){
     const win=mode==='win',pause=mode==='pause'
     $('.sheet h1').textContent=pause?'胧月':win?'胜利':'败北'
@@ -106,9 +109,11 @@ export function makeHUD(){
     hud.classList.toggle('film',!!film)
     const realm=!!s[Stat.Mirror],broken=s[Stat.Exposed]>0,echo=s[Stat.EchoT]>=0&&s[Stat.EchoT]<1
     const finish=!!s[Stat.LastStand]&&!s[Stat.Result]&&!s[Stat.FinalTime]&&s[Stat.JudgementAge]>.455
+    const feint=!!s[Stat.Feint]
     hud.classList.toggle('mirror',realm)
     hud.classList.toggle('awaiting',finish)
     hud.classList.toggle('exposed',broken)
+    e.attack.classList.toggle('ready',finish||broken||(s[Stat.PlayerAction]===Action.Prepare&&s[Stat.Charge]>=1))
     const lord=s[Stat.Opponent],invoking=s[Stat.SpellT]>=0
     const chapter=lord?(s[Stat.Rage]?arts[lord]:names[lord]):realm?'水月镜界':s[Stat.Rage]?'血月修罗':'月影神社'
     txt($('.place span'),chapter)
@@ -119,7 +124,8 @@ export function makeHUD(){
     txt(change.querySelector('em'),lord?names[lord]:realm?'水月':'修罗')
     txt($('#last-cut b'),touch?'轻点斩击':pad?'按 X 斩击':'松开后再按 J 斩击')
     const guidance=$('#shadow-hint')
-    const context=invoking?tactics[lord]+'　'+(s[Stat.Pulse]+1)+' / '+s[Stat.Pulses]:echo?(touch?'横移避影':pad?'左摇杆横移避影':'A / D  横移避影'):
+    const spellKeys=lord===Lord.Raijin?(touch?'向前闪避':pad?'前 + A':'W + 空格'):(touch?'横移':pad?'左摇杆横移':'A / D 横移')
+    const context=invoking?spellKeys+' · '+tactics[lord]+'　'+(s[Stat.Pulse]+1)+' / '+s[Stat.Pulses]:echo?(touch?'横移避影':pad?'左摇杆横移避影':'A / D  横移避影'):
       broken?(touch?'破势 · 再点斩击':pad?'破势 · 再按 X':'破势 · 再按 J'):
       s[Stat.PlayerAction]===Action.Prepare?(s[Stat.Charge]===1?'居合 · 松开出刀':'居合 · 蓄力'):
       s[Stat.BindAge]<1.34?'灵狐牵制 · 绕侧追击':''
@@ -138,10 +144,11 @@ export function makeHUD(){
     if(show){
       warning.classList.toggle('timed',!!s[Stat.ParryWindow])
       warning.classList.toggle('peril',peril)
+      warning.classList.toggle('feint',feint&&!peril)
       warning.style.setProperty('--time',clamp(1-s[Stat.TimeToImpact]/(peril?1.25:.638)))
       const stab=s[Stat.BossAttack]===Attack.Spear
-      txt(signal,peril?'危':stab?'突':'御')
-      txt(caption,peril?(pad?'A 闪避':touch?'闪避':'空格 闪避'):stab?(pad?'前 + A 见切':touch?'前 + 闪避':'W + 空格 见切'):(pad?'LB 弹反':touch?'弹反':'K 弹反'))
+      txt(signal,feint&&!peril?'虚':peril?'危':stab?'突':'御')
+      txt(caption,feint&&!peril?(pad?'虚招 · 停一下':touch?'虚招 · 停一下':'虚招 · 停一下'):peril?(pad?'A 闪避':touch?'闪避':'空格 闪避'):stab?(pad?'前 + A 见切':touch?'前 + 闪避':'W + 空格 见切'):(pad?'LB 弹反':touch?'弹反':'K 弹反'))
     }
     txt(e.num,s[Stat.PlayerHP])
     e.hp.style.transform='scaleX('+s[Stat.PlayerHP]/100+')'
@@ -164,7 +171,7 @@ export function makeHUD(){
     e.art.classList.toggle('low',s[Stat.Focus]<100)
     e.art.style.setProperty('--rest',(1-s[Stat.Focus]/100)*360+'deg')
     e.dash.style.setProperty('--rest',Math.max(0,s[Stat.DashCooldown]/.54,1-s[Stat.Energy]/24)*360+'deg')
-    e.guard.style.setProperty('--rest',Math.max(0,s[Stat.GuardLock]/.43)*360+'deg')
+    e.guard.style.setProperty('--rest',Math.max(0,s[Stat.GuardLock]/.5)*360+'deg')
     document.body.classList.toggle('active',!!s[Stat.Started])
     e.chain.hidden=s[Stat.Combo]<2
     if(s[Stat.Combo]>1&&parseInt(e.chain.textContent)!==s[Stat.Combo])e.chain.innerHTML='<b>'+s[Stat.Combo]+'</b> 连击'

@@ -117,7 +117,12 @@ void AOboroDuel::Audio()
     if(Events&Oboro::Dodge)Play(Dodge,.89f,1.102f);
     if(Events&Oboro::Perfect)Play(Unsheathe,.66f,.821f);
     if(Events&Oboro::Tell)Play(Fight.oni.variant==Oboro::BloodMoon?Thunder:Dodge,.422f,.88f);
-    if(Events&Oboro::Glint)Play(Spark,.68f,1.28f);
+    if(Events&Oboro::Glint)
+    {
+        if(Fight.feint)Play(Cut,.34f,1.42f);
+        else if(Fight.oni.variant==Oboro::BloodMoon)Play(Thunder,.5f,1.44f);
+        else Play(Spark,.68f,1.28f);
+    }
     if(Events&Oboro::Cast)Play(Sever,.962f,.987f);
     if(Events&(Oboro::Enrage|Oboro::Finish))Play(Thunder,.913f,Events&Oboro::Finish?.69f:.783f);
     if(Events&Oboro::Emerge)Play(Unsheathe,.625f,.729f);
@@ -133,4 +138,18 @@ void AOboroDuel::Audio()
             }
         }
     }
+    // Footsteps follow the actual swing of each foot, not a timer.
+    if(Fight.started&&!Fight.result)
+    {
+        for(int32 I=0;I<4;++I)
+        {
+            const bool Enemy=I>=2;
+            const float H=(Enemy?Fight.oni:Fight.you).feet.height[I%2];
+            if(bStepSeen&&LastStep[I]>.012f&&H<=.012f)
+                Play(Step,Enemy?.26f:.21f,Rate*(Enemy?.82f:1.07f));
+            LastStep[I]=H;
+        }
+        bStepSeen=true;
+    }
+    else bStepSeen=false;
 }

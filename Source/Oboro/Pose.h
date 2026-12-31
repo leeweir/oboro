@@ -162,7 +162,9 @@ struct Frame
         bool cutting=f.act==Cut||f.act==Cleave||art;
         float wind=f.act==Windup?ease(u*1.711f):0;
         const float falseStart=f.act==Windup&&feigned?ease((u-.293f)/.152f)*(1-ease((u-.471f)/.208f)):0;
-        wind*=1-.471f*falseStart;
+        const float feintDip=f.act==Windup&&feigned?falseStart:0;
+        const float spent=f.act==Recover?sinf(Pi*ease(u)):0;
+        wind*=1-.62f*falseStart;
         bool vertical=f.variant==HelmSplitter&&!art;
         bool pierce=f.variant==Spear&&(wind>0||cutting);
         bool vortex=f.variant==BloodMoon&&(wind>0||cutting);
@@ -188,8 +190,8 @@ struct Frame
         const float front=feet.lean.dot(heading)*.155f;
         twist+=.157f*sideSpeed-.075f*feet.turn+.161f*brace+
                .307f*chant*(1-2*release)+.241f*hurt*reverse;
-        float lean=-(i?.183f:.102f)-walk*.093f-front*.129f-run*.553f-strike*.263f+hurt*.422f+exalt*.227f-.36f*repel-.087f*opening;
-        float base=.852f-.199f*run-.064f*walk+.036f*feet.drop+.013f*stride*stride-.115f*strike-.493f*dead+.006f*breath-.163f*repel-.058f*opening-.087f*wind;
+        float lean=-(i?.183f:.102f)-walk*.093f-front*.129f-run*.553f-strike*.263f+hurt*.422f+exalt*.227f-.36f*repel-.087f*opening+.105f*spent;
+        float base=.852f-.199f*run-.064f*walk+.036f*feet.drop+.013f*stride*stride-.115f*strike-.493f*dead+.006f*breath-.163f*repel-.058f*opening-.087f*wind-.05f*spent;
         base-=.281f*low+.223f*pull+.127f*stamp+.064f*thrust;
         lean-=.267f*pull+.476f*low+.16f*press;
         lean+=.075f*settle-.165f*brace+.103f*frost-.113f*tempest-.358f*takeoff;
@@ -260,6 +262,29 @@ struct Frame
             }
             else yaw=mix(restYaw,readyAngle,weight);
             slope=mix(slope,pierce?.029f:vortex?.072f:over>0?1.45f-slash*2.11f:(.47f-slash*.96f)*reverse,weight);
+        }
+        // Each guardian lifts its own silhouette in the windup. The shared
+        // curve keeps the hit timing; the high point tells who is about to strike.
+        if(mask&&wind>0)
+        {
+            if(raven){hand.y+=.16f*wind;other.y+=.2f*wind;yaw-=.28f*wind;}
+            else if(tempest){hand.y+=.14f*wind;other.y+=.1f*wind;lean-=.06f*wind;}
+            else if(frost){hand.y+=.12f*wind;other.y+=.18f*wind;yaw+=.26f*wind;}
+        }
+        // A feint commits half the body: the blade dips forward, then the guard pulls back.
+        if(feintDip>0)
+        {
+            hand=hand+P{0,-.06f*feintDip,-.11f*feintDip};
+            other=other+P{0,-.04f*feintDip,-.05f*feintDip};
+            slope-=.3f*feintDip;
+        }
+        // The recovery after a heavy cut leaves the weapon low and the shoulders open.
+        if(spent>0)
+        {
+            hand=blend(hand,{.33f,.06f,-.27f},.55f*spent);
+            other=blend(other,{-.4f,.12f,-.2f},.45f*spent);
+            yaw=mix(yaw,-.62f,.35f*spent);
+            slope=mix(slope,-.42f,.65f*spent);
         }
         hand=blend(hand,{-.06f,.218f,-.47f},guard);
         other=blend(other,{-.232f,.137f,-.424f},guard);

@@ -43,7 +43,11 @@ export function cueTrack(sound,score,duck){
     if(flags&Cues.dodge)sound('Dodge',.862,1.111,-.284)
     if(flags&Cues.perfect)sound('Unsheathe',.66,.821)
     if(flags&Cues.tell)sound(s[Stat.BossAttack]===Attack.BloodMoon?'Thunder':'Dodge',.421,s[Stat.BossAttack]===Attack.BloodMoon?.924:.843,.267)
-    if(flags&Cues.glint)sound('Spark',.626,1.283,.249)
+    if(flags&Cues.glint){
+      if(s[Stat.Feint])sound('Cut',.34,1.42,.249)
+      else if(s[Stat.BossAttack]===Attack.BloodMoon)sound('Thunder',.5,1.44,.249)
+      else sound('Spark',.626,1.283,.249)
+    }
     if(flags&Cues.cast)sound('Sever',.954,1.074,-.052,.137)
     if(flags&(Cues.rage|Cues.finish))sound('Thunder',.912,flags&Cues.finish?.699:.771)
     if(flags&Cues.emerge)sound('Unsheathe',.62,.732,.229)
