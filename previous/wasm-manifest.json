@@ -2,9 +2,9 @@
   {"path": "/Engine/Config/StagedBuild_Oboro.ini", "url": "Engine/Config/StagedBuild_Oboro.ini", "size": 3, "sha1": "57218c316b6921e2cd61027a2387edc31a2d9471"},
   {"path": "/Engine/Content/Renderer/TessellationTable.bin", "url": "Engine/Content/Renderer/TessellationTable.bin", "size": 259568, "sha1": "3a3402ca2d3531ab8352c818ea1181288bd78c72"},
   {"path": "/Engine/GlobalShaderCache-SP_WEBGPU_ES3_1_DEFERRED.bin", "url": "Engine/GlobalShaderCache-SP_WEBGPU_ES3_1_DEFERRED.bin", "size": 824637, "sha1": "15d820c710e55a5c6a96dce2e604d6572808e8c5", "tier": "deferred"},
-  {"path": "/Oboro/Content/Paks/Oboro-Wasm.pak", "url": "Oboro/Content/Paks/Oboro-Wasm.pak", "size": 9300206, "sha1": "64e9e6e25ea12957d875fafd42fc8d5dd5a6a13d"},
-  {"path": "/Oboro/Content/Paks/Oboro-Wasm.ucas", "url": "Oboro/Content/Paks/Oboro-Wasm.ucas", "size": 110354272, "sha1": "2bd12602fded5821137bc419b7d689a1c7d00abf"},
-  {"path": "/Oboro/Content/Paks/Oboro-Wasm.utoc", "url": "Oboro/Content/Paks/Oboro-Wasm.utoc", "size": 158023, "sha1": "8f73cd97a642360bfb86e0e7b2f061917581bbd9"},
+  {"path": "/Oboro/Content/Paks/Oboro-Wasm.pak", "url": "Oboro/Content/Paks/Oboro-Wasm.pak", "size": 9300206, "sha1": "b86157002fe82289c8a7004cb45ed471aefd3f4a"},
+  {"path": "/Oboro/Content/Paks/Oboro-Wasm.ucas", "url": "Oboro/Content/Paks/Oboro-Wasm.ucas", "size": 110395408, "sha1": "3fb1aee6957fd0fce53bc62f2df7960853cc362d"},
+  {"path": "/Oboro/Content/Paks/Oboro-Wasm.utoc", "url": "Oboro/Content/Paks/Oboro-Wasm.utoc", "size": 158023, "sha1": "42b2bdd2fcba191518e9298e30ecd2bc44bbb781"},
   {"path": "/Oboro/Content/Paks/global.ucas", "url": "Oboro/Content/Paks/global.ucas", "size": 16, "sha1": "e129f27c5103bc5cc44bcdf0a15e160d445066ff"},
   {"path": "/Oboro/Content/Paks/global.utoc", "url": "Oboro/Content/Paks/global.utoc", "size": 206, "sha1": "feefe947075479c18ecefc4229e5e36a5e043313"},
   {"path": "/Oboro/Content/ShaderArchive-Global-SF_WEBGPU_ES3_1_DEFERRED-SP_WEBGPU_ES3_1_DEFERRED.ushaderbytecode", "url": "Oboro/Content/ShaderArchive-Global-SF_WEBGPU_ES3_1_DEFERRED-SP_WEBGPU_ES3_1_DEFERRED.ushaderbytecode", "size": 5519462, "sha1": "ce27426cf51a1247137b26ebf5130fad63c83cac", "tier": "deferred"},
@@ -17,7 +17,7 @@
   {"path": "/shell/Sakuya-views.jpg", "url": "shell/Sakuya-views.jpg", "size": 338008, "sha1": "c7ba5537d5a458c14f6ebd0946410191d0fae194"},
   {"path": "/shell/Tengu-views.jpg", "url": "shell/Tengu-views.jpg", "size": 414852, "sha1": "2edbbe1bd1d64653e1e08d6e7105fc91d2798060"},
   {"path": "/shell/Yuki-views.jpg", "url": "shell/Yuki-views.jpg", "size": 342446, "sha1": "703f428e5bd56d926700545300d23a6431cbb92e"},
-  {"path": "/shell/arrival.js", "url": "shell/arrival.js", "size": 817548, "sha1": "aba0fc3eab69fbb600d7a0be5244004eeacfb80f"},
+  {"path": "/shell/arrival.js", "url": "shell/arrival.js", "size": 822041, "sha1": "ca81163811d73a4951c3117c606846a4d2f8e9ef"},
   {"path": "/shell/brush.woff2", "url": "shell/brush.woff2", "size": 54088, "sha1": "e24fc9b1cbdcc8ea3739843b8249c21af729df1a"},
   {"path": "/shell/overture.jpg", "url": "shell/overture.jpg", "size": 397846, "sha1": "8285ff5b2917944bde72f87e5fc4d3584751dfbf"}
 ]
