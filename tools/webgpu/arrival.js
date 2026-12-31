@@ -59,7 +59,8 @@
         }
         const value=Number(document.getElementById('progressbar')?.getAttribute('aria-valuenow'))/100
         if(value>0)showPercent(value)
-        button.textContent=mode==='click'?'踏入神社':mode==='level'?'正在点灯':mode==='engine'?'正在载入庭院':mode==='ready'?'月色已至':'正在唤醒神社'
+        const percent=value>0&&value<1?' '+Math.round(value*100)+'%':''
+        button.textContent=mode==='click'?'踏入神社':(mode==='level'?'正在点灯':mode==='engine'?'正在载入庭院':mode==='ready'?'月色已至':'正在唤醒神社')+percent
         if(mode==='click'){
             button.disabled=false
             showPercent(1)

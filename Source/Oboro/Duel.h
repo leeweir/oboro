@@ -1,9 +1,11 @@
 #pragma once
 #include "Footwork.h"
 #include "Trial.h"
+#include "Tuning.h"
 
 namespace Oboro
 {
+using namespace Tune;
 enum Action { Idle, Cut, Dash, Guard, Art, Stagger, Windup, Cleave, Recover, Fallen, Ascend, Recoil,
               Prepare, Iaido, StepCounter, Impale, Kneel, LastCut, Invoke };
 enum Button { Strike=1, Evade=2, Deflect=4, Special=8, Heavy=16 };
@@ -66,14 +68,6 @@ struct Fighter : Stance
         feet.update(before.p,p,facing,dt,scale,freeStep,act==Kneel,act==Prepare,width);
     }
 };
-constexpr float MaxBoss=1660;
-constexpr float BloodThreshold=.704f, MirrorThreshold=.283f;
-constexpr float DrawLength=.644f, BreakLength=1.57f, MirrorLength=3.14f;
-constexpr float ShadowDelay=.989f, ShadowWidth=.96f, ShadowFade=.443f;
-constexpr float LastLength=1.617f, LastImpact=.641f;
-constexpr int SealCount=2;
-constexpr float GuardMinimum=.29f, GuardDrain=6.f;
-constexpr float IntroLength=4.3f, ChangeLength=2.35f, EndLength=3.87f;
 inline float endingLength(int result){return result>0?EndLength:2.36f;}
 enum AttackKind { Sweep, Backcut, HelmSplitter, BloodMoon, Spear };
 // Each supernatural arm owns a move. Destroying it retires that move from
@@ -236,7 +230,7 @@ struct Match
             const float pull=sat(dt*8.7f);
             you.p=you.p+(centre-endingDir*2.54f-you.p)*pull;
             oni.p=oni.p+(centre+endingDir*.37f-oni.p)*pull;
-            if(judgementAge>.462f&&((pressed&Strike)||judgementAge>10.f))
+            if(judgementAge>.462f&&((pressed&Strike)||judgementAge>LastStandGrace))
             {
                 finalTime=.0001f;you.enter(LastCut,LastLength);cues|=Quickdraw;
             }
@@ -370,9 +364,9 @@ struct Match
             if(!change)contact=you.p-dv.unit()*.66f;
             return;
         }
-        if(!peril&&you.act==Guard&&energy>=24)
+        if(!peril&&you.act==Guard&&energy>=GuardBlockCost)
         {
-            energy=maxf(0,energy-(kind==HelmSplitter?34:24));
+            energy=maxf(0,energy-(kind==HelmSplitter?GuardHeavyBlockCost:GuardBlockCost));
             if(energy<=0)you.enter(Idle,0);
             const int damage=kind==HelmSplitter?5:2;cues|=Block;remember(0);
             you.p=you.p+dv.unit()*.207f;
@@ -399,7 +393,7 @@ struct Match
         if(f.act!=Idle&&f.act!=Guard&&f.act!=Prepare&&f.time>=f.duration)f.enter(Idle,0);
         const bool free=f.act==Idle||f.act==Guard||(f.act==Cut&&f.progress()>.56f);
         const bool mobile=f.act!=Art&&f.act!=Stagger&&f.act!=Impale&&f.act!=StepCounter;
-        if(buffered[0]>0&&energy>=24&&cooldown<=0&&mobile)
+        if(buffered[0]>0&&energy>=EvadeEnergy&&cooldown<=0&&mobile)
         {
             V velocity=input.length()>.1f?input.unit():aim*(-1);
             // The camera is offset over the shoulder. A deliberate forward
@@ -410,7 +404,7 @@ struct Match
             const float along=aim.dot(velocity),across=aim.right().dot(velocity);
             f.enter(Dash,.381f,along>.712f?1:along<-.712f?0:across>0?3:2);
             f.momentum=velocity;
-            cues|=Dodge;cooldown=.536f;energy-=24;clearBuffer();
+            cues|=Dodge;cooldown=.536f;energy-=EvadeEnergy;clearBuffer();
         }
         else if(breakTime>0&&queueTime>0&&distance<4.63f&&(free||f.act==Cut||f.act==Prepare))
         {
@@ -427,14 +421,14 @@ struct Match
         else if((free||f.act==Cut||f.act==Prepare)&&buffered[1]>0&&guardLock<=0)
         {
             // Only a new press opens a parry window. Holding never resets f.time.
-            f.enter(Guard,GuardMinimum);guardLock=.5f;energy=maxf(0,energy-6);clearBuffer();
+            f.enter(Guard,GuardMinimum);guardLock=.5f;energy=maxf(0,energy-GuardRaiseEnergy);clearBuffer();
         }
         else if(f.act==Prepare&&!(held&Heavy))
         {
             charge=sat(f.time/DrawLength);f.enter(Iaido,.638f);f.facing=diff.angle();
-            cues|=Quickdraw;energy=maxf(0,energy-18);++draws;
+            cues|=Quickdraw;energy=maxf(0,energy-DrawEnergy);++draws;
         }
-        else if(free&&energy>=18&&buffered[3]>0)
+        else if(free&&energy>=DrawEnergy&&buffered[3]>0)
         {
             f.enter(Prepare,DrawLength);f.facing=diff.angle();clearBuffer();
         }

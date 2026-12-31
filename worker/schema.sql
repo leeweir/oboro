@@ -7,6 +7,7 @@ CREATE TABLE IF NOT EXISTS scores (
   parries INTEGER NOT NULL,
   best INTEGER NOT NULL,
   created INTEGER NOT NULL,
+  name TEXT,
   PRIMARY KEY(code,player),
   UNIQUE(code,proof)
 );

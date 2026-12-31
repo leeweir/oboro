@@ -48,3 +48,10 @@ __pycache__/
 .wrangler/
 .dev.vars*
 !.dev.vars.example
+
+# Local Yuki head study renders and concept notes (not part of the shipped game)
+/Art/Studies/Yuki-Head-03/
+/Showcase/Yuki-Head-03/
+/Showcase/Oboro-Guardians-02.jpg
+/Art/Concepts/Yuki-02/Prompts.md
+/tools/forge/yukihead/

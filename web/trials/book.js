@@ -1,9 +1,9 @@
 // The archive is per origin. No request leaves the browser on save or playback.
 export function openBook(codec,storage,online,request=globalThis.fetch){
-  const archive='oboro.v3.runs',device='oboro.v3.seal',api='https://oboro-ranks.leeweir.workers.dev/v1/'
+  const archive='oboro.v3.runs',device='oboro.v3.seal',nick='oboro.v3.nickname',api='https://oboro-ranks.leeweir.workers.dev/v1/'
   const validRun=r=>r&&codec.valid(r.code)&&[1,-1].includes(r.result)&&
     [r.time,r.ticks,r.parries,r.hits,r.best].every(n=>Number.isSafeInteger(n)&&n>=0)&&
-    r.ticks>0&&(!r.tape||(typeof r.tape==='string'&&r.tape.length<=384024))
+    r.ticks>0&&(!r.tape||(typeof r.tape==='string'&&r.tape.length<=384024))&&(!r.name||typeof r.name==='string'&&[...r.name].length<=12)
   const read=()=>{
     try{return JSON.parse(storage.getItem(archive)||'[]').filter(validRun).slice(0,480)}
     catch{return []}
@@ -46,6 +46,24 @@ export function openBook(codec,storage,online,request=globalThis.fetch){
     commit()
     return run
   }
+  function progress(now=Date.now()){
+    const days=new Set(saved.map(r=>codec.dailyDay(r.time||0)))
+    const today=codec.dailyDay(now)
+    let cursor=days.has(today)?today:today-1,streak=0
+    while(days.has(cursor)){++streak;--cursor}
+    const wins=saved.filter(r=>r.result>0)
+    const bosses=new Set(wins.filter(r=>r.code<16).map(r=>r.code&3))
+    return {streak,wins:wins.length,flawless:wins.filter(r=>r.hits===0).length,bosses:bosses.size,
+      parries:wins.reduce((n,r)=>n+(r.parries||0),0),best:wins.reduce((n,r)=>Math.max(n,r.best||0),0)}
+  }
+  function nickname(){
+    try{return [...String(storage?.getItem(nick)||'')].slice(0,12).join('')}catch{return ''}
+  }
+  function rememberNickname(value){
+    const text=[...String(value??'').trim()].slice(0,12).join('')
+    try{storage?.setItem(nick,text)}catch{}
+    return text
+  }
   function seal(){
     let key=storage?.getItem(device)
     if(!/^[A-Za-z0-9_-]{22}$/.test(key||'')){
@@ -66,7 +84,7 @@ export function openBook(codec,storage,online,request=globalThis.fetch){
     }catch{throw Error('暂时无法连接全球榜，请稍后重试。')}
     finally{clearTimeout(timer)}
     if(!response.ok){
-      const reasons={'expired':'今日试炼已结束，成绩保留在本机。','mismatch':'战斗记录未通过复算。','slow-down':'请求过于频繁，请稍后再试。','trial':'请确认日期与北京时间一致。'}
+      const reasons={'expired':'今日试炼已结束，成绩保留在本机。','mismatch':'战斗记录未通过复算。','slow-down':'请求过于频繁，请稍后再试。','trial':'请确认日期与北京时间一致。','name':'昵称只能使用文字、数字、空格和 _ · . -，且不超过 12 个字。'}
       throw Error(reasons[info?.error]||'全球榜暂时无法处理这条记录。')
     }
     if(!Array.isArray(info?.rows)||info.rows.length>20||!info.rows.every(row=>row&&/^[a-f0-9]{10}$/.test(row.tag)&&
@@ -81,12 +99,13 @@ export function openBook(codec,storage,online,request=globalThis.fetch){
     const tape=codec.fromText(run.tape)
     const payload=new Uint8Array(tape.length+16)
     payload.set(id);payload.set(tape,16)
-    const info=await call('runs',payload)
+    const chosen=rememberNickname(nickname())
+    const info=await call('runs'+(chosen?'?name='+encodeURIComponent(chosen):''),payload)
     if(info.code!==run.code||!/^[a-f0-9]{10}$/.test(info.tag))throw Error('榜单暂时不可用。')
-    run.tag=info.tag
+    run.tag=info.tag;if(chosen)run.name=info.name||chosen
     commit()
     return info
   }
-  return {save,rows,submit,online,fetch:code=>call('board/'+code),get persistent(){return persistent},
+  return {save,rows,submit,online,progress,nickname,rememberNickname,fetch:code=>call('board/'+code),get persistent(){return persistent},
     get recent(){return saved.slice(0,10)},get tag(){return saved.find(r=>/^[a-f0-9]{10}$/.test(r.tag))?.tag}}
 }

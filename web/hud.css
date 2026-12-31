@@ -232,3 +232,4 @@ body.colorblind #warning.timed{color:#fff6df;text-shadow:0 0 9px #ff9d1f,0 0 19p
 body.colorblind #title.danger{color:#a9d8ff;text-shadow:0 0 6px #1f7bff,0 0 10px #001028}
 body.colorblind #warning.feint{color:#ffe4ad;text-shadow:0 0 9px #c98bff}
 .manual b{font-weight:inherit}
+#recap{font:13px/1.6 "Songti SC",serif;letter-spacing:.5px;color:#ffd1ac;margin:8px auto 0;max-width:360px}

@@ -23,6 +23,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
   const title=code=>names[code&3]+' · '+mode(code)
   const two=n=>String(n).padStart(2,'0')
   const duration=n=>two(Math.floor(n/7200))+':'+two(Math.floor((n%7200)/120))+'.'+two(Math.floor((n%120)*100/120))
+  const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
   function alias(tag){
     const words=['孤','苍','寒','流','惊','残','玄','暮','赤','凌','千','归','朔','青','照','白']
     const sigils=['月','岚','雪','火','影','霜','星','枫','鸿','灯','雷','鹤','刃','风','山','烬']
@@ -198,7 +199,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
       const own=!!self&&r.tag===self
       const when=new Date(r.time||0)
       html+=`<div class="row ${own?'mine':''}"><span>${two(index+1)}</span>
-        <span>${track==='world'?alias(r.tag)+(own?'　我':''):'朔夜　'+two(when.getMonth()+1)+'.'+two(when.getDate())}</span>
+        <span>${track==='world'?(r.name?esc(r.name):alias(r.tag))+(own?'　我':''):'朔夜　'+two(when.getMonth()+1)+'.'+two(when.getDate())}</span>
         <span>${duration(r.ticks)}</span><span>${r.hits}</span><span>${r.parries}</span><span>${r.best}</span></div>`
     }
     return html
@@ -232,7 +233,12 @@ export function trialHub(codec,book,images,styles,ue,studies){
     download(r);inform('已保存回放文件，对方可从「回放录」导入。')
   }
   function reels(){
+    const p=book.progress(),badges=[
+      p.streak>=3?'连续三日':'',p.flawless>0?'无伤之剑':'',p.bosses>=4?'四守门人':'',p.best>=20?'连击二十':''
+    ].filter(Boolean)
     return heading('reels','','最近十场 · 仅保存在本机')+
+      `<div class="progress"><b>连续挑战 ${p.streak} 天</b>　通关 ${p.wins}　无伤 ${p.flawless}　已胜守门人 ${p.bosses}/4　最高连击 ${p.best}
+      ${badges.length?'<em>'+badges.map(esc).join(' · ')+'</em>':''}</div>`+
       `<div id="reels" class="list">${book.recent.map((r,i)=>`<div class="run">
         <b>${r.result===1?'胜':'败'}</b><span>${title(r.code)}<small>${duration(r.ticks)}　受击 ${r.hits}　弹反 ${r.parries}</small></span>
         <div>${r.tape?actions('view'+i,'回放')+actions('copy'+i,'分享')+actions('file'+i,'保存')+
@@ -246,8 +252,9 @@ export function trialHub(codec,book,images,styles,ue,studies){
     return heading('','登全球榜','本机战绩不会被替换')+
       `<div class="confirm"><img src="${images[r.code&3]}" alt="">
       <div><h3>${title(r.code)}</h3><p>${duration(r.ticks)}　受击 ${r.hits}　弹反 ${r.parries}</p>
-      <p>提交这局的操作记录和本机随机代号。服务器会重新演算，只保留匿名标识、成绩和查重摘要，不保存回放内容。</p>
-      <p>公开榜单展示匿名代号和成绩。每个代号在本组保留最佳成绩。</p>
+      <label class="nickname"><span>榜单昵称（可选）</span><input id="nickname" maxlength="12" autocomplete="nickname" placeholder="最多 12 字，不填则显示匿名代号" value="${esc(book.nickname())}"></label>
+      <p>提交这局的操作记录和本机随机代号。服务器会重新演算，只保留匿名标识、昵称、成绩和查重摘要，不保存回放内容。</p>
+      <p>公开榜单展示昵称与成绩；昵称可随时改，成绩仍按本机随机代号归并。每个代号在本组保留最佳成绩。</p>
       <footer>${main('确认提交','submit')}${actions('close','取消','textbtn')}</footer></div></div>`
   }
   function open(section,provided){
@@ -257,6 +264,10 @@ export function trialHub(codec,book,images,styles,ue,studies){
     for(const tab of root.querySelectorAll('.tab'))tab.setAttribute('aria-pressed',String(tab.dataset.act===(section==='study'?'roster':section)))
     folio.innerHTML=section==='study'?folioPage():section==='roster'?cards():section==='daily'?challenge():section==='boards'?rankIntro():section==='reels'?reels():confirm()
     if(section==='study')framePlate()
+    if(section==='confirm'){
+      const input=get('#nickname')
+      input.oninput=()=>book.rememberNickname(input.value)
+    }
     if(section==='boards')scores(provided)
     ;(get('.portrait[aria-pressed=true]')||get('.tab[aria-pressed=true]')||get('.close')).focus({preventScroll:true})
   }

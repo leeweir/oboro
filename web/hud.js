@@ -27,6 +27,7 @@ const moves=[['attack',Button.Strike,'斩击','J'],['guard',Button.Deflect,'弹�
 const $=sel=>document.querySelector(sel)
 const names=['赤鬼武者','鸦天狗','雪女','雷公']
 const arts=['修罗','风葬','霜华','万钧']
+const attacks=['横扫','回斩','重劈','血月','突刺']
 const tactics=['','横移离开刀路','横移避开冰阵','迎雷向前闪避']
 const ranks=['行旅','修罗','无间']
 export function makeHUD(){
@@ -81,6 +82,7 @@ export function makeHUD(){
     </details>
     <div id="record"></div>
     <div id="lesson" hidden></div>
+    <div id="recap" hidden></div>
     <button id="practice" type="button">练习模式</button>
     <button id="resume">继续战斗</button><button id="reset">重新挑战</button>
   </div></div>`
@@ -94,6 +96,9 @@ export function makeHUD(){
     $('.sheet').classList.toggle('flawless',win&&stats[Stat.PlayerHP]>=99.99)
     $('#lesson').hidden=win||pause
     $('#lesson').textContent=stats[Stat.Opponent]&&stats[Stat.BurstAge]<.6?tactics[stats[Stat.Opponent]]:stats[Stat.Mirror]?'离开青色水纹，破除两道封印':stats[Stat.BossAttack]===Attack.BloodMoon?'红色「危」无法格挡，向侧面闪避':'等刀光贴近，再按下弹反'
+    const recap=$('#recap'),lost=!win&&!pause,last=attacks[stats[Stat.BossAttack]]||'最后一击'
+    recap.hidden=!lost
+    if(lost)recap.textContent='败因：受击 '+stats[Stat.HitsTaken]+' 次，最后挨了'+last+'。本期提示：'+$('#lesson').textContent
     $('#menu').classList.toggle('settle',!pause)
     $('#resume').hidden=!pause
     $('#practice').hidden=!pause
@@ -186,8 +191,9 @@ export function makeHUD(){
       warning.classList.toggle('feint',feint&&!peril)
       warning.style.setProperty('--time',clamp(1-s[Stat.TimeToImpact]/(peril?1.25:.638)))
       const stab=s[Stat.BossAttack]===Attack.Spear
+      const move=attacks[s[Stat.BossAttack]]||'攻击'
       txt(signal,feint&&!peril?'虚':peril?'危':stab?'突':'御')
-      txt(caption,feint&&!peril?(pad?'虚招 · 停一下':touch?'虚招 · 停一下':'虚招 · 停一下'):peril?(pad?'A 闪避':touch?'闪避':'空格 闪避'):stab?(pad?'前 + A 见切':touch?'前 + 闪避':'W + 空格 见切'):(pad?'LB 弹反':touch?'弹反':'K 弹反'))
+      txt(caption,feint&&!peril?'虚招 · 停一下':peril?(pad?'A 闪避':touch?'闪避':'空格 闪避'):stab?(pad?'前 + A 见切':touch?'前 + 闪避':'W + 空格 见切'):(pad?(move+' · LB 弹反'):touch?(move+' · 弹反'):(move+' · K 弹反')))
     }
     txt(e.num,s[Stat.PlayerHP])
     e.hp.style.transform='scaleX('+s[Stat.PlayerHP]/100+')'

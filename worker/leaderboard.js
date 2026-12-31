@@ -1,13 +1,20 @@
 import {records} from '../web/trials/record.js'
 const {dailyDay,daily,valid,maxTicks}=records()
+const cleanName=value=>{
+  if(value===null||value===undefined)return ''
+  const text=String(value).trim()
+  if(!text)return ''
+  if([...text].length>12||!/^[\p{L}\p{N} _·.-]+$/u.test(text))return null
+  return text
+}
 const site='https://leeweir.github.io'
-const rankSQL=`SELECT substr(player,1,10) AS tag,ticks,hits,parries,best
+const rankSQL=`SELECT substr(player,1,10) AS tag,name,ticks,hits,parries,best
  FROM scores WHERE code=? ORDER BY ticks,hits,parries DESC,created LIMIT 20`
-const saveSQL=`INSERT INTO scores (code,player,proof,ticks,hits,parries,best,created)
- SELECT ?1,?2,?3,?4,?5,?6,?7,?8 WHERE NOT EXISTS
+const saveSQL=`INSERT INTO scores (code,player,proof,ticks,hits,parries,best,created,name)
+ SELECT ?1,?2,?3,?4,?5,?6,?7,?8,?9 WHERE NOT EXISTS
  (SELECT 1 FROM scores WHERE code=?1 AND proof=?3)
  ON CONFLICT(code,player) DO UPDATE SET proof=excluded.proof,ticks=excluded.ticks,
- hits=excluded.hits,parries=excluded.parries,best=excluded.best,created=excluded.created
+ hits=excluded.hits,parries=excluded.parries,best=excluded.best,created=excluded.created,name=excluded.name
  WHERE excluded.ticks<scores.ticks
  OR (excluded.ticks=scores.ticks AND (excluded.hits<scores.hits
  OR (excluded.hits=scores.hits AND excluded.parries>scores.parries)))`
@@ -65,6 +72,8 @@ export function leaderboard(verify,clock=Date.now){
       }
       if(request.headers.get('content-type')!=='application/octet-stream'||request.headers.has('content-encoding'))
         return fail(415,'type')
+      const name=cleanName(url.searchParams.get('name'))
+      if(name===null)return fail(400,'name')
       const data=await bounded(request)
       if(!data)return fail(413,'size')
       const bytes=data.subarray(16),id=data.subarray(0,16)
@@ -81,10 +90,10 @@ export function leaderboard(verify,clock=Date.now){
       const {ticks,hits,parries,best}=result
       const query=(sql,...values)=>env.DB.prepare(sql).bind(...values)
       const [insert,,,ranks]=await env.DB.batch([
-        query(saveSQL,code,player,proof,ticks,hits,parries,best,now),
+        query(saveSQL,code,player,proof,ticks,hits,parries,best,now,name||null),
         query(trimSQL,code),query(expireSQL,(day-31)*16),query(rankSQL,code)
       ])
-      return respond(200,{code,tag:player.slice(0,10),improved:insert.meta.changes>0,rows:ranks.results})
+      return respond(200,{code,tag:player.slice(0,10),name:name||'',improved:insert.meta.changes>0,rows:ranks.results})
     }catch{
       return fail(503,'unavailable')
     }

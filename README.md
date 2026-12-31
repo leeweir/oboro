@@ -185,7 +185,9 @@ python3 tools/unreal/check_film.py Showcase/Oboro-UE-V3.mp4
 - [验证器](worker/referee.cpp) 只接收操作序列，要求在指定最后一帧正常胜利。能够拒绝篡改的成绩、无效输入和未完成的回放。它无法判断有效操作是人还是脚本发出的。匿名代号也不提供跨设备账号身份保证。
 - `npm run wasm` 会同时编译浏览器与服务端的 Wasm。变更 `Duel.h`、`Trial.h` 和输入协议后，请执行 `npm test` 与 `node tools/verify-bench.mjs`，确认两端一致。破坏回放兼容性的规则变更要先升级协议和榜单分组。
 - 用 `node tools/webgpu/rank-check.mjs .tools/pages-build/oboro` 测试浏览器主动提交、取消、限流重试和两张榜单。此脚本只连接内存数据库，第二个路径参数可传入从游戏导出的普通挑战通关文件。
-- Pages 的 Actions 只发布网站。更新 Worker 时，在已获授权的部署机上先设置 `OBORO_D1_ID` 指向现有的 `oboro-ranks`，再在 `worker/` 运行 `npm ci`、`npx cf deploy --dry-run --no-provision` 和 `npx cf deploy --prebuilt --no-provision`。此仓库不包含本机令牌或生产数据库绑定值。
+- 提交全球榜时可填写最多 12 字的昵称，仅用于榜单展示；成绩仍按本机随机代号归并。昵称只允许文字、数字、空格和 `_ · . -`。
+- 修改 `Duel.h` 等战斗逻辑后，必须先用同一提交重新部署 Worker 的 `referee.wasm`，再发布网页；网页先更新会让旧 Worker 复算新回放时报「未通过复算」。
+- Pages 的 Actions 只发布网站。更新 Worker 时，在已获授权的部署机上先设置 `OBORO_D1_ID` 指向现有的 `oboro-ranks`，再按顺序执行 `wrangler d1 execute oboro-ranks --file worker/migrations/001_nickname.sql`（已有数据库只需执行一次），然后在 `worker/` 运行 `npm ci`、`npx cf deploy --dry-run --no-provision` 和 `npx cf deploy --prebuilt --no-provision`。此仓库不包含本机令牌或生产数据库绑定值。
 
 ## 网页部署
 
