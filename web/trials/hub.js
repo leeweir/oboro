@@ -14,7 +14,8 @@ export function trialHub(codec,book,images,styles,ue,studies){
   const levels=['招式更慢，弹反窗口更宽','读招弹反，留力应对变招','更短的窗口，更重的失误代价']
   const vows=['','疾风','枯泉','怒雷','铁壁']
   const rules=['','敌人的起手更快。','精力恢复减缓。','敌人的伤害提高。','敌人的架势更难打破。']
-  const pageTitles={roster:'百鬼夜行',daily:'每日试炼',boards:'排行榜',reels:'回放录'}
+  const pageTitles={roster:'百鬼夜行',daily:'每日试炼',boards:'排行榜',reels:'回放录',gauntlet:'连战'}
+  const gauntletCodes=[4,5,6,7]
   const number=['壹','贰','叁','肆']
   const stamp=day=>new Date(day*86400000).toISOString().slice(0,10).replaceAll('-','.')
   const today=()=>codec.dailyDay(Date.now())
@@ -67,6 +68,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
   }
   let current=4,pick=4,filter=4,screen=ue?0:1,version=0,display='',pending,job,lastRun,watch,dragging=false
   let speed=1,paused=false,track=book.online?'world':'local',nonce=0,processing=false,watching=false,wasPlaying=false,openedDay=today()
+  let gauntletState={active:false,stage:0,ticks:0,hits:0,parries:0,awaiting:false,cleared:false,last:null}
   const available=()=>[0,1,3,4,7].includes(screen)&&!watching
   const isCover=()=>ue&&document.body.dataset.cover!=='lifted'
   const ready=()=>!ue||document.body.dataset.cover==='click'||!isCover()
@@ -88,7 +90,9 @@ export function trialHub(codec,book,images,styles,ue,studies){
       dock.innerHTML=`<div class="topline">${actions('roster',flower+'<span><b>百鬼夜行</b><small>'+(pending?.type===2?'待播 · ':'')+title(chosen)+'</small></span>','roster-open')}
       <div>${actions('daily','每日试炼')}${actions('boards','排行榜')}${actions('reels','回放录')}</div></div>`
     }else if(state==='end'){
-      dock.innerHTML=actions('roster','换对手')+(lastRun?.tape?actions('replay','回放')+actions('share','分享'):'')+
+      dock.innerHTML=(gauntletState.awaiting?actions('gauntletNext','下一阵'):'')+
+        (gauntletState.cleared?actions('gauntletRecord','连战战绩'):'')+
+        actions('roster','换对手')+(lastRun?.tape?actions('replay','回放')+actions('share','分享'):'')+
         (lastRun?actions('card','战报'):'')+
         (win&&book.online?actions('confirm',lastRun.tag?'已验算':'登全球榜','marked'):actions('boards','排行榜'))
     }else if(state==='pause'){
@@ -109,13 +113,32 @@ export function trialHub(codec,book,images,styles,ue,studies){
       else inform('已选好，载入完成后点击「踏入神社」')
     }
   }
-  function play(code){
+  function play(code,keep=false){
     if(!codec.valid(code))return
     if(isDaily(code)&&code!==codec.daily(today())){open('daily');inform('已过零点，试炼已更新');return}
+    if(!keep)gauntletState={active:false,stage:0,ticks:0,hits:0,parries:0,awaiting:false,cleared:false,last:null}
     launch(1,{code})
   }
+  function startGauntlet(){
+    gauntletState={active:true,stage:0,ticks:0,hits:0,parries:0,awaiting:false,cleared:false,last:null}
+    play(gauntletCodes[0],true)
+  }
+  function nextGauntlet(){
+    if(!gauntletState.awaiting||gauntletState.stage>=gauntletCodes.length-1)return
+    gauntletState.stage++;gauntletState.awaiting=false
+    play(gauntletCodes[gauntletState.stage],true)
+  }
+  function gauntletPage(){
+    const g=book.gauntlet()
+    return heading('gauntlet','百鬼连战','四守门人 · 修罗 · 一气呵成')+
+      `<div class="gauntlet"><ol>${names.map((name,i)=>`<li><i>${number[i]}</i><b>${name}</b><small>${stages[i]} · ${captions[i]}</small></li>`).join('')}</ol>
+      <div class="rule"><p>不换刀、不喘息：依次迎战四位守门人，以修罗之力连战四阵。中途落败即止，四阵用时、受击与弹反合并记为本机最佳。</p>
+      <p class="pb">最佳连战　${g.clears?duration(g.bestTicks)+'　受击 '+g.bestHits+'　弹反 '+g.bestParries:'尚未通关'}${g.clears?'　已通关 '+g.clears+' 次':''}</p>
+      <p>${gauntletState.active?'连战进行中：第'+number[gauntletState.stage]+'阵 · 累计受击 '+gauntletState.hits+' · 弹反 '+gauntletState.parries:'每阵胜利后点击「下一阵」，无需返回菜单。'}</p></div></div>
+      <footer>${actions('boards','排行榜','textbtn')}${main(gauntletState.awaiting?'下一阵':'开始连战','gauntletStart')}</footer>`
+  }
   function heading(id,label,tag){
-    return `<div class="title"><h2>${pageTitles[id]||label}</h2><span>${tag}</span></div>`
+    return `<div class="title"><h2>${label||pageTitles[id]}</h2><span>${tag}</span></div>`
   }
   const button=(name,label,selected)=>`<button type="button" data-act="${name}" aria-pressed="${selected}">${label}</button>`
   const main=(text,key='fight')=>actions(key,text+' <span aria-hidden="true">›</span>','primary')
@@ -269,13 +292,12 @@ export function trialHub(codec,book,images,styles,ue,studies){
     inform('战报已保存，可转发分享。')
   }
   function reels(){
-    const p=book.progress(),badges=[
-      p.streak>=3?'连续三日':'',p.flawless>0?'无伤之剑':'',p.bosses>=4?'四守门人':'',p.best>=20?'连击二十':''
-    ].filter(Boolean)
+    const p=book.progress(),levels=['未胜','初解','熟稔','宗师']
     return heading('reels','','最近十场 · 仅保存在本机')+
-      `<div class="progress"><b>连续挑战 ${p.streak} 天</b>　通关 ${p.wins}　无伤 ${p.flawless}　已胜守门人 ${p.bosses}/4　最高连击 ${p.best}
-      ${badges.length?'<em>'+badges.map(esc).join(' · ')+'</em>':''}</div>`+
-      `<div id="reels" class="list">${book.recent.map((r,i)=>`<div class="run">
+      `<div class="progress"><b>连续挑战 ${p.streak} 天</b>　通关 ${p.wins}　无伤 ${p.flawless}　已胜守门人 ${p.bosses}/4　最高连击 ${p.best}</div>`+
+      `<div id="reels" class="list"><div class="mastery">${p.mastery.map(m=>`<button type="button" data-act="boss${m.boss}" class="disc ${m.level?'lit':''}" title="${names[m.boss]} · 胜 ${m.wins} 场"><b>${names[m.boss]}</b><small>${levels[m.level]}</small><i>${m.wins}</i></button>`).join('')}</div>
+      <div class="badges">${p.unlocks.map(u=>`<span class="${u.earned?'on':''}" title="${esc(u.desc)}" aria-label="${esc(u.label)}：${u.earned?'已解锁':'未解锁'} · ${esc(u.desc)}">${u.label}</span>`).join('')}</div>
+      ${book.recent.map((r,i)=>`<div class="run">
         <b>${r.result===1?'胜':'败'}</b><span>${title(r.code)}<small>${duration(r.ticks)}　受击 ${r.hits}　弹反 ${r.parries}</small></span>
         <div>${r.tape?actions('view'+i,'回放')+actions('copy'+i,'分享')+actions('file'+i,'保存')+
           (r.result===1&&book.online?actions('send'+i,r.tag?'已验算':'登榜','marked'):''):'仅成绩'}</div>
@@ -298,7 +320,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
     gallery.hidden=false;dock.hidden=true
     gallery.dataset.view=section
     for(const tab of root.querySelectorAll('.tab'))tab.setAttribute('aria-pressed',String(tab.dataset.act===(section==='study'?'roster':section)))
-    folio.innerHTML=section==='study'?folioPage():section==='roster'?cards():section==='daily'?challenge():section==='boards'?rankIntro():section==='reels'?reels():confirm()
+    folio.innerHTML=section==='study'?folioPage():section==='roster'?cards():section==='daily'?challenge():section==='boards'?rankIntro():section==='reels'?reels():section==='gauntlet'?gauntletPage():confirm()
     if(section==='study')framePlate()
     if(section==='confirm'){
       const input=get('#nickname'),issue=get('#nick-issue')
@@ -382,7 +404,10 @@ export function trialHub(codec,book,images,styles,ue,studies){
     if(k==='roster'){pick=current<12?current:(current&3)|4;open('roster');return}
     if(k==='boards'){filter=current;open('boards');return}
     if(k==='daily-board'){filter=codec.daily(today());open('boards');return}
-    if(k==='daily'||k==='reels'){open(k);return}
+    if(k==='daily'||k==='reels'||k==='gauntlet'){open(k);return}
+    if(k==='gauntletStart'){if(gauntletState.active&&gauntletState.awaiting)nextGauntlet();else startGauntlet();return}
+    if(k==='gauntletNext'){nextGauntlet();return}
+    if(k==='gauntletRecord'){open('gauntlet');return}
     if(k==='fight'){play(pick);return}
     if(k==='today'){play(codec.daily(openedDay));return}
     if(k==='rerun'){play(filter);return}
@@ -496,7 +521,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
             if(hit&1)activate('pose'+((angle+1)%4))
           }else if(hit&48){
             const ids=Object.keys(pageTitles)
-            activate(ids[(Math.max(ids.indexOf(display),0)+(hit&16?3:1))%4])
+            activate(ids[(Math.max(ids.indexOf(display),0)+(hit&16?ids.length-1:1))%ids.length])
           }else if(display==='roster'){
             if(hit&4)activate('study')
             else if(hit&1)activate('fight')
@@ -551,10 +576,27 @@ export function trialHub(codec,book,images,styles,ue,studies){
     }
     return paused?-1:speed===.5?4:speed===2?5:0
   }
-  function finish(...args){
-    lastRun=book.save(...args)
+  function finish(code,clock,opening,ticks,result,parries,hits,best,controls){
+    lastRun=book.save(code,clock,opening,ticks,result,parries,hits,best,controls)
     if(!book.persistent)inform('无法写入本机存储，离开前请保存回放。')
     else if(!lastRun?.tape)inform('本局仅保留成绩，回放上限为八分钟。')
+    if(gauntletState.active&&!gauntletState.awaiting&&code===gauntletCodes[gauntletState.stage]){
+      if(result>0){
+        gauntletState.ticks+=ticks;gauntletState.hits+=hits;gauntletState.parries+=parries
+        if(gauntletState.stage<gauntletCodes.length-1){
+          gauntletState.awaiting=true
+          inform('第'+number[gauntletState.stage]+'阵告捷 · 下一阵 '+names[gauntletState.stage+1])
+        }else{
+          const record=book.saveGauntlet(gauntletState)
+          gauntletState.awaiting=false;gauntletState.active=false;gauntletState.cleared=true;gauntletState.last=record
+          inform('百鬼连战告捷 · '+duration(record.ticks))
+        }
+      }else{
+        gauntletState.active=false;gauntletState.awaiting=false
+        inform('连战止于第'+number[gauntletState.stage]+'阵 · 下一阵从头再来')
+      }
+      summary()
+    }
   }
   function invalid(message='无法完整重现这场对局'){
     viewer.hidden=true

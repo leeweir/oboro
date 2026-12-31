@@ -80,7 +80,8 @@ public:
     bool bControlsOnScreen = false, bPad = false;
     bool bSkipMovies = false;
     bool bPlayback = false;
-  bool bPractice = false;
+    bool bPractice = false;
+    int32 PracticeDrill = 0;
     bool bTrialHold = false;
     int32 ExpectedResult = 0;
 #if WITH_EDITOR
@@ -95,6 +96,7 @@ public:
     void RestartMatch();
     void TogglePause();
     void TogglePractice();
+    void CyclePracticeDrill();
     void ToggleSound();
 
 private:

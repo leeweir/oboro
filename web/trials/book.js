@@ -1,12 +1,19 @@
 // The archive is per origin. No request leaves the browser on save or playback.
 export function openBook(codec,storage,online,request=globalThis.fetch){
-  const archive='oboro.v3.runs',device='oboro.v3.seal',nick='oboro.v3.nickname',api='https://oboro-ranks.leeweir.workers.dev/v1/'
+  const archive='oboro.v3.runs',device='oboro.v3.seal',nick='oboro.v3.nickname',gauntletKey='oboro.v3.gauntlet',api='https://oboro-ranks.leeweir.workers.dev/v1/'
   const validRun=r=>r&&codec.valid(r.code)&&[1,-1].includes(r.result)&&
     [r.time,r.ticks,r.parries,r.hits,r.best].every(n=>Number.isSafeInteger(n)&&n>=0)&&
     r.ticks>0&&(!r.tape||(typeof r.tape==='string'&&r.tape.length<=384024))&&(!r.name||typeof r.name==='string'&&[...r.name].length<=12)
   const read=()=>{
     try{return JSON.parse(storage.getItem(archive)||'[]').filter(validRun).slice(0,480)}
     catch{return []}
+  }
+  const readGauntlet=()=>{
+    try{
+      const g=JSON.parse(storage.getItem(gauntletKey)||'null')
+      if(g&&[g.clears,g.bestTicks,g.bestHits,g.bestParries].every(n=>Number.isSafeInteger(n)&&n>=0))return g
+    }catch{}
+    return {clears:0,bestTicks:0,bestHits:0,bestParries:0,lastTime:0}
   }
   const compare=(a,b)=>a.ticks-b.ticks||a.hits-b.hits||b.parries-a.parries||a.time-b.time
   let saved=read(),persistent=!!storage
@@ -46,6 +53,19 @@ export function openBook(codec,storage,online,request=globalThis.fetch){
     commit()
     return run
   }
+  function saveGauntlet(run){
+    const clean={ticks:run?.ticks,hits:run?.hits,parries:run?.parries,time:Date.now()}
+    if(clean.ticks<=0||![clean.ticks,clean.hits,clean.parries].every(n=>Number.isSafeInteger(n)&&n>=0))return null
+    const previous=readGauntlet()
+    const improved=!previous.bestTicks||clean.ticks<previous.bestTicks||
+      (clean.ticks===previous.bestTicks&&clean.hits<previous.bestHits)
+    const next={clears:previous.clears+1,lastTime:clean.time,
+      bestTicks:improved?clean.ticks:previous.bestTicks,
+      bestHits:improved?clean.hits:previous.bestHits,
+      bestParries:improved?clean.parries:previous.bestParries}
+    try{storage?.setItem(gauntletKey,JSON.stringify(next))}catch{}
+    return {...clean,clears:next.clears,improved}
+  }
   function progress(now=Date.now()){
     const days=new Set(saved.map(r=>codec.dailyDay(r.time||0)))
     const today=codec.dailyDay(now)
@@ -53,8 +73,28 @@ export function openBook(codec,storage,online,request=globalThis.fetch){
     while(days.has(cursor)){++streak;--cursor}
     const wins=saved.filter(r=>r.result>0)
     const bosses=new Set(wins.filter(r=>r.code<16).map(r=>r.code&3))
+    const parries=wins.reduce((n,r)=>n+(r.parries||0),0)
+    const best=wins.reduce((n,r)=>Math.max(n,r.best||0),0)
+    const g=readGauntlet()
+    const mastery=[0,1,2,3].map(boss=>{
+      const list=wins.filter(r=>r.code<16&&(r.code&3)===boss)
+      return {boss,wins:list.length,flawless:list.filter(r=>r.hits===0).length,
+        best:list.reduce((n,r)=>Math.max(n,r.best||0),0),
+        level:list.length>=10?3:list.length>=4?2:list.length>=1?1:0}
+    })
+    const unlocks=[
+      {id:'first',label:'初入神社',desc:'赢得第一场试炼',earned:wins.length>=1},
+      {id:'flawless',label:'无伤之剑',desc:'无伤通关任意试炼',earned:wins.some(r=>r.hits===0)},
+      {id:'guardians',label:'四守门人',desc:'击败全部四位守门人',earned:bosses.size>=4},
+      {id:'combo',label:'连击二十',desc:'单局最高连击达到 20',earned:best>=20},
+      {id:'abyss',label:'无间行者',desc:'以无间难度取胜',earned:wins.some(r=>r.code<16&&(r.code>>2)===2)},
+      {id:'daily',label:'每日之约',desc:'完成一场每日试炼',earned:wins.some(r=>r.code>=16)},
+      {id:'streak',label:'七日不辍',desc:'连续七日挑战试炼',earned:streak>=7},
+      {id:'gauntlet',label:'百鬼连战',desc:'一气呵成击败四位守门人',earned:g.clears>=1},
+      {id:'steel',label:'百炼成钢',desc:'累计弹反 100 次',earned:parries>=100}
+    ]
     return {streak,wins:wins.length,flawless:wins.filter(r=>r.hits===0).length,bosses:bosses.size,
-      parries:wins.reduce((n,r)=>n+(r.parries||0),0),best:wins.reduce((n,r)=>Math.max(n,r.best||0),0)}
+      parries,best,mastery,unlocks}
   }
   function nickname(){
     try{return [...String(storage?.getItem(nick)||'')].slice(0,12).join('')}catch{return ''}
@@ -106,6 +146,6 @@ export function openBook(codec,storage,online,request=globalThis.fetch){
     commit()
     return info
   }
-  return {save,rows,submit,online,progress,nickname,rememberNickname,fetch:code=>call('board/'+code),get persistent(){return persistent},
+  return {save,saveGauntlet,rows,submit,online,progress,nickname,rememberNickname,gauntlet:()=>readGauntlet(),fetch:code=>call('board/'+code),get persistent(){return persistent},
     get recent(){return saved.slice(0,10)},get tag(){return saved.find(r=>/^[a-f0-9]{10}$/.test(r.tag))?.tag}}
 }

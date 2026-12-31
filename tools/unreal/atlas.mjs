@@ -76,6 +76,10 @@ try{
   text('PracticeOff','练习模式',34,186,62,false,'#ffefd0')
   text('PracticeOn','退出练习',34,186,62,false,'#ffefd0')
   text('PracticeBadge','练习 · 不死 · 满精力',26,430,54,false,'#9ee9ff')
+  for(const [key,label] of Object.entries({DrillFree:'自由演练',DrillPassive:'静观其招',DrillSlow:'慢招拆解',DrillParry:'只守不攻'}))
+    text(key,label,30,170,54,false,'#ffefd0')
+  for(const [key,label] of Object.entries({PracticePassive:'练习 · 观招 · 敌不还手',PracticeSlow:'练习 · 慢招 · 半速',PracticeParry:'练习 · 守招 · 敌不伤'}))
+    text(key,label,24,428,48,false,'#9ee9ff')
   for(let i=0;i<=12;i++)rect('Digit'+i,55,82,'<span style="font:bold 59px/1 Georgia;color:#ffecd0">'+('0123456789./-')[i]+'</span>')
   // A thumb-sized touch deck. Its icons have no keyboard legends.
   for(const key of ['attack','guard','dash','art','draw']){

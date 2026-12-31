@@ -13,6 +13,7 @@ void AOboroDuel::BeginTrial(int32 Code,bool bWatch)
     if(!EquipLord(Trial.boss))return;
     bPlayback=bWatch;
     bPractice=false;
+    PracticeDrill=0;
     if(!bScrubbing)Tape.Reset();
     Cursor=TouchState=TouchPress=TouchButtons=0;
     PlayRate=1;

@@ -102,6 +102,7 @@ struct Match
     float charge=0,breakTime=0,breakAge=9,severAge=9,stepAge=9,bindAge=9,flankAge=9;
     int lastArm=-1,armMask=15,preferred=0,habits=0,lastAttack=-1,executions=0,draws=0;
     bool feint=false,mirror=false,lastStand=false,practice=false;
+    int practiceDrill=0;
     V contact,retreat,spiritOrigin,spiritDir;
     V echoTarget,echoAxis,centre,endingDir;
     float echoAge=9,realmTime=0,finalTime=0,judgementAge=0,rainStop=0;
@@ -178,6 +179,7 @@ struct Match
     }
     void sever()
     {
+        if(practice&&practiceDrill==3)return;
         const int arm=activeArm();
         if(arm<0)return;
         if(fracture[arm]<0)fracture[arm]=0;
@@ -254,6 +256,7 @@ struct Match
     }
     void hitOni(int amount,float stun,float pressure=0)
     {
+        if(practice&&practiceDrill==3)return;
         const bool armoured=oni.act==Windup||oni.act==Cleave||casting();
         if(stun<.28f&&armoured)amount=int(amount*.57f+.5f);
         const bool execute=you.act==Impale;
@@ -688,6 +691,7 @@ struct Match
     }
     void enemy(float dt)
     {
+        if(practice&&practiceDrill==1){oni.enter(Idle,0);return;}
         Fighter& f=oni;
         V diff=you.p-f.p;
         float distance=diff.length();
@@ -772,6 +776,7 @@ struct Match
     }
     void simulate(float realDt,float x,float forward,int pressed,int held)
     {
+        if(practice&&practiceDrill==2)realDt*=.5f;
         if(result)
         {
             if(result>0&&endTime<2.93f&&endTime+realDt>=2.93f)cues|=Sheathe;

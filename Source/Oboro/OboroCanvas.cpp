@@ -130,6 +130,11 @@ void AOboroCanvas::DrawHUD()
             Button(122,UI::Continue,true);
             Button(186,UI::Retry,false);
             Button(250,Duel->bPractice?UI::PracticeOn:UI::PracticeOff,false);
+            if(Duel->bPractice)
+            {
+                constexpr FOboroGlyph Drills[]={UI::DrillFree,UI::DrillPassive,UI::DrillSlow,UI::DrillParry};
+                Button(314,Drills[FMath::Clamp(Duel->PracticeDrill,0,3)],false);
+            }
         }
         else
         {
@@ -164,7 +169,8 @@ void AOboroCanvas::DrawHUD()
     {
         const float Pilot=Edge+24*Q;
         Panel(W*.5f,Pilot,286*Q,38*Q,FLinearColor(.006f,.025f,.04f,.72f));
-        Paint(UI::PracticeBadge,{W*.5f,Pilot},.54f,.94f,OboroSpace::Hex(0x9ee9ff));
+        constexpr FOboroGlyph Badges[]={UI::PracticeBadge,UI::PracticePassive,UI::PracticeSlow,UI::PracticeParry};
+        Paint(Badges[FMath::Clamp(Duel->PracticeDrill,0,3)],{W*.5f,Pilot},.54f,.94f,OboroSpace::Hex(0x9ee9ff));
     }
     if(S[Stat::LastStand]&&S[Stat::Monochrome]>.001f)
     {

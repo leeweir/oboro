@@ -36,6 +36,7 @@ void selectTrial(int code){
 }
 void restart(){selectTrial(4);}
 void practice(int on){game.practice=on!=0;}
+void drill(int mode){game.practiceDrill=mode;}
 int control(int packed){
     game.input(packed);history.record(game);rain.record(game);
     return game.result?2:game.started?1:0;
