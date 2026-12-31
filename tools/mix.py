@@ -1,16 +1,13 @@
-"""Cut the original Sound session into sample-accurate game cues for UE and browser playback."""
+"""Cut the original Sound session into sample-accurate game cues for UE playback."""
 from pathlib import Path
-import subprocess, shutil, sys
+import sys
 import numpy as np
 import soundfile as sf
 
 root=Path(__file__).resolve().parents[1]
 src=root/'Art/Audio'
 ue=root/'Art/Mix'
-web=root/'Content/Stage/Sound'
 ue.mkdir(parents=True,exist_ok=True)
-web.mkdir(parents=True,exist_ok=True)
-ffmpeg=shutil.which('ffmpeg') or str(root/'.tools/ffmpeg')
 def mix(song,cuts):
     if len(sys.argv)>1 and song not in sys.argv[1:]:return
     wave,hz=sf.read(src/(song+'.wav'),always_2d=True)
@@ -37,8 +34,6 @@ def mix(song,cuts):
         if a:x[:a]*=np.linspace(0,1,a).reshape(-1,1)**.73
         if b:x[-b:]*=np.linspace(1,0,b).reshape(-1,1)**.73
         sf.write(ue/(name+'.wav'),x,hz,subtype='PCM_16')
-        subprocess.run([ffmpeg,'-nostdin','-v','error','-y','-i',str(ue/(name+'.wav')),
-            '-map_metadata','-1','-codec:a','libmp3lame','-b:a','192k','-ar','48000',str(web/(name+'.mp3'))],check=True)
         print(name,len(x)/hz)
 mix('Rain',[
     ('Eaves',0.,17.974,-4.,0.,0.),

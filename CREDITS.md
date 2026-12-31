@@ -32,10 +32,4 @@ UE 工程使用 Epic Games 的 Unreal Engine 5.9。网页直跑版内含引擎�
 “Oboro uses Unreal® Engine. Unreal® is a trademark or registered trademark of Epic Games, Inc. in the United States of America and elsewhere.”
 “Unreal® Engine, Copyright 1998 – 2026, Epic Games, Inc. All rights reserved.”
 
-游戏标题使用 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) 毛笔字形子集，遵循 SIL Open Font License 1.1。网页直跑版附带 Wasm/shell/OFL.txt，开发工程附带 web/OFL.txt。
-
-## 其他版本
-
-本机串流使用 [Epic Pixel Streaming Infrastructure](https://github.com/EpicGames/PixelStreamingInfrastructure) 的信令与浏览器组件，许可见 [EPIC-LICENSE.md](tools/stream/EPIC-LICENSE.md)。服务仅在本机回环地址监听。
-
-轻量预览使用 Three.js 0.180.0，遵循 MIT 许可。轻量版的 licenses 目录附引擎与字体许可全文。
+游戏标题使用 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) 毛笔字形子集，遵循 SIL Open Font License 1.1。网页版附带 shell/OFL.txt，开发工程附带 web/OFL.txt。

@@ -11,7 +11,7 @@ INPUTS = (
     'Oboro.uproject', 'Source', 'Config', 'Content', 'Platforms', 'Plugins',
     'Shaders', 'Build/Wasm', 'CREDITS.md', 'Showcase/Blender/Oboro-0042.jpg',
     *('Showcase/V3/' + name + '-views.jpg' for name in ('Akaki','Tengu','Yuki','Raijin','Sakuya')),
-    'web/brush.woff2', 'web/OFL.txt', 'Art/UI/Trials', 'web/trials', 'tools/stream/client',
+    'web/brush.woff2', 'web/OFL.txt', 'Art/UI/Trials', 'web/trials', 'tools/webgpu/shell',
     'tools/unreal/engine.sh', 'tools/unreal/build.sh', 'tools/unreal/cook.sh',
     'tools/webgpu/prepare.mjs', 'tools/webgpu/arrival.js',
     'tools/webgpu/pages.py', 'tools/webgpu/static_worker.py',

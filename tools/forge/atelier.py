@@ -324,7 +324,5 @@ def save_mesh(objects,name,lights=[]):
     data=(struct.pack('<III',0x4f425232,len(sections),len(lights))+b''.join(sections)+np.array(lights,dtype='<f4').tobytes())
     dest=STAGE/f'{name}.meshbin'
     dest.write_bytes(data)
-    compressed=gzip.compress(data,compresslevel=5,mtime=0)
-    (STAGE/f'{name}.meshbin.gz').write_bytes(compressed)
-    print('EXPORTED',name,len(sections),'sections',tri,'tris',len(data),'bytes',len(compressed),'compressed',flush=True)
+    print('EXPORTED',name,len(sections),'sections',tri,'tris',len(data),'bytes',flush=True)
 

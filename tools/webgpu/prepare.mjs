@@ -1,7 +1,7 @@
 // Keep the two UE launchers visually identical while letting Epic own the
 // browser compatibility check, asset progress, user activation and error cards.
 import {copyFileSync, mkdirSync, readFileSync, writeFileSync} from 'node:fs'
-import {bindFullscreen} from '../stream/client/fullscreen.js'
+import {bindFullscreen} from './shell/fullscreen.js'
 import {resolve} from 'node:path'
 import {records} from '../../web/trials/record.js'
 import {openBook} from '../../web/trials/book.js'
@@ -9,15 +9,14 @@ import {trialHub} from '../../web/trials/hub.js'
 const dest=resolve('Build/Wasm/Template/shell')
 mkdirSync(dest,{recursive:true})
 const read=file=>readFileSync(file,'utf8')
-const template=read('tools/stream/client/index.html')
+const template=read('tools/webgpu/shell/index.html')
 const body=template.slice(template.indexOf('<div id="arrival">'),template.indexOf('<div id="flash"'))
   .replace('id="enter"','id="enter" tabindex="-1"')
-const css=read('tools/stream/client/scene.css')
+const css=read('tools/webgpu/shell/scene.css')
   .replaceAll('/overture.jpg','./shell/overture.jpg')
   .replaceAll('/brush.woff2','./shell/brush.woff2')
   .replace('body,html{',':host{')
-// Use the combatants present in the UE build. The small WebGL client
-// still reads its own matching plates from Showcase/V3.
+// Use the combatants present in the UE build.
 const trialArt='Art/UI/Trials/'
 const portrait=name=>trialArt+(name==='Frost'?'':'Guardians/')+name+'.jpg'
 const portraits=['Akaki','Tengu','Frost','Raijin'].map(name=>

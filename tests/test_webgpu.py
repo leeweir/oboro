@@ -56,8 +56,7 @@ class PagesTitle(unittest.TestCase):
             'tools/webgpu/arrival.js': "document.title='" + title + "'",
             'tools/webgpu/pages.py': 'property="og:title" content="' + title + '"',
             'tools/webgpu/pages-analytics.js': "title: '" + title + "'",
-            'tools/stream/client/index.html': '<title>' + title + '</title>',
-            'index.html': '<title>' + title + '</title>',
+            'tools/webgpu/shell/index.html': '<title>' + title + '</title>',
         }.items():
             with self.subTest(file=file):
                 self.assertIn(marker, Path(file).read_text())

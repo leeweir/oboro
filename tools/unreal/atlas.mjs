@@ -1,10 +1,19 @@
 // Build texture glyphs so the packaged game needs no operating-system font or HTML UI.
 import {chromium} from 'playwright-core'
-import {writeFileSync,mkdirSync} from 'node:fs'
+import {writeFileSync,mkdirSync,readFileSync} from 'node:fs'
+import {createServer} from 'node:http'
+import {resolve,extname} from 'node:path'
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.woff2':'font/woff2'}
+const server=createServer((req,res)=>{
+ const file=resolve('.'+new URL(req.url,'http://127.0.0.1').pathname)
+ if(!file.startsWith(resolve('.'))||!['/tools/unreal/painter.html','/web/'].some(prefix=>file===resolve('.'+prefix)||file.startsWith(resolve('.'+prefix)+'/'))){res.writeHead(404).end();return}
+ try{const body=readFileSync(file);res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream'}).end(body)}catch{res.writeHead(404).end()}
+})
+await new Promise(done=>server.listen(0,'127.0.0.1',done))
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'})
 try{
  const page=await browser.newPage({viewport:{width:2048,height:2048},deviceScaleFactor:1})
- await page.goto((process.env.GAME_URL||'http://127.0.0.1:5173/')+'tools/unreal/painter.html')
+ await page.goto('http://127.0.0.1:'+server.address().port+'/tools/unreal/painter.html')
  const tiles=await page.evaluate(async()=>{
   const {makeHUD}=await import('/web/hud.js')
   const hud=makeHUD()
@@ -129,4 +138,4 @@ try{
  await page.screenshot({path:'Art/UI/Hud.png',omitBackground:true})
  const code=['#pragma once','// Generated from the browser HUD by tools/unreal/atlas.mjs.','struct FOboroGlyph { float X,Y,W,H; };','namespace OboroUI','{',...tiles.map(([name,...coords])=>'inline constexpr FOboroGlyph '+name+'{'+coords.join(',')+'};'),'}','']
  writeFileSync('Source/Oboro/OboroGlyphs.h',code.join('\n'))
-}finally{await browser.close()}
+}finally{await browser.close();server.closeAllConnections?.();server.close()}

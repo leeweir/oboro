@@ -2,7 +2,6 @@ import {Stat,Bone,Action,Attack,Joint,Spirit,Relic} from '../web/schema.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {gunzipSync} from 'node:zlib'
 import {Object3D,PerspectiveCamera,Vector3} from 'three'
 import {rehearsal} from '../tools/rehearsal.mjs'
 import {createMatch} from '../web/core.js'
@@ -134,7 +133,6 @@ test('baked Blender sections, palette, geometry and joints are compatible with b
   for(const name of ['Sanctuary','Warriors','Spirit','Ruins',...lords]){
     const start=triangles
     const data=readFileSync('Content/Stage/'+name+'.meshbin')
-    assert(data.equals(gunzipSync(readFileSync('Content/Stage/'+name+'.meshbin.gz'))))
     assert.equal(data.readUInt32LE(),0x4f425232)
     const sections=data.readUInt32LE(4),lamps=data.readUInt32LE(8)
     assert(sections>0&&sections<1024)

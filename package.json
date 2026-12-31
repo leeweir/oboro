@@ -3,18 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
     "bake": "bash tools/forge/build.sh",
     "draw:hud": "node tools/unreal/atlas.mjs",
-    "playtest": "node tools/smoke.mjs",
-    "offline": "node tools/release/offline.mjs",
-    "reel": "node tools/trailer.mjs",
     "ue:build": "bash tools/unreal/build.sh",
     "ue:import": "bash tools/unreal/import.sh",
     "ue:level": "bash tools/unreal/map.sh",
     "ue:package": "bash tools/unreal/package-mac.sh",
-    "ue:play": "bash tools/unreal/stream.sh",
-    "ue:test": "node tools/stream/playtest.mjs",
     "ue:review": "bash tools/unreal/review.sh",
     "ue:web": "bash tools/unreal/cook.sh",
     "pages:prepare": "python3 tools/webgpu/prepare_push.py",
@@ -25,15 +19,11 @@
     "ue:webtest": "node tools/webgpu/playtest.mjs",
     "ue:serve": "bash tools/webgpu/serve.sh",
     "wasm": "node tools/wasm.mjs",
-    "test": "node --test tests/*.test.mjs",
-    "build": "vite build --base=./ && node tools/release/notices.mjs",
-    "preview": "vite preview --host 127.0.0.1"
+    "test": "node --test tests/*.test.mjs"
   },
-  "dependencies": {
-    "three": "0.180.0"
-  },
+  "dependencies": {},
   "devDependencies": {
     "playwright-core": "1.64.1",
-    "vite": "6.4.6"
+    "three": "0.180.0"
   }
 }

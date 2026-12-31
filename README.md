@@ -55,11 +55,9 @@
 | `Oboro-Browser.mp4` | 由浏览器画布和游戏声音录制。可在本地网页服务运行时执行 `CAPTURE=1 WIDTH=1920 HEIGHT=1080 npm run ue:webtest`。 |
 | `Oboro-UE-V3.mp4` | 47.4 秒，1080p 60 帧。三位新守门人的 UE 实战剪辑，保留对应的战斗音效。 |
 | `Oboro-UE.mp4` | UE 以固定步长录制，每秒 60 帧，共 58 秒。声音按游戏事件混合，可用 `OBORO_MOVIE` 指定输出路径。 |
-| [UE 串流启动器](启动胧月-UE.command) | 备用入口。在 Mac 上运行 UE，通过本机 WebRTC 将画面送到 [浏览器](http://127.0.0.1:8808/)。 |
-| `胧月-离线预览.html` | 直接用桌面 Chrome 打开单个 HTML 文件，可断网运行。Three.js 负责渲染，共用 C++ 动作与战斗逻辑。 |
 | [UE 工程](Oboro.uproject) · [Blender 场景](Art/Sculpt/Oboro.blend) | 修改角色、场景、材质、镜头和战斗。运行 `npm run source:zip` 可另存为 `Oboro-Source.zip`。 |
 
-压缩包、离线预览和录像在本地 `Showcase/` 目录生成，单独分发。源码仓库保留可编辑源文件、素材、构建工具和实测截图。
+压缩包和录像在本地 `Showcase/` 目录生成，单独分发。源码仓库保留可编辑源文件、素材、构建工具和实测截图。
 
 ## 第一局 · 赤鬼武者
 
@@ -96,7 +94,7 @@
 | 拖动 / 滚轮 | 环绕 / 推拉 |
 | ← → / ↑ ↓ | 拍照时环绕 / 升降。可以长按连续调整。 |
 | H | 拍照时隐藏或恢复界面 |
-| V | UE 网页直跑版在拍照时自动隐藏界面并保存 PNG，其他时候保存当前画面。串流版可先按 H 隐藏界面再按 V。轻量版在拍照时按 S。 |
+| V | 在拍照时自动隐藏界面并保存 PNG，其他时候保存当前画面。 |
 
 暂停菜单的「设置」可以调整总音量、音乐与音效、镜头震动、色弱配色和动态效果，并重绑五个战斗键；设置保存在本机。暂停菜单的「练习模式」会保持满血、满精力和满专注，方便熟悉招式，练习局不写入本机榜也不申请登榜。
 
@@ -106,14 +104,14 @@
 
 ## 查看与修改
 
-- UE 网页版、原生版和串流版使用[新版角色](Art/Studies/Guardians-Combat/README.md)和[雪女](Art/Studies/Yuki-Combat/README.md)。`GuardianMotion.h` 负责握柄、足底校正以及发束、披风、羽翼和雷鼓的跟随。使用 `bash tools/forge/armory/forge.sh` 重建四份战斗工程，再执行 `npm run ue:build` 和 `bash tools/unreal/guardians.sh` 导入。已提交的 UE 网格可以直接使用。
-- 独立的轻量版仍用原有模型。用 Blender 5.3 打开 [Oboro.blend](Art/Sculpt/Oboro.blend)。贴图已打包，赤鬼对决时间轴共 1717 帧，每秒 30 帧，包含 19 个标记。其他三位对手各有独立的模型、武器、关节层级和演示动画。
-- 在 Unreal Engine 5.9 中打开 [Oboro.uproject](Oboro.uproject)，默认地图是 [MoonShrine](Content/Oboro/Maps/MoonShrine.umap)。按 Play 进入实战。原生游戏中，待战、暂停和结算时可用数字 1 至 4 换人，Tab 切换难度。榜单、每日试炼、图鉴和回放在 UE 网页直跑版和轻量版中提供。编辑时选中大纲中的「Oboro · Preview frame」，修改「Preview frame (30 fps)」后查看「Oboro · Director」相机。预览使用临时生成的场景，角色不需要逐个拖入地图。
+- UE 网页版和原生版使用[新版角色](Art/Studies/Guardians-Combat/README.md)和[雪女](Art/Studies/Yuki-Combat/README.md)。`GuardianMotion.h` 负责握柄、足底校正以及发束、披风、羽翼和雷鼓的跟随。使用 `bash tools/forge/armory/forge.sh` 重建四份战斗工程，再执行 `npm run ue:build` 和 `bash tools/unreal/guardians.sh` 导入。已提交的 UE 网格可以直接使用。
+- 用 Blender 5.3 打开 [Oboro.blend](Art/Sculpt/Oboro.blend)。贴图已打包，赤鬼对决时间轴共 1717 帧，每秒 30 帧，包含 19 个标记。其他三位对手各有独立的模型、武器、关节层级和演示动画。
+- 在 Unreal Engine 5.9 中打开 [Oboro.uproject](Oboro.uproject)，默认地图是 [MoonShrine](Content/Oboro/Maps/MoonShrine.umap)。按 Play 进入实战。原生游戏中，待战、暂停和结算时可用数字 1 至 4 换人，Tab 切换难度。榜单、每日试炼、图鉴和回放在 UE 网页版中提供。编辑时选中大纲中的「Oboro · Preview frame」，修改「Preview frame (30 fps)」后查看「Oboro · Director」相机。预览使用临时生成的场景，角色不需要逐个拖入地图。
 - `Source/Oboro/Duel.h` 以每秒 120 步处理连招、精力、受击停顿、格挡、变身和敌人决策。`Pose.h`、`Kinematics.h`、`Spirit.h` 驱动关节和镜头。`BladeHistory.h`、`RainTrace.h` 保存刀尖轨迹和水面接触。`Ruins.h` 驱动石灯、断片和倒悬神社，`Framing.h` 为窄屏调整镜头。
-- 帧数据的字段名和次序见 `Source/Oboro/FrameStats.inl`。修改字段、关节或相关枚举后运行 `npm run wasm`，同步生成 `web/schema.js`、`web/duel.wasm` 与 `worker/referee.wasm`。布局版本不一致时轻量版会停止初始化。更新 Three.js 时请运行 `npm test` 和 `npm run playtest`，检查自定义着色器插入位置和实际渲染。
+- 帧数据的字段名和次序见 `Source/Oboro/FrameStats.inl`。修改字段、关节或相关枚举后运行 `npm run wasm`，同步生成 `web/schema.js`、`web/duel.wasm` 与 `worker/referee.wasm`。布局版本不一致时测试会拒绝加载。
 - `npm test` 现在也覆盖随机输入稳定性、练习模式和设置校验；`.github/workflows/test.yml` 在每次推送和合并请求时运行 Node 与 Python 测试。
 - `tools/forge/` 中的 Blender 脚本生成可编辑模型和 `Content/Stage/` 中的网格数据。`tools/unreal/materials.py` 与 `OboroMesh.cpp` 将它们转为 UE 材质和静态网格。`Art/Mix/` 包含游戏实际使用的声音片段。
-- `tools/webgpu/` 提供 UE 网页入口、静态服务器、实机测试和归档。`tools/stream/` 提供本机串流。`web/` 是备用轻量渲染器，`tools/wasm.cpp` 只把共用 C++ 逻辑编译成小型 WebAssembly 模块。
+- `tools/webgpu/` 提供 UE 网页入口、静态服务器、实机测试和归档。`web/` 保存共享的试炼界面、HUD 图集源文件和测试用的 C++ 逻辑 WebAssembly 模块。
 
 ## 从源代码构建
 
@@ -147,26 +145,15 @@ MOBILE=1 TOUCH_CHECK=1 TIER=forward WIDTH=390 HEIGHT=844 DPR=2 FINGER=95 PINCH=1
 
 要录下浏览器里的完整一局，在支持 H.264 和 AAC 录制的 Chrome 上执行 `CAPTURE=1 WIDTH=1920 HEIGHT=1080 npm run ue:webtest`。游戏画布和游戏自己的音频会保存到 `.tools/webgpu-local/Oboro-Browser.mp4`，不会录制桌面或麦克风。
 
-**本机串流**使用 Node.js 和 Apple Silicon 上的 UE。每次只接入一个玩家。关闭标签页约 25 秒后释放游戏进程。本机信令端口为 8898，浏览器入口为 8808。可用 `USE_EDITOR=1` 临时改为开发模式。
-
-```sh
-npm ci --prefix tools/stream
-npm run ue:package
-npm run ue:play
-```
-
-另开终端执行 `npm run ue:test`，测试需要独占本机串流会话。也可用 `TRIAL=5 npm run ue:test` 通过真实按键切换至修罗难度的鸦天狗。普通挑战编号按行旅、修罗、无间分成三组，依次为 0 至 3、4 至 7、8 至 11，每组依次对应赤鬼、鸦天狗、雪女和雷公。
-
 **更新素材与录像**时，修改过的 Blender 工程和手工调整过的材质应先另存一份。下列生成脚本会重建同名的派生文件。
 
 - 检查八个 Blender 文件是否能独立打开、贴图是否内嵌、相机和灵狐出场时机是否正确，可运行 `blender --factory-startup --background --python-exit-code 1 --python tools/forge/check_scene.py`。Mac 上也可用 `/Applications/Blender.app/Contents/MacOS/Blender`。
 - 全量重新建模用 `npm run bake`，需要 Blender、Clang 与 wasm-ld。单独更新动作，可先执行 `npm run wasm`、`node tools/pose.mjs`，再让 Blender 在后台运行 `tools/forge/assemble.py`。`tools/forge/cover.py` 可以从第 42 帧重绘启动封面。
 - 模型更新后使用 `OBORO_REBAKE=1 npm run ue:import`。只改贴图或声音时用 `OBORO_REIMPORT=1 npm run ue:import`。导入会重建生成的材质。修改材质时请同步保存脚本与着色器源码。
-- 更新界面图集时先运行 `npm run dev`，再执行 `npm run draw:hud`、`npm run ue:build` 和 `OBORO_REIMPORT=T_Hud npm run ue:import`。
+- 更新界面图集时直接执行 `npm run draw:hud`、`npm run ue:build` 和 `OBORO_REIMPORT=T_Hud npm run ue:import`。
 - 需要创建缺失的地图时用 `npm run ue:level`，脚本会保留已经存在的地图。
 - 录像依赖 FFmpeg 和带有 NumPy、SoundFile 的 Python。执行 `WIDTH=2560 HEIGHT=1440 npm run ue:film`，再执行 `python3 tools/unreal/check_film.py` 检查完整帧数和音频时间点。
 - 快速检查难度用 `node tools/input-bench.mjs`。测试菜单、图鉴和回放用 `node tools/trial-check.mjs`，用 `GAME_URL` 指定本机入口。运行 UE 网页版时附加 `UE=1`，触控附加 `MOBILE=1`。设置 `LINK=1` 可单测分享链接。运行 `TRIAL=daily PLAY=1 npm run ue:webtest` 可从游戏画面读招，完成一次每日挑战并用服务端模块复算。
-- 轻量版使用 `npm run wasm`、`npm test`、`npm run build`、`npm run offline`、`node tools/offline-check.mjs`。开发服运行期间可以执行 `npm run playtest`、`node tools/photo-check.mjs` 和 `node tools/mirror-check.mjs`。执行 `npm run reel` 可重新录轻量版演示。
 
 **复现三人实战短片**　使用默认的 1920 × 1080 分辨率，录制完成后再剪辑。每次录制会更新自己的 `Saved/Film-数字` 目录。
 
