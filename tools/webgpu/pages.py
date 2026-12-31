@@ -60,6 +60,10 @@ addr=html.escape(url,quote=True)
 share=dedent(f'''
     <link rel="canonical" href="{addr}">
     <link rel="license" href="./CREDITS.txt">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icon.svg" type="image/svg+xml">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="description" content="{intro}">
     <meta property="og:title" content="胧月 · 修罗试炼">
     <meta property="og:type" content="website">
@@ -108,6 +112,13 @@ for name in ('NOTICES.txt','UECommandLine.txt','wasm-tiers.json','wasm-manifest.
 notices=(root/'CREDITS.md').read_text().split('## 其他版本')[0].rstrip()
 notices=notices.replace('Wasm/NOTICES.txt','NOTICES.txt').replace('Wasm/shell/OFL.txt','shell/OFL.txt')
 put('CREDITS.txt',notices+'\n')
+put('icon.svg','''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#07101c"/><circle cx="256" cy="256" r="196" fill="none" stroke="#e8c987" stroke-width="10" stroke-dasharray="24 14"/><path d="M338 96A170 170 0 1 0 430 372A158 158 0 0 1 338 96" fill="#efcc88"/><path d="M286 196l16 44 44 16-44 16-16 44-16-44-44-16 44-16z" fill="#9c341f"/></svg>''')
+put('manifest.webmanifest',json.dumps({
+    'name':'胧月 · 修罗试炼','short_name':'胧月','lang':'zh-Hans','start_url':'./','scope':'./',
+    'display':'fullscreen','orientation':'landscape','background_color':'#06101d','theme_color':'#06101d',
+    'description':'雨夜神社，四位守门人。挑战每日誓约，登上全球榜。',
+    'icons':[{'src':'./icon.svg','sizes':'any','type':'image/svg+xml','purpose':'any maskable'}]
+},ensure_ascii=False,separators=(',',':'))+'\n')
 
 def make_part(block,compress):
     # The .pak and .ucas containers are already compressed by Unreal.

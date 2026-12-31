@@ -59,7 +59,7 @@
         }
         const value=Number(document.getElementById('progressbar')?.getAttribute('aria-valuenow'))/100
         if(value>0)showPercent(value)
-        const percent=value>0&&value<1?' '+Math.round(value*100)+'%':''
+        const percent=value>0&&value<1?' '+Math.round(value*100)+'% · 约 '+Math.round(value*174)+' MB':''
         button.textContent=mode==='click'?'踏入神社':(mode==='level'?'正在点灯':mode==='engine'?'正在载入庭院':mode==='ready'?'月色已至':'正在唤醒神社')+percent
         if(mode==='click'){
             button.disabled=false
@@ -69,6 +69,17 @@
     function dressPage(){
         document.documentElement.lang='zh-Hans'
         document.title='胧月 · 修罗试炼'
+        // Warn before a large first download on metered connections.
+        try{
+            const net=navigator.connection||navigator.mozConnection||navigator.webkitConnection
+            if(net&&(net.saveData||/^(slow-2g|2g|3g)$/.test(net.effectiveType||''))){
+                const note=document.createElement('div')
+                note.id='oboro-data-note'
+                note.textContent='当前网络可能按流量计费：首次载入约需 174 MB，建议连入 Wi-Fi 后游玩。'
+                note.style='position:fixed;left:50%;bottom:9%;transform:translateX(-50%);z-index:9999;max-width:86%;padding:.55em 1.1em;border:1px solid #e8c98788;background:#07101ce6;color:#ffe9c2;font:13px/1.6 system-ui,sans-serif;text-align:center'
+                document.body.append(note)
+            }
+        }catch{}
         const turn=document.getElementById('rotate')
         if(turn){
             const tip=turn.querySelector('span')

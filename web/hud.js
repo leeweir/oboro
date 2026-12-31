@@ -41,7 +41,9 @@ export function makeHUD(){
   <button id="audio" aria-label="静音" title="静音">${icons.volume}</button>
   <button id="full" aria-label="全屏" title="全屏">${icons.full}</button>
   <button id="pause" aria-label="暂停" title="暂停 · Esc">${icons.pause}</button>
+  <button id="install" aria-label="安装应用" title="安装应用" hidden>${stroke('M12 3v11m0 0 4-4m-4 4-4-4M4 17v3h16v-3')}</button>
   </section>
+  <div id="net-status" role="status" hidden>离线 · 使用本机缓存</div>
   <div id="boss"><div id="title">赤鬼武者</div><div class="enemybar"><i></i></div><div class="posture"><i></i></div>
     <div class="seals">${'<i></i>'.repeat(4)}</div><div class="lock"></div></div>
   <div class="chapter"><div class="place"><em>壹</em><span>月影神社</span></div><div class="objective"><i></i><span>击败赤鬼武者</span></div></div>
@@ -55,6 +57,8 @@ export function makeHUD(){
   <div id="redmoon">血月<em>修罗</em></div><div id="finale">斩</div>
   <div id="notice"></div><div id="chain"></div><div id="damage"></div><div id="stick"><i></i></div>
   <div id="practice-badge" hidden>练习 · 不死 · 满精力</div>
+  <div id="announcer" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap"></div>
+  <div id="rotate-hint" aria-hidden="true">请将手机横过来<br><small>横屏操作更稳</small></div>
   <div id="menu" hidden><div class="sheet">
     <div class="intro">月 影 神 社</div>
     <h1>胧月</h1><div class="subtitle"></div>
@@ -77,6 +81,9 @@ export function makeHUD(){
       <label class="opt"><span>镜头震动</span><input id="opt-shake" type="checkbox"></label>
       <label class="opt"><span>色弱配色</span><input id="opt-colorblind" type="checkbox"></label>
       <label class="opt"><span>动态效果</span><select id="opt-motion"><option value="system">跟随系统</option><option value="on">开启</option><option value="off">减少</option></select></label>
+      <label class="opt"><span>闪光强度</span><select id="opt-flash"><option value="full">标准</option><option value="calm">减弱</option></select></label>
+      <label class="opt"><span>触屏按钮</span><select id="opt-touch"><option value="normal">标准</option><option value="large">加大</option></select></label>
+      <label class="opt training-only"><span>练习速度</span><select id="opt-speed"><option value="1">1.0×</option><option value="0.75">0.75×</option><option value="0.5">0.5×</option></select></label>
       <div class="binds">${ACTIONS.map(a=>`<button type="button" class="bind" data-bind="${a.id}"><span>${a.label}</span><kbd></kbd></button>`).join('')}</div>
       <button type="button" id="opt-reset">恢复默认</button>
     </details>
@@ -135,6 +142,8 @@ export function makeHUD(){
     $('#opt-shake').checked=value.shake
     $('#opt-colorblind').checked=value.colorblind
     $('#opt-motion').value=value.motion
+    $('#opt-flash').value=value.flash
+    $('#opt-touch').value=value.touch
     for(const action of ACTIONS){
       const button=$('.bind[data-bind="'+action.id+'"]')
       button.querySelector('kbd').textContent=keyLabel(value.keys[action.id])
@@ -226,7 +235,18 @@ export function makeHUD(){
       e.damage.textContent=s[Stat.LastDamage];flash(e.damage,580,true)
     }
     let tip=cue&Cues.mikiri?'见切':cue&Cues.sever?'断臂':cue&Cues.breakGuard?'破势':cue&Cues.echoStrike&&s[Stat.EchoMiss]?'避影':cue&Cues.riposte&&s[Stat.FlankAge]<.3?'背袭':cue&Cues.parry?'完美弹反':cue&Cues.perfect?'一闪':cue&Cues.riposte?'反击':cue&Cues.cast?'月影斩':''
-    if(tip){e.notice.textContent=tip;flash(e.notice,830)}
+    if(tip){e.notice.textContent=tip;flash(e.notice,830);announce(tip)}
+    const result=s[Stat.Result]
+    if(result&&!spoken){
+      spoken=result
+      const text=result>0?('胜利。用时 '+s[Stat.Elapsed].toFixed(1)+' 秒，弹反 '+s[Stat.Parries]+' 次，一闪 '+s[Stat.Evades]+' 次，受击 '+s[Stat.HitsTaken]+' 次。'):('败北。受击 '+s[Stat.HitsTaken]+' 次。')
+      announce(text)
+    }else if(!result)spoken=0
+  }
+  let spoken=0
+  function announce(text){
+    const node=$('#announcer')
+    if(node&&node.textContent!==text)node.textContent=text
   }
   return {menu,sync,sound,controller,applySettings}
 }

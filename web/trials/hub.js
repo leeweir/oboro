@@ -89,6 +89,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
       <div>${actions('daily','每日试炼')}${actions('boards','排行榜')}${actions('reels','回放录')}</div></div>`
     }else if(state==='end'){
       dock.innerHTML=actions('roster','换对手')+(lastRun?.tape?actions('replay','回放')+actions('share','分享'):'')+
+        (lastRun?actions('card','战报'):'')+
         (win&&book.online?actions('confirm',lastRun.tag?'已验算':'登全球榜','marked'):actions('boards','排行榜'))
     }else if(state==='pause'){
       dock.innerHTML=actions('roster',flower+'百鬼夜行')+actions('boards','排行榜')+actions('reels','回放录')
@@ -232,6 +233,41 @@ export function trialHub(codec,book,images,styles,ue,studies){
     }
     download(r);inform('已保存回放文件，对方可从「回放录」导入。')
   }
+  function card(r){
+    const W=1200,H=630,c=document.createElement('canvas')
+    c.width=W;c.height=H
+    const g=c.getContext('2d')
+    g.fillStyle='#07101c';g.fillRect(0,0,W,H)
+    const bg=g.createRadialGradient(940,120,40,940,120,760)
+    bg.addColorStop(0,'#1d3a4f');bg.addColorStop(.55,'#0b1826');bg.addColorStop(1,'#050a12')
+    g.fillStyle=bg;g.fillRect(0,0,W,H)
+    g.strokeStyle='#e8c98788';g.lineWidth=2
+    g.beginPath();g.arc(955,150,238,0,Math.PI*2);g.stroke()
+    g.lineWidth=1;g.beginPath();g.arc(955,150,258,0,Math.PI*2);g.stroke()
+    g.fillStyle='#efcc88';g.beginPath();g.arc(955,150,188,0,Math.PI*2);g.fill()
+    g.fillStyle='#07101c';g.font='700 78px "Songti SC","Noto Serif SC",serif';g.textAlign='center';g.fillText('胧月',955,172)
+    g.fillStyle='#e8c987';g.font='600 26px "Songti SC","Noto Serif SC",serif';g.textAlign='left'
+    g.fillText('修 罗 试 炼  ·  战 报',72,96)
+    g.fillStyle='#fff1d2';g.font='700 76px "Songti SC","Noto Serif SC",serif'
+    g.fillText((r.result===1?'胜利':'败北')+' · '+names[r.code&3],72,208)
+    g.fillStyle='#bfbbac';g.font='400 30px "Songti SC","Noto Serif SC",serif'
+    g.fillText(title(r.code),74,258)
+    g.fillStyle='#9c341f';g.fillRect(72,296,108,8)
+    const rows=[['用时',duration(r.ticks)],['弹反',String(r.parries)],['受击',String(r.hits)],['最高连击',String(r.best)]]
+    rows.forEach(([k,v],i)=>{
+      const x=74+i*170
+      g.fillStyle='#bfbbac';g.font='400 24px "Songti SC","Noto Serif SC",serif';g.fillText(k,x,372)
+      g.fillStyle='#fff1d2';g.font='700 48px Georgia,"Songti SC",serif';g.fillText(v,x,434)
+    })
+    const who=(book.nickname()||'').trim()
+    g.fillStyle='#e8c987';g.font='400 25px "Songti SC","Noto Serif SC",serif'
+    g.fillText(who?('剑客　'+who):'胧月 · 月影神社',74,528)
+    g.fillStyle='#7f8c99';g.font='400 21px Georgia,serif';g.fillText('leeweir.github.io/oboro',74,576)
+    const link=document.createElement('a')
+    link.download='胧月-战报-'+(r.result===1?'胜':'败')+'-'+Date.now()+'.png'
+    link.href=c.toDataURL('image/png');link.click()
+    inform('战报已保存，可转发分享。')
+  }
   function reels(){
     const p=book.progress(),badges=[
       p.streak>=3?'连续三日':'',p.flawless>0?'无伤之剑':'',p.bosses>=4?'四守门人':'',p.best>=20?'连击二十':''
@@ -252,7 +288,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
     return heading('','登全球榜','本机战绩不会被替换')+
       `<div class="confirm"><img src="${images[r.code&3]}" alt="">
       <div><h3>${title(r.code)}</h3><p>${duration(r.ticks)}　受击 ${r.hits}　弹反 ${r.parries}</p>
-      <label class="nickname"><span>榜单昵称（可选）</span><input id="nickname" maxlength="12" autocomplete="nickname" placeholder="最多 12 字，不填则显示匿名代号" value="${esc(book.nickname())}"></label>
+      <label class="nickname"><span>榜单昵称（可选）</span><input id="nickname" maxlength="12" autocomplete="nickname" placeholder="最多 12 字，不填则显示匿名代号" value="${esc(codec.nickname(book.nickname()).value)}"><small id="nick-issue" role="status"></small></label>
       <p>提交这局的操作记录和本机随机代号。服务器会重新演算，只保留匿名标识、昵称、成绩和查重摘要，不保存回放内容。</p>
       <p>公开榜单展示昵称与成绩；昵称可随时改，成绩仍按本机随机代号归并。每个代号在本组保留最佳成绩。</p>
       <footer>${main('确认提交','submit')}${actions('close','取消','textbtn')}</footer></div></div>`
@@ -265,8 +301,15 @@ export function trialHub(codec,book,images,styles,ue,studies){
     folio.innerHTML=section==='study'?folioPage():section==='roster'?cards():section==='daily'?challenge():section==='boards'?rankIntro():section==='reels'?reels():confirm()
     if(section==='study')framePlate()
     if(section==='confirm'){
-      const input=get('#nickname')
-      input.oninput=()=>book.rememberNickname(input.value)
+      const input=get('#nickname'),issue=get('#nick-issue')
+      const checkName=()=>{
+        const state=codec.nickname(input.value)
+        if(issue)issue.textContent=state.issue
+        input.setAttribute('aria-invalid',state.issue?'true':'false')
+        return state
+      }
+      input.oninput=()=>{book.rememberNickname(input.value);checkName()}
+      checkName()
     }
     if(section==='boards')scores(provided)
     ;(get('.portrait[aria-pressed=true]')||get('.tab[aria-pressed=true]')||get('.close')).focus({preventScroll:true})
@@ -289,6 +332,9 @@ export function trialHub(codec,book,images,styles,ue,studies){
   }
   async function submit(){
     if(processing)return
+    const name=codec.nickname(get('#nickname')?.value)
+    if(name.issue){inform(name.issue);return}
+    book.rememberNickname(name.value)
     processing=true
     const token=version
     const btn=action('submit')
@@ -342,6 +388,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
     if(k==='rerun'){play(filter);return}
     if(k==='replay'){showRun(lastRun);return}
     if(k==='share'){share(lastRun);return}
+    if(k==='card'){card(lastRun);return}
     if(k==='confirm'){check(lastRun);return}
     if(k==='submit'){submit();return}
     if(k==='import'){get('#file').click();return}

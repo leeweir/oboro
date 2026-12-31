@@ -100,15 +100,16 @@ export function film(renderer,small){
       image.setSize(size.x,size.y)
     }
     const move=photo?0:motion
+    const calm=document.body.classList.contains('calm-flash')
     u.clipPlanes.value.set(cam.near,cam.far)
     const finish=s[Stat.EndTime],parry=Math.min(1,s[Stat.ParryFlash]/.612)
     const warp=photo?0:Math.max(s[Stat.PlayerAction]===Action.Art?Math.sin(Math.PI*s[Stat.PlayerProgress]):0,parry*.82*move)
     const hit=Math.min(1,Math.max(0,s[Stat.PlayerFlash],s[Stat.BossFlash])*3.6)*move
     const final=s[Stat.LastStand]?s[Stat.Monochrome]*move:0
     const cut=s[Stat.LastStand]?s[Stat.FinalTime]-s[Stat.FinalImpact]:9
-    const flash=Math.min(1,(parry*.62+(cut>-.035&&cut<.2?Math.max(0,1-Math.abs(cut)/.115)*.78:0))*move)
+    const flash=Math.min(1,(parry*.62+(cut>-.035&&cut<.2?Math.max(0,1-Math.abs(cut)/.115)*.78:0))*move)*(calm?.32:1)
     u.tick.value=s[Stat.Clock]
-    u.fx.value.set(parry*move,hit,final,flash)
+    u.fx.value.set(parry*move*(calm?.4:1),hit*(calm?.45:1),final,flash)
     u.look.value.set(s[Stat.FocusDistance]+cam.userData.dolly,s[Stat.Bars]*(s[Stat.ChangeTime]||s[Stat.EndTime]?.816:.89),warp,
       Math.max(0,(parry-.78)*3.47)*move)
     u.crush.value.x=finish&&s[Stat.Result]>0?1-T.MathUtils.smoothstep(finish,.44,.749):0

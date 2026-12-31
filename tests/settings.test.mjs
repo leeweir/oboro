@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {defaults,readSettings,writeSettings,normalize,bindings,assignKey,keyLabel,ACTIONS,STORAGE_KEY} from '../web/settings.js'
 import {Button} from '../web/schema.js'
+import {records} from '../web/trials/record.js'
 
 test('settings survive storage and reject malformed values',()=>{
   const storage=new Map()
@@ -9,9 +10,12 @@ test('settings survive storage and reject malformed values',()=>{
   assert.deepEqual(readSettings(fake),defaults())
   storage.set(STORAGE_KEY,'{broken')
   assert.deepEqual(readSettings(fake),defaults())
-  const saved=writeSettings(fake,{volume:250,music:-4,sfx:'x',shake:false,motion:'off',colorblind:true,keys:{attack:'KeyZ',guard:'KeyZ'}})
+  const saved=writeSettings(fake,{volume:250,music:-4,sfx:'x',shake:false,motion:'off',colorblind:true,flash:'calm',touch:'large',keys:{attack:'KeyZ',guard:'KeyZ'}})
   assert.equal(saved.volume,100);assert.equal(saved.music,0);assert.equal(saved.sfx,100)
   assert.equal(saved.shake,false);assert.equal(saved.motion,'off');assert.equal(saved.colorblind,true)
+  assert.equal(saved.flash,'calm');assert.equal(saved.touch,'large')
+  const odd=normalize({flash:'strobe',touch:'huge'})
+  assert.equal(odd.flash,'full');assert.equal(odd.touch,'normal')
   assert.equal(saved.keys.attack,'KeyZ');assert.equal(saved.keys.guard,'KeyK')
   assert.deepEqual(readSettings(fake),saved)
 })
@@ -32,4 +36,15 @@ test('normalization removes duplicate custom bindings without losing defaults',(
   assert.equal(value.keys.attack,'KeyZ');assert.notEqual(value.keys.guard,'KeyZ')
   assert.notEqual(value.keys.draw,value.keys.art)
   for(const action of ACTIONS)assert(value.keys[action.id])
+})
+
+test('nicknames strip invisible characters and reject reserved names',()=>{
+  const codec=records()
+  assert.deepEqual(codec.nickname('  剑 客_1.0  '),{value:'剑 客_1.0',issue:''})
+  assert.equal(codec.nickname('a\u200bb').value,'ab')
+  assert.equal(codec.nickname('').value,'')
+  assert.match(codec.nickname('官方客服').issue,/不可用/)
+  assert.match(codec.nickname('x@y').issue,/只能使用/)
+  assert.equal(codec.nickname('x@y').value,'x@y')
+  assert.equal([...codec.nickname('abcdefghijklmnop').value].length,12)
 })

@@ -233,3 +233,15 @@ body.colorblind #title.danger{color:#a9d8ff;text-shadow:0 0 6px #1f7bff,0 0 10px
 body.colorblind #warning.feint{color:#ffe4ad;text-shadow:0 0 9px #c98bff}
 .manual b{font-weight:inherit}
 #recap{font:13px/1.6 "Songti SC",serif;letter-spacing:.5px;color:#ffd1ac;margin:8px auto 0;max-width:360px}
+
+/* Touch comfort, offline notice and portrait hint */
+body.big-touch .keys button{--size:60px}body.big-touch #art{--size:70px}
+body.big-touch .keys{width:auto;flex-wrap:nowrap}
+@media(pointer:coarse),(max-width:700px){body.big-touch .keys{width:206px}body.big-touch .keys button{--size:58px}body.big-touch #art{--size:68px}body.big-touch #attack{--size:68px}}
+#net-status{position:absolute;left:var(--edge);bottom:calc(var(--top) + 74px);padding:3px 9px;border:1px solid #ffd58a66;border-radius:2px;background:#07111cd0;color:#ffe0a8;font-size:12px;letter-spacing:1px}
+#rotate-hint{display:none}
+@media(pointer:coarse) and (orientation:portrait){#rotate-hint{display:block;position:fixed;left:50%;bottom:12%;transform:translateX(-50%);z-index:12;padding:10px 22px;border-block:1px solid #e8c987aa;background:#07101cd8;color:#ffe8bd;font:16px/1.7 "Songti SC",serif;letter-spacing:2px;text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}#rotate-hint small{color:#c9bfa8;font-size:12px;letter-spacing:1px}}
+body.calm-flash #shade{opacity:.92}
+body.calm-flash #wound{box-shadow:inset 0 0 90px 18px #aa0b11}
+body.calm-flash #finale{text-shadow:none}
+@media(prefers-reduced-motion:reduce){#letter{display:none}}

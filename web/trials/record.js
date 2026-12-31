@@ -78,5 +78,16 @@ export function records(){
     if(typeof text!=='string'||text.length>384024||!/^[a-zA-Z0-9_-]+$/.test(text))throw RangeError('回放链接不完整')
     return Uint8Array.from(atob(text.replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0))
   }
-  return {maxTicks,pack,valid,daily,dailyDay,vow,encode,decode,toText,fromText}
+  // Nickname hygiene shared by both renderers: strip invisible controls and
+  // reject reserved or advertising-style names before they leave the browser.
+  const blocked=['官方','管理员','客服','代练','外挂','脚本','刷分','工作室','公众号','加微','加v','vx','qq群','discord','admin','official','moderator','system']
+  function nickname(value){
+    const text=[...String(value??'').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g,'').trim()].slice(0,12).join('')
+    if(!text)return {value:'',issue:''}
+    if(!/^[\p{Script=Han}A-Za-z0-9 _·.\-]+$/u.test(text))return {value:text,issue:'昵称只能使用文字、数字、空格和 _ · . -。'}
+    const key=text.toLowerCase().replace(/\s+/g,'')
+    if(blocked.some(word=>key.includes(word)))return {value:text,issue:'该昵称不可用，请换一个。'}
+    return {value:text,issue:''}
+  }
+  return {maxTicks,pack,valid,daily,dailyDay,vow,encode,decode,toText,fromText,nickname}
 }

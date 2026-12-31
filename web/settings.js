@@ -11,11 +11,13 @@ export const ACTIONS=[
 const RESERVED=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight',
   'KeyC','KeyF','KeyM','KeyP','KeyR','KeyB','KeyI','KeyH','KeyV','Escape','Enter','Tab'])
 const MOTION=new Set(['system','on','off'])
+const FLASH=new Set(['full','calm'])
+const TOUCH=new Set(['normal','large'])
 const volume=value=>Number.isFinite(+value)?Math.min(100,Math.max(0,Math.round(+value))):100
 const usable=code=>typeof code==='string'&&/^(Key[A-Z]|Space|Shift(Left|Right)|Control(Left|Right)|Alt(Left|Right)|Digit[0-9]|F([1-9]|1[0-2]))$/.test(code)&&!RESERVED.has(code)
 
 export function defaults(){
-  return {volume:100,music:100,sfx:100,shake:true,motion:'system',colorblind:false,
+  return {volume:100,music:100,sfx:100,shake:true,motion:'system',colorblind:false,flash:'full',touch:'normal',
     keys:Object.fromEntries(ACTIONS.map(a=>[a.id,a.key]))}
 }
 export function normalize(input){
@@ -25,6 +27,8 @@ export function normalize(input){
   if(typeof value.shake==='boolean')out.shake=value.shake
   if(MOTION.has(value.motion))out.motion=value.motion
   if(typeof value.colorblind==='boolean')out.colorblind=value.colorblind
+  if(FLASH.has(value.flash))out.flash=value.flash
+  if(TOUCH.has(value.touch))out.touch=value.touch
   if(value.keys&&typeof value.keys==='object'){
     const used=new Set(),keys={}
     for(const action of ACTIONS){

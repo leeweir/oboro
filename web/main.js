@@ -41,7 +41,7 @@ async function start(){
   const book=openBook(codec,storage,location.origin==='https://leeweir.github.io'&&location.pathname.startsWith('/oboro/'))
   const hub=capture?null:trialHub(codec,book,posters,styles,false,studies)
   const trial=session(game,codec,hub)
-  let pending=false,blocked=false,practice=false
+  let pending=false,blocked=false,practice=false,practiceSpeed=1,installPrompt=null
   let pressed=0,last=performance.now(),acc=0,mode='',shock=0
   const keys=new Set(),held=new Map(),stick=$('#stick'),axis=new T.Vector2()
   const shake=new T.Vector3(),marker=new T.Vector3()
@@ -62,9 +62,15 @@ async function start(){
     reduced()
     actionMap=bindings(settings)
     document.body.classList.toggle('colorblind',!!settings.colorblind)
+    document.body.classList.toggle('calm-flash',settings.flash==='calm')
+    document.body.classList.toggle('big-touch',settings.touch==='large')
     sound.setVolumes(settings)
     shade.applySettings(settings)
-    if($('#practice-badge'))$('#practice-badge').hidden=!practice
+    const badge=$('#practice-badge')
+    if(badge){
+      badge.hidden=!practice
+      badge.textContent='练习 · 不死 · 满精力'+(practiceSpeed!==1?' · '+practiceSpeed+'×':'')
+    }
     if(save)writeSettings(storage,settings)
   }
   const quick=reduced()||params.has('quick')
@@ -84,6 +90,9 @@ async function start(){
     if(badge)badge.hidden=!practice
     if(button)button.textContent=practice?'退出练习':'练习模式'
     document.body.classList.toggle('training',practice)
+    if(badge)badge.textContent='练习 · 不死 · 满精力'+(practiceSpeed!==1?' · '+practiceSpeed+'×':'')
+    const speed=$('#opt-speed')
+    if(speed)speed.value=String(practiceSpeed)
   }
   function reset(job={code:trial.code},type=1,skip=true){
     if(!codec.valid(job.code))job={code:trial.code}
@@ -193,6 +202,16 @@ async function start(){
   $('#opt-shake').onchange=e=>{settings.shake=e.target.checked;applySettings(true)}
   $('#opt-colorblind').onchange=e=>{settings.colorblind=e.target.checked;applySettings(true)}
   $('#opt-motion').onchange=e=>{settings.motion=e.target.value;applySettings(true)}
+  $('#opt-flash').onchange=e=>{settings.flash=e.target.value;applySettings(true)}
+  $('#opt-touch').onchange=e=>{settings.touch=e.target.value;applySettings(true)}
+  $('#opt-speed').onchange=e=>{practiceSpeed=+e.target.value||1;syncPractice()}
+  const install=$('#install')
+  addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;if(install)install.hidden=false})
+  install&&(install.onclick=async()=>{if(!installPrompt)return;installPrompt.prompt();await installPrompt.userChoice.catch(()=>null);installPrompt=null;install.hidden=true})
+  addEventListener('appinstalled',()=>{installPrompt=null;if(install)install.hidden=true})
+  const net=$('#net-status')
+  const syncNet=()=>{if(net)net.hidden=navigator.onLine!==false}
+  addEventListener('online',syncNet);addEventListener('offline',syncNet);syncNet()
   $('#opt-reset').onclick=()=>{settings=defaults();applySettings(true)}
   document.querySelectorAll('.bind').forEach(button=>{
     button.addEventListener('click',()=>{
@@ -235,7 +254,7 @@ async function start(){
     for(const value of held.values())mask|=value
     const x=axis.x+pad.axes[0]+Number(keys.has('KeyD'))-Number(keys.has('KeyA'))
     const y=axis.y+pad.axes[1]+Number(keys.has('KeyW'))-Number(keys.has('KeyS'))
-    const elapsed=dt*(command===4?.5:command===5?2:1)
+    const elapsed=dt*(command===4?.5:command===5?2:1)*(practice?practiceSpeed:1)
     acc+=elapsed
     while(acc>=1/120){
       if(capture)game.advance(1/120,x,y,pressed,mask)
