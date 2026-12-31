@@ -72,7 +72,7 @@ void AOboroDuel::BeginPlay()
         return window.matchMedia('(pointer: coarse)').matches ? 1 : 0;
     })!=0;
 #endif
-    int32 Code=4;
+    int32 Code=0;
     FParse::Value(FCommandLine::Get(),TEXT("OboroTrial="),Code);
     Fight=Oboro::Match(Oboro::Trial::decode(Code));
     Fight.cinematic=!bSkipMovies;

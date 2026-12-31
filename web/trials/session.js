@@ -4,7 +4,7 @@ import {Stat} from '../schema.js'
 // Intro idle time is excluded. The final hit is included, the outro is not.
 export function session(game,codec,hub){
   const trace=new Uint32Array(codec.maxTicks)
-  let code=4,cursor=0,clock=0,opening=false,watch,finished=false,record=false,broken=false,training=false
+  let code=0,cursor=0,clock=0,opening=false,watch,finished=false,record=false,broken=false,training=false
   function begin(job,type,skip=false){
     code=job.code
     game.configure(code)

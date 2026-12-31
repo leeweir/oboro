@@ -66,7 +66,7 @@ export function trialHub(codec,book,images,styles,ue,studies){
     clearTimeout(noticeTimer);toast.textContent=message;toast.hidden=false
     noticeTimer=setTimeout(()=>toast.hidden=true,4000)
   }
-  let current=4,pick=4,filter=4,screen=ue?0:1,version=0,display='',pending,job,lastRun,watch,dragging=false
+  let current=0,pick=0,filter=0,screen=ue?0:1,version=0,display='',pending,job,lastRun,watch,dragging=false
   let speed=1,paused=false,track=book.online?'world':'local',nonce=0,processing=false,watching=false,wasPlaying=false,openedDay=today()
   let gauntletState={active:false,stage:0,ticks:0,hits:0,parries:0,awaiting:false,cleared:false,last:null}
   const available=()=>[0,1,3,4,7].includes(screen)&&!watching
